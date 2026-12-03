@@ -1,0 +1,621 @@
+// ============================================================
+// GameScreen.tsx —— 核心战斗界面（保卫萝卜式 2.5D / v3.6 规则）
+// ============================================================
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { GameEngine, type EngineListener } from '@/engine/GameEngine';
+import type { SynergySnapshot } from '@/engine/SynergyManager';
+import { portraitFor, chibiFor } from '@/data/portraits';
+import { ALL_CORE_UNITS } from '@/data/coreUnits';
+import { ALL_FACTION_RSRS } from '@/data/factionUnits';
+import { FACTION_NAMES, WORLD_WIDTH, WORLD_HEIGHT, type DeployedUnit, type UnitConfig, type FactionId } from '@/types';
+import { SHOP_LEVEL_COST } from '@/engine/ShopSystem';
+import { canPierceWhenBagFull } from '@/engine/BoardAndBag';
+import { gridCenter } from '@/engine/TowerEntity';
+import { gameAudio } from '@/audio/AudioManager';
+
+import {
+  clear, drawTrack, drawGrid, drawActors, drawCountdownOverlay,
+  getViewport, screenToWorld, type RenderState,
+} from '@/canvas/ArenaRenderer';
+import { VfxSystem } from '@/canvas/VfxSystem';
+
+import { ReplaceModal } from './ReplaceModal';
+import { UnitDetailModal } from './UnitDetailModal';
+import { GameOverModal } from './GameOverModal';
+import { TutorialModal } from './TutorialModal';
+import { useGameStore } from '@/store/useGameStore';
+import { tierBonusText } from '@/engine/SynergyManager';
+
+const TUTORIAL_KEY = 'th_core_td_tutorial_v1';
+
+function tutorialSeen(): boolean {
+  try { return window.localStorage.getItem(TUTORIAL_KEY) === '1'; } catch { return false; }
+}
+function markTutorialSeen(): void {
+  try { window.localStorage.setItem(TUTORIAL_KEY, '1'); } catch { /* 存储不可用时仅本次生效 */ }
+}
+const rarityRibbon: Record<string, string> = {
+  N_STACK: '#4ecdc4', N_UPGRADE: '#6fc45a', R: '#5aa9ff', SR: '#ff9f43', SSR: '#ff6b6b',
+};
+const rarityBorder: Record<string, string> = {
+  N_STACK: '#2f9e96', N_UPGRADE: '#4caf50', R: '#3b82f6', SR: '#f97316', SSR: '#ef4444',
+};
+
+interface Badge { faction: FactionId; tier: number; label: string }
+
+export const GameScreen: React.FC = () => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const engineRef = useRef<GameEngine | null>(null);
+  const vfxRef = useRef(new VfxSystem());
+  const portraitsRef = useRef(new Map<string, HTMLImageElement>());
+  const chibisRef = useRef(new Map<string, HTMLImageElement>());
+  const hoveredRef = useRef<number | null>(null);
+  const rafRef = useRef(0);
+  const lastTsRef = useRef(0);
+  const toastTimerRef = useRef(0);
+
+  const [, forceRender] = useState(0);
+  const rerender = useCallback(() => forceRender(v => v + 1), []);
+  const [engineReady, setEngineReady] = useState(false);
+
+  const needTutorial = typeof window !== 'undefined' && !tutorialSeen();
+  const [showTutorial, setShowTutorial] = useState(needTutorial);
+  const [synergy, setSynergy] = useState<SynergySnapshot | null>(null);
+  const [gold, setGold] = useState(300);
+  const [showReplace, setShowReplace] = useState(false);
+  const [replaceCfgId, setReplaceCfgId] = useState<string | null>(null);
+  const [hoveredGrid, setHoveredGrid] = useState<number | null>(null);
+  const [detailInstanceId, setDetailInstanceId] = useState<string | null>(null);
+  const [detailLocation, setDetailLocation] = useState('');
+  const [countdown, setCountdown] = useState(4);
+  const [paused, setPaused] = useState(needTutorial);
+  const [speed, setSpeed] = useState<1 | 2>(1);
+  const [autoNext, setAutoNext] = useState(true);
+  const [muted, setMuted] = useState(false);
+  const [lowQuality, setLowQuality] = useState(false);
+  const [gameOver, setGameOver] = useState(false);
+  const [victory, setVictory] = useState(false);
+  const [banner, setBanner] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const store = useGameStore();
+
+  const showBanner = useCallback((text: string) => {
+    setBanner(text);
+    window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setBanner(null), 2800);
+  }, []);
+
+  const showToast = useCallback((text: string) => {
+    setToast(text);
+    window.setTimeout(() => setToast(t => (t === text ? null : t)), 1200);
+  }, []);
+
+  const openDetail = useCallback((u: DeployedUnit, location: string) => {
+    setDetailInstanceId(u.instanceId);
+    setDetailLocation(location);
+  }, []);
+
+  const updateCanvasSize = useCallback(() => {
+    const canvas = canvasRef.current;
+    const parent = canvas?.parentElement;
+    if (!canvas || !parent) return;
+    const rect = parent.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, rect.width * dpr);
+    canvas.height = Math.max(1, rect.height * dpr);
+    canvas.style.width = rect.width + 'px';
+    canvas.style.height = rect.height + 'px';
+    canvas.getContext('2d')?.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }, []);
+
+  // 初始化引擎与存档
+  useEffect(() => {
+    store.load();
+    const listeners: EngineListener[] = [{
+      onGoldChange: setGold,
+      onWaveChange: w => {
+        rerender();
+        gameAudio.playBgm(w % 10 === 0 ? 'boss' : 'battle');
+        store.recordHighest(w);
+      },
+      onMonstersAliveChange: () => {},
+      onSynergyChange: setSynergy,
+      onProjectileSpawn: () => {},
+      onFloatText: args => vfxRef.current.floats.spawn(args.x, args.y, args.text, args.color),
+      onVfx: args => vfxRef.current.spawn(args.kind, args.x, args.y, args.radius),
+      onEnemySpawn: () => {},
+      onEnemyDeath: () => {},
+      onCoreReplaceRequested: cfg => { setReplaceCfgId(cfg.id); setShowReplace(true); },
+      onGameOver: v => {
+        setGameOver(true);
+        setVictory(v);
+        store.recordHighest(engineRef.current?.wave ?? 0);
+        if (v) store.recordWin();
+      },
+      onSealUnlocked: () => showBanner('🔓 封印震碎！新阵眼已开启'),
+      onBagExpand: to => showBanner(`🎒 背包扩容至 ${to} 格`),
+      onSkillCast: (unit, skill) => showToast(`${unit}：「${skill}」`),
+      onBanner: showBanner,
+      onUnitUnlock: id => store.unlockUnit(id),
+      onNStackMaxed: () => showBanner('⚡ 叠层已满，该卡不再刷新'),
+    }];
+
+    const engine = new GameEngine(listeners);
+    engineRef.current = engine;
+    setSynergy(engine.synergy);
+    setGold(engine.gold);
+    gameAudio.playBgm('menu');
+    setEngineReady(true);
+    rerender();
+
+    // 预载所有卡牌图片：专属立绘 + 程序生成的卡通头像
+    const portraits = portraitsRef.current;
+    const chibis = chibisRef.current;
+    for (const unit of [...ALL_CORE_UNITS, ...ALL_FACTION_RSRS]) {
+      const img = new Image();
+      img.src = portraitFor(unit.id) ?? '';
+      portraits.set(unit.id, img);
+      const chibi = new Image();
+      chibi.src = chibiFor(unit.id) ?? '';
+      chibis.set(unit.id, chibi);
+    }
+
+    const handleResize = () => updateCanvasSize();
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    return () => {
+      cancelAnimationFrame(rafRef.current);
+      window.removeEventListener('resize', handleResize);
+      window.clearTimeout(toastTimerRef.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // 主渲染循环
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const step = (ts: number) => {
+      const last = lastTsRef.current || ts;
+      const dt = Math.min(0.05, (ts - last) / 1000);
+      lastTsRef.current = ts;
+      const engine = engineRef.current;
+      if (engine) {
+        engine.tick(dt);
+        const rounded = Math.ceil(engine.nextWaveCountdown * 10) / 10;
+        setCountdown(prev => (prev === rounded ? prev : rounded));
+        vfxRef.current.tick(dt);
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const viewport = getViewport(rect.width, rect.height);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.fillStyle = '#b9eaff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.setTransform(dpr * viewport.scale, 0, 0, dpr * viewport.scale,
+          dpr * viewport.offsetX, dpr * viewport.offsetY);
+        clear(ctx, WORLD_WIDTH, WORLD_HEIGHT);
+        drawTrack(ctx, WORLD_WIDTH, WORLD_HEIGHT);
+        const state: RenderState = {
+          width: WORLD_WIDTH,
+          height: WORLD_HEIGHT,
+          grid: engine.grid,
+          enemies: engine.enemies,
+          projectiles: engine.projectiles,
+          summons: engine.summons,
+          floats: vfxRef.current.floats.all(),
+          vfx: vfxRef.current.all(),
+          hoveredGridIndex: hoveredRef.current,
+          synergy: engine.synergy,
+          portraits: portraitsRef.current,
+          chibis: chibisRef.current,
+          nextWaveCountdown: engine.nextWaveCountdown,
+          autoNextWave: engine.autoNextWave,
+          waveActive: engine.waveActive,
+          nextWave: engine.wave + 1,
+          gameOver: engine.gameOver,
+        };
+        drawGrid(ctx, state);
+        drawActors(ctx, state);
+        drawCountdownOverlay(ctx, state);
+      }
+      rafRef.current = requestAnimationFrame(step);
+    };
+    rafRef.current = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafRef.current);
+  }, [engineReady]);
+
+  useEffect(() => { if (engineReady) updateCanvasSize(); }, [engineReady, updateCanvasSize]);
+  useEffect(() => { engineRef.current?.setSpeed(speed); }, [speed]);
+  useEffect(() => { if (engineRef.current) engineRef.current.paused = paused; }, [paused]);
+  useEffect(() => { engineRef.current?.setAutoNextWave(autoNext); }, [autoNext]);
+  useEffect(() => { gameAudio.setMuted(muted); }, [muted]);
+  useEffect(() => { vfxRef.current.setQuality(lowQuality ? 'low' : 'high'); }, [lowQuality]);
+  useEffect(() => { hoveredRef.current = hoveredGrid; }, [hoveredGrid]);
+  useEffect(() => {
+    if (!detailInstanceId) return;
+    if (!engineRef.current?.findUnit(detailInstanceId)) setDetailInstanceId(null);
+  }, [detailInstanceId, gold, synergy]);
+
+  const onCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const engine = engineRef.current;
+    const canvas = canvasRef.current;
+    if (!engine || !canvas) return;
+    gameAudio.unlock();
+    gameAudio.playBgm(engine.wave % 10 === 0 ? 'boss' : 'battle');
+    const rect = canvas.getBoundingClientRect();
+    const world = screenToWorld(e.clientX - rect.left, e.clientY - rect.top, rect.width, rect.height);
+
+    let hitIdx: number | null = null;
+    for (const c of engine.grid) {
+      const center = gridCenter(c.index);
+      const radius = 32;
+      if (Math.abs(world.x - center.x) < radius && Math.abs(world.y - center.y) < radius) { hitIdx = c.index; break; }
+    }
+
+    if (hitIdx !== null) {
+      const cell = engine.grid[hitIdx];
+      if (cell.unit) {
+        openDetail(cell.unit, `场上 · ${hitIdx === 4 ? '核心阵眼' : `${hitIdx} 号阵眼`}`);
+        setHoveredGrid(null);
+        return;
+      }
+      if (!cell.unlocked) {
+        if (engine.unlockSeal(hitIdx)) {
+          showBanner(`🔓 第 ${hitIdx + 1} 号封印已解封`);
+        } else {
+          showToast(`金币不足：需要 ${cell.unlockCost}G`);
+        }
+        rerender();
+        return;
+      }
+      setHoveredGrid(hitIdx);
+      showToast(`已选中 ${hitIdx} 号阵眼 → 点击背包卡部署`);
+      return;
+    }
+    setDetailInstanceId(null);
+    setHoveredGrid(null);
+  };
+
+  const engine = engineRef.current;
+  if (!engine) return null;
+
+  const grid = engine.grid;
+  const bag = engine.bag;
+
+  // 只显示已激活羁绊；中立 1 成员即显示
+  const badges: Badge[] = synergy ? [
+    ...(synergy.neutralMembers >= 1 ? [{
+      faction: 'sukima_neutral' as FactionId,
+      tier: synergy.neutralMembers,
+      label: `隙间之里 ${synergy.neutralMembers}/3 · ${synergy.neutralMembers >= 2 ? '全体+1' : '衔接+1'}`,
+    }] : []),
+    ...engine.shop.activeFactions
+      .filter(f => f !== 'sukima_neutral' && synergy.tiers[f] >= 3)
+      .map(f => ({ faction: f, tier: synergy.tiers[f], label: `${FACTION_NAMES[f]}·${synergy.tiers[f]}` })),
+  ] : [];
+
+  const detailUnit = detailInstanceId ? engine.findUnit(detailInstanceId) : null;
+  const detailCellIndex = detailUnit ? grid.findIndex(c => c.unit?.instanceId === detailUnit.instanceId) : -1;
+  const canDeployDetail = detailCellIndex < 0 && hoveredGrid !== null
+    && !!detailUnit && canPlaceInCell(grid[hoveredGrid], detailUnit.config);
+
+  return (
+    <div className="w-full h-full flex flex-col relative bg-[#fffaf0]"
+      onPointerDown={() => { gameAudio.unlock(); gameAudio.playBgm(engine.wave % 10 === 0 ? 'boss' : 'battle'); }}>
+      <TopBar
+        wave={engine.wave}
+        totalWaves={engine.totalWaves}
+        monstersAlive={engine.enemies.length}
+        gold={gold}
+        paused={paused}
+        speed={speed}
+        autoNext={autoNext}
+        muted={muted}
+        lowQuality={lowQuality}
+        countdown={countdown}
+        onToggleQuality={() => setLowQuality(v => !v)}
+        onTogglePause={() => setPaused(p => !p)}
+        onCycleSpeed={() => setSpeed(s => (s === 1 ? 2 : 1))}
+        onStartWave={() => { engine.startNextWave(); rerender(); gameAudio.playBgm(engine.wave % 10 === 0 ? 'boss' : 'battle'); }}
+        onToggleAuto={() => setAutoNext(v => !v)}
+        onToggleMute={() => setMuted(m => !m)}
+        waveActive={engine.waveActive}
+        badges={badges}
+      />
+
+      <div className="flex-1 relative select-none overflow-hidden" style={{ minHeight: 180 }}>
+        <canvas ref={canvasRef} className="absolute inset-0 w-full h-full touch-none" onClick={onCanvasClick} />
+        {toast && (
+          <div className="absolute left-1/2 -translate-x-1/2 top-2 z-20 px-3 py-1 rounded-full bg-[#fffdf6] border-2 border-[#4a3525] text-[11px] text-[#4a3525] whitespace-nowrap pointer-events-none animate-pop" style={{ boxShadow: '0 3px 0 #4a3525' }}>
+            {toast}
+          </div>
+        )}
+        {hoveredGrid !== null && (
+          <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-lg bg-[#fffdf6] border-2 border-[#4a3525] text-[10px] text-[#4a3525] whitespace-nowrap pointer-events-none" style={{ boxShadow: '0 3px 0 rgba(74,53,37,0.6)' }}>
+            已选阵眼 {hoveredGrid} → 点击背包卡部署
+          </div>
+        )}
+      </div>
+
+      <BagBar
+        bag={bag.items}
+        unlocked={bag.unlocked}
+        gold={gold}
+        onExpand={to => { if (engine.expandBag(to)) rerender(); }}
+        onSelectItem={idx => {
+          const u = bag.items[idx];
+          if (u) openDetail(u, `背包 · 第 ${idx + 1} 格`);
+        }}
+        hoveredGrid={hoveredGrid}
+        engine={engine}
+      />
+
+      <ShopBar
+        engine={engine}
+        gold={gold}
+        refreshCost={engine.refreshCost}
+        onBuyUpgrade={() => { engine.buyShopUpgrade(); rerender(); }}
+        onRefresh={() => { engine.refreshShop(); rerender(); }}
+        onBuyCard={idx => { engine.buyShopCard(idx); rerender(); }}
+      />
+
+      {detailUnit && (
+        <UnitDetailModal
+          unit={detailUnit}
+          engine={engine}
+          gold={gold}
+          location={detailLocation}
+          onClose={() => setDetailInstanceId(null)}
+          onSell={() => {
+            if (detailCellIndex >= 0) engine.sellUnitById(detailUnit.instanceId);
+            else engine.sellBagItemById(detailUnit.instanceId);
+            setDetailInstanceId(null);
+            rerender();
+          }}
+          canDeploy={canDeployDetail}
+          onDeploy={() => {
+            if (hoveredGrid !== null) engine.deployFromBagById(detailUnit.instanceId, hoveredGrid);
+            setHoveredGrid(null);
+            rerender();
+          }}
+          onUltimateMode={mode => {
+            engine.setUltimateMode(detailUnit.instanceId, mode);
+            rerender();
+          }}
+          onTargetPriority={priority => {
+            engine.setTargetPriority(detailUnit.instanceId, priority);
+            rerender();
+          }}
+          onCastUltimate={() => {
+            engine.castUltimateNow(detailUnit.instanceId);
+            rerender();
+          }}
+        />
+      )}
+
+      {showReplace && replaceCfgId && (
+        <ReplaceModal configId={replaceCfgId} gold={gold}
+          onConfirm={() => {
+            engine.confirmCoreReplace();
+            setShowReplace(false);
+            setReplaceCfgId(null);
+            showBanner('⚡ 核心阵眼已更替！');
+            rerender();
+          }}
+          onCancel={() => {
+            engine.cancelCoreReplace();
+            setShowReplace(false);
+            setReplaceCfgId(null);
+            rerender();
+          }} />
+      )}
+
+      {banner && (
+        <div className="absolute top-[14%] left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-2xl bg-[#fffdf6] border-[3px] border-[#4a3525] text-[#ff6b6b] text-[13px] font-extrabold whitespace-nowrap pointer-events-none animate-pop" style={{ boxShadow: '0 5px 0 #4a3525' }}>
+          {banner}
+        </div>
+      )}
+
+      {showTutorial && (
+        <TutorialModal onClose={() => {
+          markTutorialSeen();
+          setShowTutorial(false);
+          setPaused(false);
+        }} />
+      )}
+
+      {gameOver && (
+        <GameOverModal victory={victory} wave={engine.wave} totalWaves={engine.totalWaves}
+          highestWave={store.save.highestWave} mvp={engine.getMvp()}
+          stats={{
+            effectiveDamage: [...engine.damageByUnit.values()].reduce((a, b) => a + b, 0),
+            crowdControlSeconds: engine.stats.crowdControlSeconds,
+            supportBonus: engine.stats.supportBonus,
+            extraGold: engine.stats.extraGold,
+          }}
+          onRestart={() => window.location.reload()} onClose={() => setGameOver(false)} />
+      )}
+    </div>
+  );
+};
+
+// ---------- 顶部 ----------
+interface TopBarProps {
+  wave: number; totalWaves: number; monstersAlive: number; gold: number;
+  paused: boolean; speed: 1 | 2; autoNext: boolean; muted: boolean; countdown: number;
+  lowQuality: boolean; onToggleQuality: () => void;
+  onTogglePause: () => void; onCycleSpeed: () => void; onStartWave: () => void;
+  onToggleAuto: () => void; onToggleMute: () => void;
+  waveActive: boolean;
+  badges: Badge[];
+}
+
+const TopBar: React.FC<TopBarProps> = ({
+  wave, totalWaves, monstersAlive, gold, paused, speed, autoNext, muted, countdown,
+  lowQuality, onToggleQuality,
+  onTogglePause, onCycleSpeed, onStartWave, onToggleAuto, onToggleMute, waveActive, badges,
+}) => (
+  <div className="bg-[#fffaf0] border-b-[3px] border-[#4a3525] px-2 py-1.5 flex flex-col gap-1 text-[11px]" style={{ boxShadow: '0 3px 0 rgba(74,53,37,0.14)' }}>
+    <div className="flex items-center gap-1.5 min-w-0">
+      <div className="flex flex-wrap items-center gap-1 flex-1 min-w-0">
+        {badges.length === 0 && <span className="text-[9px] text-[#9c8873]">羁绊尚未激活 · 集齐 3 名 3 星角色</span>}
+        {badges.map(({ faction, tier, label }) => (
+          <span key={faction}
+            className="chip px-1.5 py-0.5 text-[9px] font-extrabold whitespace-nowrap"
+            style={{
+              background: tier >= 7 ? 'linear-gradient(90deg,#ff6b6b,#ffd93d,#4ecdc4)' : tier >= 6 ? '#ffe27a' : tier >= 4 ? '#bfe0ff' : '#eaf7e6',
+              color: '#4a3525',
+            }}
+            title={tierBonusText(faction, tier as 0 | 3 | 4 | 6 | 7)}
+          >
+            {label}{tier >= 7 && <span className="ml-0.5">✨</span>}
+          </span>
+        ))}
+      </div>
+      <button onClick={onToggleMute} className="cartoon-btn w-7 h-6 text-[12px] leading-none shrink-0">{muted ? '🔇' : '🔊'}</button>
+      <button onClick={onToggleQuality} className={`cartoon-btn px-1.5 h-6 text-[10px] leading-none shrink-0 ${lowQuality ? 'bg-white' : 'bg-[#b8ec72]'}`}>{lowQuality ? '低画质' : '高画质'}</button>
+      <button onClick={onToggleAuto} className={`cartoon-btn px-1.5 h-6 text-[10px] leading-none shrink-0 ${autoNext ? 'bg-[#b8ec72]' : 'bg-white'}`}>自动</button>
+    </div>
+
+    <div className="flex items-center gap-1.5">
+      <div className="flex flex-col leading-none">
+        <span className="text-[#4a3525] font-extrabold text-[12px]">WAVE {wave}/{totalWaves}</span>
+        <span className="text-[9px] text-[#7a6651]">结界 {monstersAlive}/30 · 固定战场 480×360</span>
+      </div>
+      <div className="flex-1 h-2 rounded-full bg-[#e8e0cf] border-2 border-[#4a3525] overflow-hidden">
+        <div className="h-full bg-[#ff6b6b] transition-all" style={{ width: `${Math.min(100, monstersAlive / 30 * 100)}%` }} />
+      </div>
+      <span className="chip bg-[#ffd93d] px-1.5 py-0.5 font-extrabold whitespace-nowrap">💰 {gold.toLocaleString()}</span>
+      {!waveActive && (
+        <button onClick={onStartWave} className="cartoon-btn px-1.5 py-1 text-[10px] leading-none whitespace-nowrap bg-[#ff9f43] text-white">
+          ▶ {autoNext && countdown > 0 ? `${Math.ceil(countdown)}s` : '开波'}
+        </button>
+      )}
+      <button onClick={onCycleSpeed} className="cartoon-btn px-1.5 py-1 text-[10px] leading-none bg-white">{speed}x</button>
+      <button onClick={onTogglePause} className="cartoon-btn px-1.5 py-1 text-[10px] leading-none bg-white">{paused ? '▶' : '⏸'}</button>
+    </div>
+  </div>
+);
+
+// ---------- 背包 ----------
+interface BagBarProps {
+  bag: DeployedUnit[];
+  unlocked: number;
+  gold: number;
+  onExpand: (to: number) => void;
+  onSelectItem: (idx: number) => void;
+  hoveredGrid: number | null;
+  engine: GameEngine;
+}
+
+const BagBar: React.FC<BagBarProps> = ({ bag, unlocked, gold, onExpand, onSelectItem, hoveredGrid, engine }) => {
+  const slots: Array<DeployedUnit | null> = Array.from({ length: 8 }, (_, i) => bag[i] ?? null);
+  return (
+    <div className="bg-[#fff3d6] border-t-[3px] border-[#4a3525] px-1.5 py-1.5">
+      <div className="flex items-center gap-1">
+        {slots.map((u, i) => {
+          if (i >= unlocked) {
+            const cost = i === 6 ? 3000 : 6000;
+            return (
+              <button key={i} disabled={gold < cost} onClick={() => onExpand(i + 1)}
+                className="cartoon-btn aspect-square flex-1 min-w-0 flex flex-col items-center justify-center bg-[#ffe9a8] disabled:opacity-60">
+                <span className="text-[14px] leading-none">🎁</span>
+                <span className="text-[8px] font-extrabold text-[#4a3525] leading-none mt-0.5">+{cost}G</span>
+              </button>
+            );
+          }
+          if (!u) return <div key={i} className="aspect-square flex-1 min-w-0 rounded-xl bg-[#e7d9b8] border-[3px] border-[#c9b48a] opacity-70" />;
+          const portrait = portraitFor(u.config.id);
+          const canPlace = hoveredGrid !== null && canPlaceInCell(engine.grid[hoveredGrid], u.config);
+          return (
+            <button key={i} onClick={() => onSelectItem(i)}
+              className="cartoon-btn aspect-square flex-1 min-w-0 relative overflow-hidden p-[3px] bg-[#fff7e2]"
+              style={{
+                borderColor: canPlace ? '#ffd93d' : '#4a3525',
+                boxShadow: canPlace ? '0 0 0 3px #ffd93d, 0 4px 0 #4a3525' : '0 4px 0 #4a3525',
+              }}>
+              <div className="w-full h-full rounded-lg overflow-hidden border-[3px]" style={{ borderColor: rarityBorder[u.config.rarity] }}>
+                {portrait && <img src={portrait} alt="" className="w-full h-full object-cover object-top" />}
+              </div>
+              <div className="absolute inset-x-0 bottom-0 h-1/2 flex flex-col items-center justify-end bg-gradient-to-t from-[#4a3525]/85 to-transparent pointer-events-none">
+                <span className="text-[9px] font-extrabold text-white leading-none drop-shadow">{u.config.name.slice(0, 3)}</span>
+                <span className="text-[9px] text-[#ffd93d] leading-none">
+                  {u.config.rarity === 'R' || u.config.rarity === 'SR' ? '★'.repeat(u.level)
+                    : u.config.rarity === 'N_STACK' ? `x${u.stacks ?? 1}` : `Lv${u.level}`}
+                </span>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+function canPlaceInCell(cell: { unlocked: boolean; unit: DeployedUnit | null; index: number } | undefined, config: UnitConfig): boolean {
+  if (!cell || !cell.unlocked || cell.unit) return false;
+  if (cell.index === 4) return config.rarity === 'SSR' || config.rarity === 'N_UPGRADE';
+  return config.rarity !== 'SSR' && config.rarity !== 'N_UPGRADE';
+}
+
+// ---------- 商店 ----------
+interface ShopBarProps {
+  engine: GameEngine; gold: number; refreshCost: number;
+  onBuyUpgrade: () => void; onRefresh: () => void; onBuyCard: (idx: number) => void;
+}
+
+const ShopBar: React.FC<ShopBarProps> = ({ engine, gold, refreshCost, onBuyUpgrade, onRefresh, onBuyCard }) => {
+  const shopLevelCost = engine.shop.level >= 5 ? 0 : SHOP_LEVEL_COST[engine.shop.level + 1];
+  return (
+    <div className="bg-[#fffaf0] border-t-[3px] border-[#4a3525] px-1.5 py-1.5 flex gap-1.5">
+      <div className="flex flex-col gap-1 w-[64px] shrink-0">
+        <button disabled={engine.shop.level >= 5 || gold < shopLevelCost} onClick={onBuyUpgrade}
+          className="cartoon-btn flex-1 flex flex-col items-center justify-center bg-[#ffd93d]">
+          <span className="text-[9px] text-[#4a3525] leading-none">商店 Lv.{engine.shop.level}</span>
+          <span className="text-[10px] font-extrabold text-[#4a3525] leading-none mt-0.5">{engine.shop.level >= 5 ? 'MAX' : `${shopLevelCost}G`}</span>
+        </button>
+        <button disabled={gold < refreshCost} onClick={onRefresh}
+          className="cartoon-btn flex-1 flex flex-col items-center justify-center bg-[#b8ec72]">
+          <span className="text-[9px] text-[#4a3525] leading-none">🔄 刷新</span>
+          <span className="text-[10px] font-extrabold text-[#4a3525] leading-none mt-0.5">{refreshCost}G</span>
+        </button>
+      </div>
+
+      <div className="flex-1 flex gap-1 min-w-0">
+        {engine.shop.slots.map((cfg, idx) => {
+          if (!cfg) return <div key={idx} className="flex-1 rounded-xl bg-[#efe6d2] border-[3px] border-dashed border-[#c9b48a]" />;
+          const bagFull = engine.bag.items.length >= engine.bag.unlocked;
+          const pierce = bagFull && canPierceWhenBagFull(cfg, engine.bag, engine.grid);
+          const stackable = cfg.rarity === 'N_STACK' && (
+            engine.grid.some(c => c.unit?.config.id === cfg.id) || engine.bag.items.some(b => b.config.id === cfg.id)
+          );
+          const disabled = gold < cfg.basePrice || (cfg.rarity === 'N_UPGRADE' && engine.upgradeLockedForever)
+            || (bagFull && !pierce && !stackable && cfg.rarity !== 'N_UPGRADE');
+          const portrait = portraitFor(cfg.id);
+          const isUpgrade = cfg.rarity === 'N_UPGRADE';
+          return (
+            <button key={idx} disabled={disabled} onClick={() => onBuyCard(idx)}
+              className="cartoon-btn flex-1 min-w-0 relative text-left overflow-hidden p-0 bg-white"
+              style={{ borderColor: pierce ? '#4ecdc4' : '#4a3525' }}>
+              <div className="absolute top-0 left-0 right-0 h-2" style={{ background: rarityRibbon[cfg.rarity] }} />
+              {portrait && <img src={portrait} alt="" className="absolute left-0 top-2 h-[calc(100%-8px)] w-[58%] object-cover object-top" />}
+              <div className="relative ml-[54%] h-full flex flex-col justify-center pr-1">
+                <div className="font-extrabold text-[10px] leading-tight truncate text-[#4a3525]">{cfg.name}</div>
+                <div className="text-[8px] text-[#7a6651] leading-tight truncate">
+                  {cfg.rarity === 'R' || cfg.rarity === 'SR' ? FACTION_NAMES[cfg.faction] : isUpgrade ? '核心自机' : 'N 杂卡'}
+                </div>
+                {!isUpgrade && <div className="text-[9px] font-extrabold text-[#d68910]">💰{cfg.basePrice}</div>}
+              </div>
+              {pierce && <div className="absolute bottom-0 right-0 text-[8px] font-extrabold text-white bg-[#4ecdc4] px-1 rounded-tl-lg">可合成</div>}
+              {bagFull && !pierce && !stackable && <div className="absolute bottom-0 right-0 text-[8px] font-extrabold text-white bg-[#ff6b6b] px-1 rounded-tl-lg">背包满</div>}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+};

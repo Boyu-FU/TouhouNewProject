@@ -1,0 +1,257 @@
+// 关键机制回归测试：三合一 / 叠层 / 买一锁全 / 7 羁绊 / 解封扩容
+import assert from 'node:assert/strict';
+import { GameEngine } from '../src/engine/GameEngine';
+import { computeSynergies } from '../src/engine/SynergyManager';
+import { buildCombatProfile } from '../src/engine/CombatSystem';
+import { createInitialGrid, makeUnit } from '../src/engine/BoardAndBag';
+import { CORE_INDEX, WORLD_WIDTH, WORLD_HEIGHT } from '../src/types';
+import { currentAttack, gridCenter } from '../src/engine/TowerEntity';
+import { createEnemy, damageEnemy, applyDot, applyStun, updateEnemy } from '../src/engine/EnemyEntity';
+import { ENEMY_CONFIGS } from '../src/data/waves';
+import { ALL_CORE_UNITS } from '../src/data/coreUnits';
+import { ALL_FACTION_RSRS } from '../src/data/factionUnits';
+import '../src/data/skillEffects';
+import { N_STACK_UNITS, N_UPGRADE_UNITS } from '../src/data/coreUnits';
+import { FACTION_RSRS } from '../src/data/factionUnits';
+
+function forceBuy(engine: GameEngine, id: string) {
+  const cfg = [...N_STACK_UNITS, ...N_UPGRADE_UNITS, ...Object.values(FACTION_RSRS).flat()]
+    .find(u => u.id === id);
+  assert.ok(cfg, `找不到卡牌 ${id}`);
+  engine.gold = 99999;
+  engine.shop.slots[0] = cfg;
+  const ok = engine.buyShopCard(0);
+  assert.ok(ok, `购买 ${id} 失败`);
+  return cfg;
+}
+
+// 1. 初始状态
+{
+  const e = new GameEngine();
+  assert.equal(e.grid[CORE_INDEX].unit?.config.id, 'ssr_reimu');
+  assert.equal(e.grid.filter(c => c.unlocked).length, 5);
+  assert.equal(e.bag.unlocked, 6);
+  console.log('✓ 初始阵眼 / 四角封印 / 6 格背包');
+}
+
+// 2. 三合一 9 张 → 3 星
+{
+  const e = new GameEngine();
+  const cfg = FACTION_RSRS.koumakyou[0];
+  for (let i = 0; i < 9; i++) forceBuy(e, cfg.id);
+  const all = [...e.bag.items, ...e.grid.map(c => c.unit).filter(Boolean)];
+  const merged = all.filter(u => u!.config.id === cfg.id);
+  assert.equal(merged.length, 1, '9 张同名卡应合成为 1 张');
+  assert.equal(merged[0]!.level, 3, '应升到 3 星');
+  console.log('✓ 9 张同名 R 连锁三合一 → 3 星');
+}
+
+// 3. N_STACK 叠层与满层停刷
+{
+  const e = new GameEngine();
+  const cfg = N_STACK_UNITS[0];
+  for (let i = 0; i < 10; i++) forceBuy(e, cfg.id);
+  const stackUnit = [...e.bag.items, ...e.grid.map(c => c.unit).filter(Boolean)]
+    .find(u => u?.config.id === cfg.id);
+  assert.equal(stackUnit?.stacks, 10);
+  assert.ok(e.shop.nStackMaxedIds.has(cfg.id), '满层后应加入停刷名单');
+  console.log('✓ N 杂卡叠层到 10 且不再刷新');
+}
+
+// 4. 买一锁全 + 放弃销毁
+{
+  const e = new GameEngine();
+  const upgrade = N_UPGRADE_UNITS[0];
+  forceBuy(e, upgrade.id);
+  assert.equal(e.upgradeLockedForever, true);
+  assert.ok(e.shop.slots.every(s => s?.rarity !== 'N_UPGRADE'));
+  const before = e.gold;
+  assert.equal(e.cancelCoreReplace(), true);
+  assert.equal(e.gold, before, '放弃不应退款，也不应重复扣款');
+  assert.equal(e.grid[CORE_INDEX].unit?.config.id, 'ssr_reimu');
+  e.shop.slots[0] = N_UPGRADE_UNITS[1];
+  assert.equal(e.buyShopCard(0), false, '锁定后不能再买可升级卡');
+  console.log('✓ 买一锁全 / 放弃销毁 / 中路保留灵梦');
+}
+
+// 5. 7 羁绊判定：6 张不同 3 星 + 同势力中路自机
+{
+  const grid = createInitialGrid();
+  const faction = 'chireiden';
+  const units = FACTION_RSRS[faction];
+  units.forEach((cfg, idx) => {
+    const u = makeUnit(cfg, idx === 0 ? 1 : idx);
+    u.level = 3;
+    const cellIndex = idx === 0 ? 1 : [3, 5, 7, 0, 2][idx - 1];
+    grid[cellIndex].unit = u;
+    grid[cellIndex].unlocked = true;
+  });
+  const coreUnit = makeUnit(N_UPGRADE_UNITS.find(u => u.faction === faction)!, CORE_INDEX);
+  grid[CORE_INDEX].unit = coreUnit;
+  const snap = computeSynergies(grid);
+  assert.equal(snap.threeStarCounts[faction], 6);
+  assert.equal(snap.tiers[faction], 7, '应达成 7 羁绊');
+  const profile = buildCombatProfile(snap, 0);
+  assert.equal(profile.projectileMult, 3, '地灵殿 7 羁绊应弹道 ×3');
+  console.log('✓ 6 张 3 星 + 中路自机 → 7 羁绊，终极属性生效');
+
+  // 只有 5 张 3 星时不应误判
+  grid[7].unit = null;
+  const snap2 = computeSynergies(grid);
+  assert.notEqual(snap2.tiers[faction], 7);
+  console.log('✓ 5 张 3 星不会误触发 7 羁绊');
+}
+
+// 6. 背包出售：60% 基础价值 × 星级系数
+{
+  const e = new GameEngine();
+  const cfg = FACTION_RSRS.koumakyou[0];
+  forceBuy(e, cfg.id);
+  const before = e.gold;
+  assert.equal(e.sellBagItem(0), true);
+  assert.equal(e.gold - before, Math.round(cfg.basePrice * 0.6));
+  assert.equal(e.bag.items.length, 0);
+  console.log('✓ 背包出售返还 60% 基础价值（1★）');
+
+  forceBuy(e, cfg.id);
+  e.bag.items[0].level = 2;
+  const before2 = e.gold;
+  e.sellBagItem(0);
+  assert.equal(e.gold - before2, Math.round(cfg.basePrice * 1.5 * 0.6));
+  console.log('✓ 2★ 出售按 1.5 倍基础价值 × 60%');
+}
+
+// 7. 刷新费递增与过波重置
+{
+  const e = new GameEngine();
+  e.gold = 99999;
+  assert.equal(e.refreshCost, 50);
+  e.refreshShop();
+  assert.equal(e.gold, 99949);
+  assert.equal(e.refreshCost, 75);
+  e.refreshShop();
+  assert.equal(e.gold, 99874);
+  assert.equal(e.refreshCost, 100);
+  e.startNextWave();
+  let ticks = 0;
+  while (e.waveActive && !e.gameOver && ticks < 6000) { e.tick(1 / 30); ticks++; }
+  assert.equal(e.refreshCost, 50, '过波后刷新费应重置为 50G');
+  console.log('✓ 刷新费 50→75→100，过波重置为 50');
+}
+
+// 8. 解封与扩容
+{
+  const e = new GameEngine();
+  e.gold = 20000;
+  assert.equal(e.unlockSeal(0), true);
+  assert.equal(e.grid[0].unlocked, true);
+  assert.equal(e.expandBag(8), true);
+  assert.equal(e.bag.unlocked, 8);
+  console.log('✓ 金币解封四角 / 背包扩至 8 格');
+}
+
+// 9. 75 单位唯一 ID + 显式技能参数
+{
+  const units = [...ALL_CORE_UNITS, ...ALL_FACTION_RSRS];
+  assert.equal(units.length, 75, '应有 75 个单位');
+  assert.equal(new Set(units.map(u => u.id)).size, 75, '角色 ID 必须唯一');
+  assert.ok(units.every(u => u.skills.every(s => !!s.params?.effect)), '每个技能必须有显式效果参数');
+  console.log('✓ 75 单位 ID 唯一 / 技能参数显式化');
+}
+
+// 10. v3.8 成长系数与固定世界坐标
+{
+  const r = makeUnit(FACTION_RSRS.koumakyou[0], 1);
+  r.level = 2;
+  assert.equal(currentAttack(r), Math.round(r.config.baseAttack * 2.1));
+  r.level = 3;
+  assert.equal(currentAttack(r), Math.round(r.config.baseAttack * 4.6));
+  const stack = makeUnit(N_STACK_UNITS[0], 1);
+  stack.stacks = 10;
+  assert.equal(currentAttack(stack), Math.round(stack.config.baseAttack * (1 + 0.16 * 9)));
+  const up = makeUnit(N_UPGRADE_UNITS[0], 4);
+  up.level = 5;
+  assert.equal(currentAttack(up), Math.round(up.config.baseAttack * (1 + 0.14 * 4)), '核心不再有 ×3');
+  const center = gridCenter(4);
+  assert.equal(center.x, WORLD_WIDTH / 2);
+  assert.equal(center.y, WORLD_HEIGHT / 2);
+  assert.equal(createEnemy(ENEMY_CONFIGS.slime_s, 1).x, WORLD_WIDTH / 2);
+  console.log('✓ 成长系数 / 固定世界坐标');
+}
+
+// 11. 伤害契约：法抗独立、暴击与 Boss 斩杀上限
+{
+  const enemy = createEnemy(ENEMY_CONFIGS.ghost, 1);
+  const physical = damageEnemy(enemy, 100, {});
+  assert.equal(physical, 100, '幽灵物理护甲为 0');
+  const magicEnemy = createEnemy(ENEMY_CONFIGS.ghost, 1);
+  const magic = damageEnemy(magicEnemy, 100, { kind: 'magic' });
+  assert.equal(magic, 65, '幽灵法抗 35% 独立生效');
+  const snap = computeSynergies(createInitialGrid());
+  snap.tiers.koumakyou = 7;
+  snap.tiers.kanjuden = 7;
+  const profile = buildCombatProfile(snap, 999999);
+  assert.ok(profile.critChance <= 0.65 && profile.critDamage <= 1.5);
+  assert.ok(profile.armorShred <= 0.4 && profile.bossExecutePct <= 0.25);
+  console.log('✓ 物理/法术伤害 / 暴击与斩杀上限');
+}
+
+// 12. DOT 三通道与硬控上限
+{
+  const e = createEnemy(ENEMY_CONFIGS.slime_s, 1);
+  applyDot(e, 'burn', 'A', 10, 1);
+  applyDot(e, 'poison', 'B', 12, 1);
+  applyDot(e, 'bleed', 'C', 8, 1);
+  assert.equal(e.dots.burn.length + e.dots.poison.length + e.dots.bleed.length, 3);
+  updateEnemy(e, 0.5, 0);
+  assert.ok(e.hp < e.maxHp, 'DOT 应在 0.5 秒结算');
+  const boss = createEnemy(ENEMY_CONFIGS.boss_final, 1);
+  assert.equal(applyStun(boss, 3), true);
+  assert.ok(boss.stunTime <= 0.45, 'Boss 单次硬控不超过 0.45 秒');
+  updateEnemy(boss, 0.5, 0);
+  assert.equal(boss.stunImmuneTime, 3, 'Boss 硬控结束后免疫 3 秒');
+  assert.equal(applyStun(boss, 3), false, '免疫期不刷新硬控');
+  console.log('✓ DOT 三通道 / Boss 控制上限与免疫');
+}
+
+// 13. 归属击杀：个人收益只给最终伤害来源
+{
+  const e = new GameEngine();
+  const owner = makeUnit(N_UPGRADE_UNITS[0], 1);
+  const bystander = makeUnit(N_UPGRADE_UNITS[1], 3);
+  e.grid[1].unit = owner;
+  e.grid[3].unit = bystander;
+  const enemy = createEnemy(ENEMY_CONFIGS.slime_s, 1);
+  enemy.hp = 1;
+  enemy.lastHitBy = owner.instanceId;
+  e.enemies.push(enemy);
+  damageEnemy(enemy, 5, { kind: 'true' });
+  e.tick(1 / 30);
+  assert.equal(owner.kills, 1, '最终伤害来源应获得击杀');
+  assert.equal(bystander.kills, 0, '旁观单位不应获得个人击杀收益');
+  assert.ok(e.teamKillXp >= 1, '队伍经验独立累计');
+  console.log('✓ 归属击杀 / 队伍经验分离');
+}
+
+// 14. 商店保底与自动开波真实时间
+{
+  const e = new GameEngine();
+  const target = FACTION_RSRS.koumakyou[0];
+  e.shop.seenIds.add(target.id);
+  assert.equal(e.setPityTarget(target.id), true);
+  e.shop.pityFailCount = 6;
+  e.gold = 99999;
+  e.refreshShop();
+  assert.ok(e.shop.slots.some(s => s?.id === target.id), '第 7 次刷新应保底目标');
+  assert.equal(e.shop.pityFailCount, 0);
+
+  const tickEngine = new GameEngine();
+  tickEngine.speed = 2;
+  tickEngine.autoNextWave = true;
+  tickEngine.nextWaveCountdown = 4;
+  tickEngine.tick(0.5);
+  assert.equal(tickEngine.nextWaveCountdown, 3.5, '2x 不压缩 4 秒决策时间');
+  console.log('✓ 商店保底 / 真实时间自动开波');
+}
+
+console.log('\n全部关键机制验证通过 ✅');

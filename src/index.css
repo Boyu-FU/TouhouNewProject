@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #4a3525;
+  --color-ink-soft: #7a6651;
+  --color-cream: #fffaf0;
+  --color-paper: #fffdf6;
+  --color-sky: #8ed6ff;
+  --color-grass: #8ed96f;
+  --color-sun: #ffd93d;
+  --color-coral: #ff6b6b;
+  --color-mint: #4ecdc4;
+  --color-grape: #a66cff;
+  --color-orange: #ff9f43;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(circle at 30% 20%, #bdeeff 0%, #7ecbf7 55%, #5eb4e8 100%);
+  color: var(--color-ink);
+  font-family: "Nunito", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  font-weight: 700;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* 卡通厚描边 + 下压阴影 */
+.cartoon-panel {
+  background: linear-gradient(180deg, #ffffff 0%, var(--color-paper) 55%, #f6ead6 100%);
+  border: 3px solid #4a3525;
+  border-radius: 18px;
+  box-shadow: inset 0 3px 0 rgba(255,255,255,0.85), inset 0 -3px 0 rgba(74,53,37,0.08), 0 5px 0 rgba(74,53,37,0.22);
+}
+
+.cartoon-btn {
+  position: relative;
+  background: linear-gradient(180deg, #ffffff 0%, #fff9ea 60%, #f0e0c5 100%);
+  border: 3px solid #4a3525;
+  border-radius: 14px;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.9), inset 0 -2px 0 rgba(74,53,37,0.09), 0 4px 0 #4a3525, 0 6px 8px rgba(74,53,37,0.14);
+  color: var(--color-ink);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+}
+.cartoon-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.7), 0 1px 0 #4a3525;
+}
+.cartoon-btn:disabled {
+  filter: grayscale(0.7);
+  opacity: 0.55;
+  box-shadow: 0 3px 0 rgba(74, 53, 37, 0.4);
+  cursor: not-allowed;
+}
+
+.chip {
+  border: 2px solid #4a3525;
+  border-radius: 999px;
+  box-shadow: 0 2px 0 rgba(74, 53, 37, 0.25);
+}
+
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+@keyframes pop {
+  0% { transform: scale(0.8); opacity: 0; }
+  70% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); }
+}
+@keyframes sparkle {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  50% { transform: scale(1.15) rotate(12deg); }
+}
+@keyframes marquee {
+  0% { background-position: 0 0; }
+  100% { background-position: 48px 0; }
+}
+
+.animate-bob { animation: bob 1.8s ease-in-out infinite; }
+.animate-pop { animation: pop 0.28s ease-out both; }
+.animate-sparkle { animation: sparkle 1.4s ease-in-out infinite; }
+
+.ribbon-n { background: #4ecdc4; }
+.ribbon-r { background: #5aa9ff; }
+.ribbon-sr { background: #ff9f43; }
+.ribbon-ssr { background: linear-gradient(90deg, #ff6b6b, #ffd93d); }

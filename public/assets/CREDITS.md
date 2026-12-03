@@ -1,0 +1,53 @@
+# 素材来源与授权
+
+本项目使用的幻想乡主题美术与音乐均来自开源东方同人游戏 **Taisei Project**，并按其授权要求保留署名。
+
+- 项目主页：https://taisei-project.org/
+- 源码与授权声明：https://github.com/taisei-project/taisei/blob/master/COPYING.txt
+- 本项目只复制了下列静态素材，未复制其游戏代码。
+
+## 音乐（CC BY 4.0）
+
+原声音乐由 **Tuck V** 创作，授权协议 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
+
+| 本地文件 | 来源 |
+|---|---|
+| `audio/menu.opus` | `resources/00-taisei.pkgdir/bgm/menu.opus` |
+| `audio/stage1.opus` | `resources/00-taisei.pkgdir/bgm/stage1.opus` |
+| `audio/stage3boss.opus` | `resources/00-taisei.pkgdir/bgm/stage3boss.opus` |
+
+作者频道：https://www.youtube.com/channel/UCaw73cuHLnFCSpjOtt_9pyg
+
+## 角色立绘（CC BY 4.0）
+
+对话立绘由 **afensorm** 绘制，授权协议 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
+
+| 本地文件 | 角色 | 来源 |
+|---|---|---|
+| `portraits/reimu.webp` | 博丽灵梦 | `atlas/portraits/dialog/reimu.webp` |
+| `portraits/marisa.webp` | 雾雨魔理沙 | `atlas/portraits/dialog/marisa.webp` |
+| `portraits/youmu.webp` | 魂魄妖梦 | `atlas/portraits/dialog/youmu.webp` |
+| `portraits/cirno.webp` | 琪露诺 | `atlas/portraits/dialog/cirno.webp` |
+
+作者主页：https://afens.surge.sh · https://pixiv.me/afens
+
+## 项目内生成的角色插画
+
+- `portraits/generated/p01.webp` ~ `p80.webp`：为本项目补充的角色半身立绘，由图像生成模型按统一画风批量生成后裁切，非原作官方素材。
+- `chibi/c01.webp` ~ `c32.webp`：场上单位使用的全身 Q 版小人，同样为本项目生成，带轻微 2.5D 明暗与透明背景。
+
+生成素材仅用于本同人练习项目，未声称与 ZUN 或任何官方作品存在关联。
+
+## 背景纹理
+
+来自 Taisei Project 仓库（MIT 许可的软件资源部分），用于界面氛围层：
+
+- `bg/fractal_noise.webp` — `resources/00-taisei.pkgdir/gfx/fractal_noise.webp`
+
+当前项目**仅使用背景音乐，不使用音效**。
+
+Taisei Project 软件版权：Copyright (c) 2011-2026 Lukas Weber、Copyright (c) 2012-2026 Andrei Alexeyev。
+
+## 说明
+
+东方 Project 原作角色与设定版权归 ZUN 所有；本项目为非商业同人练习作品，使用同人素材时保留上述署名。
