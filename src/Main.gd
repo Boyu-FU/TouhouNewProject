@@ -39,6 +39,7 @@ func _build() -> void:
 	layer.add_child(ui)
 	ui.setup(engine, battle)
 	if OS.get_cmdline_args().has("--skip-tutorial"):
+		ui.title_active = false
 		ui.modal = ""
 	engine.start()
 	engine.toast.connect(func(msg: String) -> void: ui.show_toast(msg))

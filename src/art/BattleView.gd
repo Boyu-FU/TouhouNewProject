@@ -9,7 +9,6 @@ const SCALE: float = 800.0 / 480.0
 var engine: GameEngine
 var font: Font
 var noise_tex: Texture2D
-var key_tex: Texture2D
 var portrait_cache: Dictionary = {}
 var stars: Array[Vector2] = []
 var t: float = 0.0
@@ -20,7 +19,6 @@ func setup(e: GameEngine) -> void:
 	engine = e
 	font = load("res://assets/fonts/NotoSansSC-VF.ttf")
 	noise_tex = load("res://assets/art/bg/fractal_noise.webp")
-	key_tex = load("res://assets/art/key_visual.webp")
 	for _i in range(110):
 		stars.append(Vector2(randf() * RECT.size.x, randf() * RECT.size.y * 0.62))
 
@@ -62,37 +60,36 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _draw_background() -> void:
-	draw_rect(RECT, Color("#0a0d1c"))
-	var bands: int = 26
+	# 明亮蓝天（对齐旧网页版 #b9eaff → #7cc9ee）
+	var bands: int = 30
 	for i in range(bands):
-		var c: Color = Color("#141a38").lerp(Color("#30204a"), float(i) / float(bands))
+		var c: Color = Color("#b9eaff").lerp(Color("#7cc9ee"), float(i) / float(bands))
 		draw_rect(Rect2(RECT.position.x, RECT.position.y + float(i) * RECT.size.y / bands, RECT.size.x, RECT.size.y / bands + 2.0), c)
-	if key_tex != null:
-		draw_texture_rect_region(key_tex, RECT, Rect2(352, 0, 2048, 1536), Color(1, 1, 1, 0.26))
-	for s in stars:
-		var twinkle: float = 0.45 + 0.45 * sin(t * 1.7 + s.x * 0.07)
-		draw_circle(RECT.position + s, 0.7 + twinkle, Color(1, 1, 0.92, twinkle))
-	# 远山剪影
-	var mount_color: Color = Color("#171938")
-	var poly: PackedVector2Array = PackedVector2Array([
-		Vector2(RECT.position.x, RECT.position.y + 300),
-		Vector2(RECT.position.x + 120, RECT.position.y + 180),
-		Vector2(RECT.position.x + 250, RECT.position.y + 270),
-		Vector2(RECT.position.x + 420, RECT.position.y + 150),
-		Vector2(RECT.position.x + 610, RECT.position.y + 275),
-		Vector2(RECT.end.x, RECT.end.y), Vector2(RECT.position.x, RECT.end.y),
-	])
-	draw_colored_polygon(poly, mount_color)
-	# 神社鸟居
-	var gx: float = RECT.position.x + 690
-	var gy: float = RECT.position.y + 205
-	draw_rect(Rect2(gx - 4, gy, 8, 90), Color("#5b2138"))
-	draw_rect(Rect2(gx + 56, gy, 8, 90), Color("#5b2138"))
-	draw_rect(Rect2(gx - 16, gy - 6, 100, 11), Color("#8c2d48"))
-	draw_rect(Rect2(gx - 10, gy + 16, 88, 7), Color("#8c2d48"))
-	draw_rect(Rect2(gx + 12, gy + 23, 36, 12), Color("#2b1630"))
+	for i in range(3):
+		var cx: float = RECT.position.x + fmod(t * 16.0 + float(i) * 310.0, 900.0) - 60.0
+		var cy: float = RECT.position.y + 22.0 + float(i) * 20.0
+		draw_circle(Vector2(cx, cy), 12.0, Color(1, 1, 1, 0.8))
+		draw_circle(Vector2(cx + 16, cy - 6), 17.0, Color(1, 1, 1, 0.8))
+		draw_circle(Vector2(cx + 34, cy), 11.0, Color(1, 1, 1, 0.8))
+	# 草地浮岛：侧面 + 顶面
+	var pad: float = 8.0
+	var depth: float = 16.0
+	var island := Rect2(RECT.position.x + pad, RECT.position.y + pad, RECT.size.x - pad * 2.0, RECT.size.y - pad * 2.0 - depth)
+	_draw_shadow(island.position + Vector2(island.size.x * 0.5, island.size.y + depth), island.size.x * 0.48, 10.0, Color(0, 0, 0, 0.16))
+	draw_style_box(_panel_style(Color("#5aa84a"), Color("#4a3525"), 22), Rect2(island.position.x, island.position.y + depth, island.size.x, island.size.y))
+	draw_style_box(_panel_style(Color("#9fdf72"), Color("#4a3525"), 22), island)
+	var tile: float = 26.0
+	var row: int = 0
+	var gy: float = island.position.y + 8.0
+	while gy < island.end.y - 10.0:
+		var gx: float = island.position.x + 8.0 + (float(row % 2) * tile * 0.5)
+		while gx < island.end.x - 12.0:
+			draw_rect(Rect2(gx, gy, tile * 0.5, tile * 0.5), Color(1, 1, 1, 0.09))
+			gx += tile
+		gy += tile
+		row += 1
 	if noise_tex != null:
-		draw_texture_rect(noise_tex, RECT, false, Color(1, 1, 1, 0.10))
+		draw_texture_rect(noise_tex, island, false, Color(1, 1, 1, 0.05))
 
 func _track_points() -> PackedVector2Array:
 	var pts := PackedVector2Array()
@@ -100,26 +97,48 @@ func _track_points() -> PackedVector2Array:
 		pts.append(to_screen(GameData.track_pos(tt)))
 	return pts
 
+func _shifted_points(pts: PackedVector2Array, offset: Vector2) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for p in pts:
+		out.append(p + offset)
+	return out
+
 func _draw_track() -> void:
+	# 明亮沙质传送带（对齐旧网页版）
 	var pts: PackedVector2Array = _track_points()
-	draw_polyline(pts, Color("#080a16"), 64.0, true)
-	draw_polyline(pts, Color("#2b2444"), 56.0, true)
-	draw_polyline(pts, Color("#4a3f68"), 46.0, true)
-	draw_polyline(pts, Color("#5f537e"), 38.0, true)
-	# 中心虚线
+	var ink: Color = Color("#4a3525")
+	draw_polyline(_shifted_points(pts, Vector2(0, 16)), Color(0, 0, 0, 0.18), 54.0, true)
+	draw_polyline(_shifted_points(pts, Vector2(0, 9)), Color("#9a6438"), 50.0, true)
+	draw_polyline(_shifted_points(pts, Vector2(0, 5)), Color("#c98c4c"), 50.0, true)
+	draw_polyline(pts, ink, 52.0, true)
+	draw_polyline(pts, Color("#e8b46a"), 44.0, true)
+	draw_polyline(pts, Color("#ffe6ae"), 34.0, true)
+	draw_polyline(pts, Color(1, 1, 1, 0.35), 10.0, true)
+	# 中线虚线
 	for i in range(pts.size() - 1):
 		var a: Vector2 = pts[i]
 		var b: Vector2 = pts[i + 1]
-		var segs: int = maxi(1, int(a.distance_to(b) / 22.0))
+		var segs: int = maxi(1, int(a.distance_to(b) / 20.0))
 		for k in range(segs):
 			if k % 2 == 0:
-				var p1: Vector2 = a.lerp(b, float(k) / float(segs))
-				var p2: Vector2 = a.lerp(b, float(k + 1) / float(segs))
-				draw_line(p1, p2, Color("#aa93d8", 0.35), 2.0, true)
+				draw_line(a.lerp(b, float(k) / float(segs)), a.lerp(b, float(k + 1) / float(segs)), Color("#a87035", 0.8), 2.0, true)
+	# 路缘石与方向箭头
+	for tt in [0.06, 0.18, 0.3, 0.44, 0.58, 0.7, 0.82, 0.94]:
+		var p: Vector2 = to_screen(GameData.track_pos(tt))
+		draw_style_box(_panel_style(Color("#fff3cf"), ink, 3), Rect2(p.x - 3, p.y - 3, 6, 6))
+	for tt in [0.12, 0.26, 0.38, 0.52, 0.66, 0.8, 0.9]:
+		var w1: Vector2 = GameData.track_pos(tt)
+		var w2: Vector2 = GameData.track_pos(tt + 0.008)
+		var dir: Vector2 = (w2 - w1).normalized()
+		var p2: Vector2 = to_screen(w1)
+		var n: Vector2 = Vector2(-dir.y, dir.x)
+		draw_colored_polygon(PackedVector2Array([
+			p2 + dir * 7.0, p2 - dir * 4.0 + n * 4.5, p2 - dir * 4.0 - n * 4.5,
+		]), Color("#c87832", 0.85))
 	# 入口魔法阵
 	var entry: Vector2 = to_screen(GameData.track_pos(0.0))
-	_draw_ring(entry, 26.0, Color("#f5c842", 0.6), 3.0)
-	_draw_ring(entry, 18.0 + 3.0 * sin(t * 2.0), Color("#ff6b9d", 0.5), 2.0)
+	_draw_ring(entry, 24.0, Color("#f5c842", 0.75), 3.0)
+	_draw_ring(entry, 16.0 + 2.0 * sin(t * 2.0), Color("#ff9f1c", 0.6), 2.0)
 
 func _draw_decorations() -> void:
 	var decor_t: Array[float] = [0.06, 0.13, 0.26, 0.34, 0.42, 0.55, 0.63, 0.75, 0.83, 0.92]
@@ -135,18 +154,18 @@ func _draw_decorations() -> void:
 			_: _draw_flower(sp, i)
 
 func _draw_tree(pos: Vector2, s: float) -> void:
-	draw_circle(pos + Vector2(0, -8), 15.0 * s, Color(0, 0, 0, 0.25))
-	draw_rect(Rect2(pos.x - 3 * s, pos.y - 26 * s, 6 * s, 26 * s), Color("#6b4a3a"))
-	draw_circle(pos + Vector2(0, -30 * s), 15 * s, Color("#2f7d5b"))
-	draw_circle(pos + Vector2(-9 * s, -22 * s), 11 * s, Color("#3f9a6a"))
-	draw_circle(pos + Vector2(9 * s, -23 * s), 11 * s, Color("#368f64"))
-	draw_circle(pos + Vector2(-5 * s, -35 * s), 4 * s, Color("#7fd6a0", 0.8))
+	_draw_shadow(pos + Vector2(0, 2), 14.0 * s, 5.0 * s, Color(0, 0, 0, 0.16))
+	draw_rect(Rect2(pos.x - 3 * s, pos.y - 26 * s, 6 * s, 26 * s), Color("#9a6438"))
+	draw_circle(pos + Vector2(0, -30 * s), 15 * s, Color("#4fa34a"))
+	draw_circle(pos + Vector2(-9 * s, -22 * s), 11 * s, Color("#62bb52"))
+	draw_circle(pos + Vector2(9 * s, -23 * s), 11 * s, Color("#78cf5f"))
+	draw_circle(pos + Vector2(-5 * s, -35 * s), 4 * s, Color(1, 1, 1, 0.6))
 
 func _draw_mushroom(pos: Vector2) -> void:
-	draw_rect(Rect2(pos.x - 3, pos.y - 12, 6, 12), Color("#f2e3c6"))
-	draw_circle(pos + Vector2(0, -12), 10, Color("#e0567a"))
-	draw_circle(pos + Vector2(-3, -14), 2, Color("#fff0f5"))
-	draw_circle(pos + Vector2(4, -11), 1.6, Color("#fff0f5"))
+	draw_rect(Rect2(pos.x - 3, pos.y - 12, 6, 12), Color("#fff3d6"))
+	draw_circle(pos + Vector2(0, -12), 10, Color("#ff6b6b"))
+	draw_circle(pos + Vector2(-3, -14), 2, Color("#ffffff"))
+	draw_circle(pos + Vector2(4, -11), 1.6, Color("#ffffff"))
 
 func _draw_lantern(pos: Vector2) -> void:
 	draw_rect(Rect2(pos.x - 2, pos.y - 24, 4, 24), Color("#4a3550"))
@@ -165,25 +184,54 @@ func _draw_flower(pos: Vector2, seed: int) -> void:
 	draw_circle(pos + Vector2(0, -12), 2.2, Color("#fff3b0"))
 
 func _draw_grid() -> void:
+	var ink: Color = Color("#4a3525")
 	for i in range(9):
 		var cell: Dictionary = engine.grid[i]
 		var center: Vector2 = to_screen(GameData.grid_center(i))
 		var unlocked: bool = bool(cell["unlocked"])
 		var size: float = 62.0 if i != 4 else 74.0
 		var r := Rect2(center.x - size * 0.5, center.y - size * 0.5, size, size)
-		draw_style_box(_panel_style(Color("#242b4a"), Color("#6b5c96"), 8), r)
+		var depth: float = 10.0
+		var top_col: Color
+		var right_col: Color
+		var front_col: Color
+		if not unlocked:
+			top_col = Color("#ffb3c1")
+			right_col = Color("#d66d86")
+			front_col = Color("#e88ba2")
+		elif i == 4:
+			top_col = Color("#ffe9a8")
+			right_col = Color("#c99a4a")
+			front_col = Color("#e8bb68")
+		else:
+			top_col = Color("#87d56a")
+			right_col = Color("#4e9940")
+			front_col = Color("#66b851")
+		_draw_shadow(center + Vector2(3, size * 0.5 + 8), size * 0.46, 8.0, Color(0, 0, 0, 0.18))
+		draw_style_box(_panel_style(right_col, ink, 10), Rect2(r.position.x + 3, r.position.y + depth, size, size))
+		draw_style_box(_panel_style(front_col, ink, 10), Rect2(r.position.x, r.position.y + depth, size, size - depth))
+		draw_style_box(_panel_style(top_col, ink, 10), r)
+		draw_rect(Rect2(r.position.x + 4, r.position.y + 4, size - 8, (size - 8) * 0.45), Color(1, 1, 1, 0.18))
 		if unlocked:
-			draw_style_box(_panel_style(Color("#303a63"), Color("#9c8fd4"), 8), r.grow(-4.0))
 			if i == 4:
 				var pulse: float = 0.5 + 0.5 * sin(t * 2.5)
-				_draw_ring(center, 46.0 + 3.0 * pulse, Color("#f5c842", 0.45 + 0.25 * pulse), 3.0)
-				draw_string(font, center + Vector2(-16, 5), "阵眼", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#f5c842", 0.9))
+				_draw_ring(center, 48.0 + 3.0 * pulse, Color(1, 0.85, 0.24, 0.45 + 0.25 * pulse), 3.0)
+				draw_rect(Rect2(center.x - 15, center.y - size * 0.5 - 3, 5, size * 0.5 + 9), Color("#e8563f"))
+				draw_rect(Rect2(center.x + 10, center.y - size * 0.5 - 3, 5, size * 0.5 + 9), Color("#e8563f"))
+				draw_rect(Rect2(center.x - 20, center.y - size * 0.5 - 6, 40, 6), Color("#e8563f"))
+			elif cell["unit"] == null:
+				draw_line(center + Vector2(0, 8), center + Vector2(0, -2), ink, 2.0)
+				draw_circle(center + Vector2(-5, -4), 5.0, Color("#4fa34a"))
+				draw_circle(center + Vector2(5, -7), 5.0, Color("#78cf5f"))
+				_text_center(center + Vector2(0, 13), "+", 14, Color(0.3, 0.2, 0.15, 0.5))
 		else:
-			draw_line(r.position, r.end, Color("#ff6b9d", 0.55), 2.0)
-			draw_line(Vector2(r.end.x, r.position.y), Vector2(r.position.x, r.end.y), Color("#ff6b9d", 0.55), 2.0)
-			draw_string(font, center + Vector2(-22, 5), "封印", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#ff9ec0", 0.85))
+			draw_line(r.position + Vector2(6, 6), r.end - Vector2(6, 6), Color("#ff6b81"), 5.0)
+			draw_line(Vector2(r.end.x - 6, r.position.y + 6), Vector2(r.position.x + 6, r.end.y - 6), Color("#ff6b81"), 5.0)
+			draw_style_box(_panel_style(Color("#ffd93d"), ink, 5), Rect2(center.x - 11, center.y - 11, 22, 20))
+			draw_arc(center + Vector2(0, -10), 6.0, PI, TAU, 12, ink, 2.0)
+			_text_center(center + Vector2(0, size * 0.5 - 2), "%dG" % int(cell.get("cost", 0)), 11, ink)
 		if i == selected_cell or i == hover_cell:
-			var col: Color = Color("#f5c842") if i == selected_cell else Color("#ffffff")
+			var col: Color = Color("#4ecdc4") if i == selected_cell else Color("#ffffff")
 			draw_rect(r.grow(3.0), col, false, 2.5)
 
 func _panel_style(bg: Color, border: Color, radius: int) -> StyleBoxFlat:
@@ -202,6 +250,10 @@ func _draw_shadow(center: Vector2, rx: float, ry: float, color: Color) -> void:
 		var a: float = TAU * float(i) / 16.0
 		pts.append(center + Vector2(cos(a) * rx, sin(a) * ry))
 	draw_colored_polygon(pts, color)
+
+func _text_center(pos: Vector2, text: String, size: int, color: Color) -> void:
+	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	draw_string(font, Vector2(pos.x - w * 0.5, pos.y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 
 func _draw_ring(center: Vector2, radius: float, color: Color, width: float) -> void:
 	var pts := PackedVector2Array()
@@ -438,9 +490,9 @@ func _draw_vfx() -> void:
 func _draw_overlay() -> void:
 	if not engine.wave_active and not engine.ended and engine.wave < GameData.TOTAL_WAVES:
 		var msg: String = "第 %d 波  ·  %s 秒后自动开战" % [engine.wave + 1, str(maxi(0, ceili(engine.countdown)))]
-		var pos: Vector2 = Vector2(RECT.position.x + RECT.size.x * 0.5 - 155, RECT.position.y + 24)
-		draw_style_box(_panel_style(Color(0.06, 0.07, 0.14, 0.82), Color("#f5c842"), 10), Rect2(pos.x - 14, pos.y - 6, 338, 34))
-		draw_string(font, pos, msg, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color("#f5c842"))
+		var pos: Vector2 = Vector2(RECT.position.x + RECT.size.x * 0.5 - 155, RECT.position.y + 70)
+		draw_style_box(_panel_style(Color(1, 0.97, 0.88, 0.94), Color("#c89100"), 10), Rect2(pos.x - 14, pos.y - 6, 338, 38))
+		draw_string(font, pos + Vector2(0, 24), msg, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color("#4a3525"))
 	if engine.paused:
 		draw_rect(RECT, Color(0, 0, 0, 0.4))
 		draw_string(font, RECT.position + Vector2(RECT.size.x * 0.5 - 42, RECT.size.y * 0.5), "已暂停", HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color.WHITE)
