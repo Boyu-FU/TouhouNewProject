@@ -3,6 +3,8 @@
 # 验收 Checklist
 
 > **文档通过不代表程序通过。必须跑完以下清单才能宣称完成。**
+>
+> **[部分只对旧网页原型适用]** 本清单中的 `localStorage`、竖屏宽度、GitHub Pages 条目属于旧网页版。Godot 独立版的已完成/未完成项见 [`docs/README.md`](../README.md) 的「Godot 独立版实现状态」表。
 
 ---
 

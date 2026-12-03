@@ -1,7 +1,29 @@
 # 幻想乡循环圈 · 十作核心阵眼 TD
 
 > **当前项目根目录为 Godot 4 独立版（Windows / Android）**，运行与导出方式见仓库根 `README.md`。
-> 本页记录的是旧网页原型（Vite + React + TS + Tailwind + Zustand + Canvas 2D），该原型已迁至 `legacy_web/` 并被 git 忽略；以下内容仅作玩法与需求追溯，不再代表当前代码结构。
+> 本页记录的是旧网页原型（Vite + React + TS + Tailwind + Zustand + Canvas 2D）。该原型在 `master` 上被 git 忽略，但已独立提交到 `web-design` 分支且以 `legacy_web/` 内容为分支根目录；以下内容仅作玩法与需求追溯，不再代表当前代码结构。
+
+## Godot 独立版实现状态（与代码同步，需持续维护）
+
+| 项目 | 状态 | 说明 / 代码位置 |
+|---|---|---|
+| v3.8 数值基线：75 单位 / 50 波 / 13 敌人 / 羁绊档位 | [已完成] | `data/game_data.json`、`src/core/GameEngine.gd` |
+| 环形跑道、3×3 阵眼、三合一、买一锁全 | [已完成] | `src/core/GameEngine.gd` |
+| 明亮白天战场：蓝天草地、沙色跑道、区分普通/封印/阵眼地块 | [已完成] | `src/art/BattleView.gd` |
+| 主视觉图用作开始界面，战场不再使用该图 | [已完成] | `assets/art/key_visual.webp`、`src/ui/GameUI.gd` |
+| 标题页「总设置」：语言（仅简体中文）、分辨率、窗口模式、回看引导 | [已完成] | `src/core/Settings.gd`、`src/ui/GameUI.gd` |
+| 游戏内「游戏设置」：背景音乐开关/音量、速度 1x/2x、自动开波 | [已完成] | `src/ui/GameUI.gd`、`src/Main.gd` |
+| 新手引导仅在进入关卡后首次触发，总设置可再次查看 | [已完成] | `src/ui/GameUI.gd`、`Settings.tutorial_seen` |
+| 商店/背包/详情立绘按目标框居中裁剪 | [已完成] | `src/ui/GameUI.gd::_centered_crop` |
+| `web-design` 分支仅含网页代码，且 `legacy_web/` 为分支根目录 | [已完成] | git 分支 `web-design` |
+| 存档闭环（历史最高波次、胜场、图鉴解锁） | [未完成] | Godot 版尚未实现；旧网页版为 `localStorage` |
+| BGM 实际播放 | [未完成] | Godot 4 不导入 Opus，需转 Ogg Vorbis/MP3 后改路径 |
+| Android 打包与真机验证、签名 | [未完成] | `export_presets.cfg` 已配置，但未实机验证 |
+| 音效 | [不适用/按 v3.8 不做] | 基线只保留 BGM |
+| 高低画质预算的画质开关 | [未完成] | 8 种特效已实现，画质开关未接入设置面板 |
+| 75 人立绘身份审核与半身/全身分离 | [未完成] | 71 张仍为 pending，场上暂用半身图 |
+| 50 波平衡实测与帧率验收 | [未完成] | 仅有引擎冒烟测试，未做完整通关/性能验收 |
+| 旧网页竖屏四段式 UI 规格 | [已被 Godot 横屏布局替代] | 见 `docs/ui/mobile-screen.md` 顶部说明 |
 
 ---
 
