@@ -22,7 +22,7 @@ var banner_left: float = 0.0
 var toast_text: String = ""
 var toast_left: float = 0.0
 var t: float = 0.0
-var _pending_tutorial: bool = true
+var skip_tutorial: bool = false
 
 const PANEL_BG := Color("#fffdf6")
 const PANEL_BORDER := Color("#4a3525")
@@ -35,9 +35,6 @@ func setup(e: GameEngine, b: BattleView) -> void:
 	font = load("res://assets/fonts/NotoSansSC-VF.ttf")
 	key_tex = load("res://assets/art/key_visual.webp")
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	if _pending_tutorial:
-		modal = "tutorial"
-		_pending_tutorial = false
 
 func show_banner(text: String) -> void:
 	banner_text = text
@@ -46,6 +43,11 @@ func show_banner(text: String) -> void:
 func show_toast(text: String) -> void:
 	toast_text = text
 	toast_left = 2.2
+
+func close_modal() -> void:
+	if modal == "tutorial":
+		Settings.mark_tutorial_seen()
+	modal = ""
 
 func _process(delta: float) -> void:
 	t += delta
@@ -145,9 +147,21 @@ func _draw_portrait(id: String, r: Rect2, border: Color) -> void:
 		draw_style_box(_style(Color("#282d4a"), border, 6), r)
 		_text(r.position + Vector2(10, r.size.y * 0.5 + 6), "?", 22, border)
 		return
-	var src := Rect2(0, 0, tex.get_width() * 0.55, tex.get_height() * 0.78)
-	draw_texture_rect_region(tex, r, src)
+	draw_texture_rect_region(tex, r, _centered_crop(tex, r.size))
 	draw_rect(r, border, false, 2.0)
+
+func _centered_crop(tex: Texture2D, dst_size: Vector2) -> Rect2:
+	# 以角色所在的画面中轴为中心裁剪，避免只取到左上角空白
+	var sw: float = float(tex.get_width())
+	var sh: float = float(tex.get_height())
+	if sw <= 0.0 or sh <= 0.0:
+		return Rect2(0, 0, sw, sh)
+	var ratio: float = dst_size.x / maxf(1.0, dst_size.y)
+	var crop_w: float = mini(sw, sh * ratio)
+	var crop_h: float = mini(sh, sw / ratio)
+	var x: float = (sw - crop_w) * 0.5
+	var y: float = (sh - crop_h) * 0.18
+	return Rect2(x, y, crop_w, crop_h)
 
 # ------------------------------------------------------------------
 # 标题界面
@@ -164,11 +178,11 @@ func _draw_title() -> void:
 	draw_rect(Rect2(60, 150, 560, 230), Color("#ffd93d"), false, 2.0)
 	_text(Vector2(90, 210), "幻想乡循环圈", 62, Color("#ffd93d"))
 	_text(Vector2(96, 268), "TOUHOU LOOP TD  ·  GODOT EDITION", 20, Color("#ffe9a8"))
-	_text(Vector2(96, 312), "环形跑道 · 自走棋商店 · 3×3 阵眼", 19, Color("#4a3525"))
-	_text(Vector2(96, 344), "50 波结界 · 75 位角色 · Windows / Android", 16, Color("#5b4a3c"))
+	_text(Vector2(96, 312), "环形跑道 · 自走棋商店 · 3×3 阵眼", 19, Color("#ffe9a8"))
+	_text(Vector2(96, 344), "50 波结界 · 75 位角色 · Windows / Android", 16, Color("#dfe4ff"))
 	_button("start_game", Rect2(90, 560, 250, 58), "开始游戏", true, Color("#ef476f"))
-	_button("settings", Rect2(360, 560, 200, 58), "分辨率设置", true, Color("#8be9fd"))
-	_text(Vector2(92, 646), "非商业同人练习作品 · 原作版权归 ZUN", 14, Color("#4a3525"))
+	_button("global_settings", Rect2(360, 560, 200, 58), "总设置", true, Color("#8be9fd"))
+	_text(Vector2(92, 646), "非商业同人练习作品 · 原作版权归 ZUN", 14, Color("#ffe9a8"))
 
 # ------------------------------------------------------------------
 # 顶栏
@@ -188,11 +202,9 @@ func _draw_top_bar() -> void:
 	for i in range(stats.size()):
 		var x: float = 300.0 + float(i) * 170.0
 		_text(Vector2(x, 32), stats[i], 18, Color("#3b2a20"))
-	_button("speed", Rect2(946, 16, 66, 38), "%dx" % engine.speed, true, Color("#65d6ad"))
-	_button("pause", Rect2(1018, 16, 66, 38), "暂停" if not engine.paused else "继续", true, Color("#ff9f1c"))
-	_button("mute", Rect2(1090, 16, 54, 38), "音" if not engine.mute else "静", true, Color("#9b5de5"))
-	_button("help", Rect2(1150, 16, 54, 38), "?", true, Color("#8be9fd"))
-	_button("settings", Rect2(1210, 16, 54, 38), "设置", true, Color("#f5c842"))
+	_button("pause", Rect2(1018, 16, 80, 38), "暂停" if not engine.paused else "继续", true, Color("#ff9f1c"))
+	_button("help", Rect2(1108, 16, 60, 38), "?", true, Color("#8be9fd"))
+	_button("game_settings", Rect2(1178, 16, 86, 38), "游戏设置", true, Color("#65d6ad"))
 
 func _draw_battle_frame() -> void:
 	var r := Rect2(18, 74, 812, 612)
@@ -321,7 +333,8 @@ func _draw_modal() -> void:
 		"detail": _draw_detail()
 		"replace": _draw_replace()
 		"tutorial": _draw_tutorial()
-		"settings": _draw_settings()
+		"global_settings": _draw_global_settings()
+		"game_settings": _draw_game_settings()
 		"gameover": _draw_gameover()
 
 func _draw_detail() -> void:
@@ -401,7 +414,7 @@ func _draw_tutorial() -> void:
 	var lines: Array[String] = [
 		"环形跑道 + 自走棋商店 + 3×3 阵眼。\n敌人绕满一圈或场上同时出现 30 只即判负。\n开局灵梦免费坐镇中央阵眼。\n\n点击商店卡片购买，点击背包卡片选中，再点击战场阵眼部署。",
 		"买下任意 N-可升级自机会触发「买一锁全」：\n本局商店永久只卖 N-杂卡与势力 R/SR。\n\nR/SR 三张同名自动合成升星，3 星才计入羁绊；\nN 杂卡按层叠加，最多 10 层。",
-		"四角阵眼默认封印，可用金币解开，或等待每 10 波 Boss 震碎。\n\n羁绊按 3 / 4 / 6 / 7 档提供全队加成。\n顶栏可切换 1x / 2x 速度、暂停与静音。\n\n准备好了就点击开始。",
+		"四角阵眼默认封印，可用金币解开，或等待每 10 波 Boss 震碎。\n\n羁绊按 3 / 4 / 6 / 7 档提供全队加成。\n「游戏设置」里可切换速度、音乐与自动开波。\n\n准备好了就点击开始。",
 	]
 	_wrapped(Vector2(360, 215), lines[clampi(tutorial_page, 0, 2)], 560, 17, Color("#4a3525"), 12)
 	if tutorial_page < 2:
@@ -409,22 +422,52 @@ func _draw_tutorial() -> void:
 	else:
 		_button("tutorial_close", Rect2(700, 522, 200, 38), "开始游戏", true, Color("#ef476f"))
 
-func _draw_settings() -> void:
-	var r := Rect2(350, 140, 580, 440)
+func _draw_global_settings() -> void:
+	var r := Rect2(320, 78, 640, 566)
 	_panel(r, Color("#fffdf6"), Color("#8be9fd"))
-	_text(Vector2(380, 180), "设置 · 分辨率", 26, GOLD)
-	_text(Vector2(380, 214), "当前 %s，修改后立即生效并自动保存。" % Settings.resolution_text(), 15, Color("#5b4a3c"))
+	_text(Vector2(350, 118), "总设置", 28, GOLD)
+	_text(Vector2(350, 150), "语言、分辨率、窗口模式等全局选项；修改后自动保存。", 14, Color("#6b5a48"))
+	_text(Vector2(350, 190), "语言", 19, GOLD)
+	_button("lang_zh", Rect2(470, 172, 220, 36), "简体中文（当前唯一）", true, Color("#8be9fd"))
+	_text(Vector2(350, 242), "分辨率  ·  当前 %s" % Settings.resolution_text(), 19, GOLD)
 	for i in range(Settings.OPTIONS.size()):
-		var col: int = i % 2
-		var row: int = i / 2
+		var col: int = i % 3
+		var row: int = i / 3
 		var opt: Vector2i = Settings.OPTIONS[i]
 		var label: String = "%dx%d" % [opt.x, opt.y]
 		if i == Settings.index:
-			label += "  (当前)"
-		var b := Rect2(380 + float(col) * 270, 250 + float(row) * 54, 250, 42)
+			label += " ✓"
+		var b := Rect2(350 + float(col) * 196, 258 + float(row) * 48, 180, 40)
 		_button("res_%d" % i, b, label, true, Color("#8be9fd") if i == Settings.index else Color("#4a3525"))
-	_text(Vector2(380, 410), "横屏 16:9；Android 端按设备屏幕等比缩放。", 14, Color("#6b5a48"))
-	_button("close_modal", Rect2(780, 518, 108, 36), "关闭", true, Color("#65d6ad"))
+	_text(Vector2(350, 370), "窗口模式", 19, GOLD)
+	for i in range(Settings.WINDOW_MODES.size()):
+		var label2: String = Settings.WINDOW_MODES[i]
+		if i == Settings.window_mode:
+			label2 += " ✓"
+		var b2 := Rect2(350 + float(i) * 196, 388, 180, 40)
+		_button("win_%d" % i, b2, label2, true, Color("#8be9fd") if i == Settings.window_mode else Color("#4a3525"))
+	_text(Vector2(350, 456), "玩法引导", 19, GOLD)
+	_button("view_tutorial", Rect2(350, 472, 280, 40), "重新查看玩法引导", true, Color("#ff9f1c"))
+	_text(Vector2(350, 530), "横屏 16:9；Android 端按设备屏幕等比缩放。", 13, Color("#6b5a48"))
+	_button("close_modal", Rect2(800, 586, 120, 38), "关闭", true, Color("#65d6ad"))
+
+func _draw_game_settings() -> void:
+	var r := Rect2(360, 130, 560, 460)
+	_panel(r, Color("#fffdf6"), Color("#65d6ad"))
+	_text(Vector2(390, 170), "游戏设置", 28, GOLD)
+	_text(Vector2(390, 204), "仅影响本局运行的选项。", 14, Color("#6b5a48"))
+	_text(Vector2(390, 244), "背景音乐", 19, GOLD)
+	_button("music_toggle", Rect2(520, 226, 180, 38), "音乐：" + ("开" if Settings.music_enabled else "关"), true, Color("#9b5de5"))
+	for i in range(3):
+		var labels: Array[String] = ["低", "中", "高"]
+		var active: bool = absf(Settings.music_volume - [0.25, 0.6, 1.0][i]) < 0.18
+		_button("music_vol_%d" % i, Rect2(390 + float(i) * 106, 274, 96, 36), labels[i], true, Color("#9b5de5") if active else Color("#4a3525"))
+	_text(Vector2(390, 338), "游戏速度", 19, GOLD)
+	_button("speed_1", Rect2(520, 320, 80, 38), "1x", true, Color("#65d6ad") if engine.speed == 1 else Color("#4a3525"))
+	_button("speed_2", Rect2(610, 320, 80, 38), "2x", true, Color("#65d6ad") if engine.speed == 2 else Color("#4a3525"))
+	_text(Vector2(390, 392), "波次节奏", 19, GOLD)
+	_button("auto_wave", Rect2(520, 374, 180, 38), "自动开波：" + ("开" if engine.auto_next else "关"), true, Color("#ff9f1c"))
+	_button("close_modal", Rect2(760, 526, 120, 38), "返回", true, Color("#65d6ad"))
 
 func _draw_gameover() -> void:
 	var r := Rect2(350, 170, 580, 380)
@@ -501,21 +544,20 @@ func _gui_input(event: InputEvent) -> void:
 
 func _handle_action(id: String) -> void:
 	match id:
-		"speed":
-			engine.speed = 1 if engine.speed == 2 else 2
 		"pause":
 			engine.paused = not engine.paused
-		"mute":
-			engine.mute = not engine.mute
 		"help":
 			modal = "tutorial"
 			tutorial_page = 0
-		"settings":
-			modal = "settings"
+		"game_settings":
+			modal = "game_settings"
+		"global_settings":
+			modal = "global_settings"
 		"start_game":
 			title_active = false
-			modal = "tutorial"
-			tutorial_page = 0
+			if not skip_tutorial and not Settings.tutorial_seen:
+				modal = "tutorial"
+				tutorial_page = 0
 		"refresh":
 			engine.refresh_shop()
 		"upgrade_shop":
@@ -529,7 +571,23 @@ func _handle_action(id: String) -> void:
 		"start_wave":
 			engine.start_next_wave()
 		_:
-			if id.begins_with("buy_"):
+			if id.begins_with("res_"):
+				Settings.select(int(id.substr(4)))
+			elif id.begins_with("win_"):
+				Settings.set_window_mode(int(id.substr(4)))
+			elif id.begins_with("music_vol_"):
+				var vols: Array[float] = [0.25, 0.6, 1.0]
+				Settings.set_music(Settings.music_enabled, vols[clampi(int(id.substr(10)), 0, 2)])
+			elif id == "music_toggle":
+				Settings.set_music(not Settings.music_enabled)
+			elif id.begins_with("speed_"):
+				engine.speed = int(id.substr(6))
+			elif id == "auto_wave":
+				engine.auto_next = not engine.auto_next
+			elif id == "view_tutorial":
+				modal = "tutorial"
+				tutorial_page = 0
+			elif id.begins_with("buy_"):
 				engine.buy_card(int(id.substr(4)))
 			elif id.begins_with("bag_"):
 				var idx: int = int(id.substr(4))
@@ -564,11 +622,11 @@ func _handle_modal_click(p: Vector2) -> void:
 		var id: String = String(h["id"])
 		match id:
 			"close_modal":
-				modal = ""
+				close_modal()
 			"tutorial_next":
 				tutorial_page = mini(tutorial_page + 1, 2)
 			"tutorial_close":
-				modal = ""
+				close_modal()
 			"confirm_replace":
 				engine.confirm_replace()
 				modal = ""
@@ -607,6 +665,20 @@ func _handle_modal_click(p: Vector2) -> void:
 			_:
 				if id.begins_with("res_"):
 					Settings.select(int(id.substr(4)))
+				elif id.begins_with("win_"):
+					Settings.set_window_mode(int(id.substr(4)))
+				elif id.begins_with("music_vol_"):
+					var vols: Array[float] = [0.25, 0.6, 1.0]
+					Settings.set_music(Settings.music_enabled, vols[clampi(int(id.substr(10)), 0, 2)])
+				elif id == "music_toggle":
+					Settings.set_music(not Settings.music_enabled)
+				elif id.begins_with("speed_"):
+					engine.speed = int(id.substr(6))
+				elif id == "auto_wave":
+					engine.auto_next = not engine.auto_next
+				elif id == "view_tutorial" or id == "help":
+					modal = "tutorial"
+					tutorial_page = 0
 		return
 	if modal == "detail":
 		modal = ""

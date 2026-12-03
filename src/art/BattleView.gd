@@ -262,6 +262,14 @@ func _draw_ring(center: Vector2, radius: float, color: Color, width: float) -> v
 		pts.append(center + Vector2(cos(a), sin(a)) * radius)
 	draw_polyline(pts, color, width, true)
 
+func _centered_crop(tex: Texture2D, dst_size: Vector2) -> Rect2:
+	var sw: float = float(tex.get_width())
+	var sh: float = float(tex.get_height())
+	var ratio: float = dst_size.x / maxf(1.0, dst_size.y)
+	var crop_w: float = mini(sw, sh * ratio)
+	var crop_h: float = mini(sh, sw / ratio)
+	return Rect2((sw - crop_w) * 0.5, (sh - crop_h) * 0.18, crop_w, crop_h)
+
 func _portrait(id: String) -> Texture2D:
 	if portrait_cache.has(id):
 		return portrait_cache[id]
@@ -302,9 +310,8 @@ func _draw_towers() -> void:
 		# 本人立绘小像（强化角色辨识度）
 		var tex: Texture2D = _portrait(String(cfg.get("id", "")))
 		if tex != null:
-			var src := Rect2(0, 0, tex.get_width() * 0.5, tex.get_height() * 0.62)
 			var dst := Rect2(center.x - 11, center.y - 38, 22, 24)
-			draw_texture_rect_region(tex, dst, src, Color(1, 1, 1, 0.95))
+			draw_texture_rect_region(tex, dst, _centered_crop(tex, dst.size), Color(1, 1, 1, 0.95))
 			draw_rect(dst, rarity, false, 1.5)
 		# 稀有度角标 / 星级
 		draw_rect(Rect2(center.x - 28, center.y - 34, 56, 56), rarity, false, 2.0)

@@ -39,14 +39,23 @@ func _build() -> void:
 	layer.add_child(ui)
 	ui.setup(engine, battle)
 	if OS.get_cmdline_args().has("--skip-tutorial"):
+		ui.skip_tutorial = true
 		ui.title_active = false
 		ui.modal = ""
+	if OS.get_cmdline_args().has("--global-settings"):
+		ui.title_active = true
+		ui.modal = "global_settings"
+	if OS.get_cmdline_args().has("--game-settings"):
+		ui.skip_tutorial = true
+		ui.title_active = false
+		ui.modal = "game_settings"
 	engine.start()
 	engine.toast.connect(func(msg: String) -> void: ui.show_toast(msg))
 	engine.banner.connect(func(msg: String) -> void: ui.show_banner(msg))
 	engine.core_replace_requested.connect(func(_cfg: Dictionary) -> void: ui.modal = "replace")
 	engine.game_over.connect(func(_win: bool, _wave: int, _stats: Dictionary) -> void: ui.modal = "gameover")
 	ui.restart_requested.connect(func() -> void: _build())
+	Settings.applied.connect(func() -> void: _apply_audio_settings())
 
 func _load_audio() -> void:
 	if audio != null and is_instance_valid(audio):
@@ -63,20 +72,24 @@ func _load_audio() -> void:
 	audio_ready = not bgm.is_empty()
 	if audio_ready:
 		audio.stream = bgm.get("menu")
-		audio.volume_db = -8.0
+		_apply_audio_settings()
 		audio.play()
+
+func _apply_audio_settings() -> void:
+	if audio == null or not is_instance_valid(audio):
+		return
+	audio.volume_db = -60.0 if not Settings.music_enabled else linear_to_db(maxf(0.01, Settings.music_volume) * 0.25)
 
 func _process(delta: float) -> void:
 	engine.tick(delta)
 	if audio_ready and audio != null and is_instance_valid(audio):
-		var want_mute: bool = engine.mute
-		audio.volume_db = -60.0 if want_mute else -8.0
+		_apply_audio_settings()
 		var target: AudioStream = bgm.get("menu")
 		if engine.wave >= 30 or (engine.wave % 10 == 0 and engine.wave > 0):
 			target = bgm.get("stage3boss")
 		elif engine.wave >= 1:
 			target = bgm.get("stage1")
-		if target != null and audio.stream != target and not want_mute:
+		if target != null and audio.stream != target and Settings.music_enabled:
 			audio.stream = target
 			audio.play()
 
@@ -90,8 +103,4 @@ func _unhandled_input(event: InputEvent) -> void:
 			engine.start_next_wave()
 		KEY_ESCAPE:
 			if ui != null:
-				ui.modal = ""
-		KEY_1:
-			engine.speed = 1
-		KEY_2:
-			engine.speed = 2
+				ui.close_modal()
