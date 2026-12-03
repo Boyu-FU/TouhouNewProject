@@ -1,0 +1,5294 @@
+{
+ "units": [
+  {
+   "id": "ssr_reimu",
+   "name": "博丽灵梦",
+   "rarity": "SSR",
+   "faction": "sukima_neutral",
+   "basePrice": 0,
+   "baseAttack": 80,
+   "range": 180,
+   "attackSpeed": 1.2,
+   "maxLevel": 15,
+   "skills": [
+    {
+     "id": "dream_seal",
+     "name": "梦想封印",
+     "trigger": "attack",
+     "unlockLevel": 3,
+     "description": "攻击有30%概率触发追踪弹幕",
+     "params": {
+      "effect": "attack_enhance",
+      "chance": 0.3,
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "fantasy_seal",
+     "name": "幻想封印",
+     "trigger": "onKill",
+     "unlockLevel": 6,
+     "description": "击杀后重置普攻间隔+下一次攻击伤害翻倍",
+     "params": {
+      "effect": "attack_enhance"
+     }
+    },
+    {
+     "id": "divergence_barrier",
+     "name": "异变结界",
+     "trigger": "auto",
+     "unlockLevel": 10,
+     "description": "每12秒展开结界，8秒内全队攻速+50%",
+     "params": {
+      "effect": "barrier",
+      "duration": 8
+     }
+    },
+    {
+     "id": "dream_born",
+     "name": "梦想天生",
+     "trigger": "ultimate",
+     "unlockLevel": 15,
+     "description": "满蓝大招：全屏发射梦想天生弹幕，清除跑道所有敌人35%血量",
+     "params": {
+      "effect": "percent_hp",
+      "value": 0.35
+     }
+    }
+   ],
+   "desc": "博丽神社的巫女，中立势力的唯一认证者。"
+  },
+  {
+   "id": "n_mao_yu_tan_ling",
+   "name": "毛玉·贪婪灵",
+   "rarity": "N_STACK",
+   "faction": "sukima_neutral",
+   "basePrice": 100,
+   "baseAttack": 18,
+   "range": 120,
+   "attackSpeed": 1,
+   "maxStack": 10,
+   "skills": [
+    {
+     "id": "money_grab",
+     "name": "金钱掠夺",
+     "trigger": "onHit",
+     "description": "攻击命中有 10%+层数*4% 概率掠夺金币",
+     "params": {
+      "effect": "money_chance",
+      "chance": 0.1,
+      "perStack": 0.04,
+      "value": 5,
+      "perLevel": 3
+     }
+    }
+   ],
+   "desc": "毛茸茸的贪财小毛玉，越叠越有钱。"
+  },
+  {
+   "id": "n_fairy_arc",
+   "name": "妖精·连锁电弧",
+   "rarity": "N_STACK",
+   "faction": "sukima_neutral",
+   "basePrice": 100,
+   "baseAttack": 22,
+   "range": 130,
+   "attackSpeed": 0.9,
+   "maxStack": 10,
+   "skills": [
+    {
+     "id": "chain_lightning",
+     "name": "连锁电弧",
+     "trigger": "attack",
+     "description": "闪电球在敌人之间弹射 1+floor(层数/2) 次，每次衰减10%",
+     "params": {
+      "effect": "chain",
+      "count": 1,
+      "multiplier": 0.9
+     }
+    }
+   ],
+   "desc": "会放电的小妖精。"
+  },
+  {
+   "id": "n_devil_volley",
+   "name": "小恶魔·齐射阵列",
+   "rarity": "N_STACK",
+   "faction": "sukima_neutral",
+   "basePrice": 100,
+   "baseAttack": 16,
+   "range": 140,
+   "attackSpeed": 0.8,
+   "maxStack": 10,
+   "skills": [
+    {
+     "id": "multi_shot",
+     "name": "多重齐射",
+     "trigger": "attack",
+     "description": "同时攻击射程内 1+floor(层数/2) 个不同目标",
+     "params": {
+      "effect": "multi_shot",
+      "count": 1
+     }
+    }
+   ],
+   "desc": "小恶魔们一齐开火。"
+  },
+  {
+   "id": "n_book_bomb",
+   "name": "魔法书·奥术轰炸",
+   "rarity": "N_STACK",
+   "faction": "sukima_neutral",
+   "basePrice": 100,
+   "baseAttack": 25,
+   "range": 150,
+   "attackSpeed": 0.7,
+   "maxStack": 10,
+   "skills": [
+    {
+     "id": "arcane_bomb",
+     "name": "奥术轰炸",
+     "trigger": "auto",
+     "description": "每 4.0-层数*0.2 秒引爆法术范围伤害",
+     "params": {
+      "effect": "area",
+      "multiplier": 2,
+      "radius": 45,
+      "perStack": 0.3,
+      "duration": 4
+     }
+    }
+   ],
+   "desc": "一本会爆炸的魔法书。"
+  },
+  {
+   "id": "n_fairy_poison",
+   "name": "大妖精·剧毒微风",
+   "rarity": "N_STACK",
+   "faction": "sukima_neutral",
+   "basePrice": 100,
+   "baseAttack": 15,
+   "range": 115,
+   "attackSpeed": 1.1,
+   "maxStack": 10,
+   "skills": [
+    {
+     "id": "poison_breath",
+     "name": "剧毒微风",
+     "trigger": "attack",
+     "description": "附加毒素DOT（层数*18/秒，4秒）与减速5%+层数*2.5%",
+     "params": {
+      "effect": "dot",
+      "channel": "poison",
+      "dps": 18,
+      "perStack": 1,
+      "duration": 4,
+      "slow": 0.05,
+      "slowPerStack": 0.025
+     }
+    }
+   ],
+   "desc": "毒性十足的大妖精。"
+  },
+  {
+   "id": "n_sakuya",
+   "name": "十六夜咲夜",
+   "rarity": "N_UPGRADE",
+   "faction": "koumakyou",
+   "basePrice": 450,
+   "baseAttack": 35,
+   "range": 160,
+   "attackSpeed": 1.5,
+   "maxLevel": 10,
+   "skills": [
+    {
+     "id": "knife_barrage",
+     "name": "飞刀弹幕",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "高频飞刀攻击",
+     "params": {
+      "effect": "attack_enhance"
+     }
+    },
+    {
+     "id": "mana_on_kill",
+     "name": "击杀回蓝",
+     "trigger": "onKill",
+     "unlockLevel": 3,
+     "description": "击杀回大量蓝量",
+     "params": {
+      "effect": "attack_enhance"
+     }
+    },
+    {
+     "id": "local_the_world",
+     "name": "局部The World",
+     "trigger": "auto",
+     "unlockLevel": 6,
+     "description": "定时对范围内敌人时停2秒",
+     "params": {
+      "effect": "stun",
+      "duration": 2,
+      "radius": 90,
+      "multiplier": 3,
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "global_the_world",
+     "name": "全屏The World",
+     "trigger": "ultimate",
+     "unlockLevel": 10,
+     "description": "大招：全屏时停3秒，期间所有敌人受到暴击",
+     "params": {
+      "effect": "stun",
+      "duration": 3,
+      "radius": 9999,
+      "multiplier": 4,
+      "kind": "magic"
+     }
+    }
+   ],
+   "desc": "红魔乡的人类女仆长，操控时间。"
+  },
+  {
+   "id": "n_youmu",
+   "name": "魂魄妖梦",
+   "rarity": "N_UPGRADE",
+   "faction": "youyoumu",
+   "basePrice": 350,
+   "baseAttack": 40,
+   "range": 150,
+   "attackSpeed": 1.2,
+   "maxLevel": 10,
+   "skills": [
+    {
+     "id": "ghost_sword",
+     "name": "幽灵剑",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "半灵协同攻击",
+     "params": {
+      "effect": "multi_shot",
+      "count": 1
+     }
+    },
+    {
+     "id": "permanent_atk",
+     "name": "击杀叠攻",
+     "trigger": "onKill",
+     "unlockLevel": 3,
+     "description": "每次击杀永久+攻击",
+     "params": {
+      "effect": "attack_enhance"
+     }
+    },
+    {
+     "id": "half_buddy",
+     "name": "半灵分身",
+     "trigger": "auto",
+     "unlockLevel": 6,
+     "description": "定时召唤半灵分身协同",
+     "params": {
+      "effect": "summon",
+      "count": 1,
+      "radius": 150,
+      "duration": 12
+     }
+    },
+    {
+     "id": "execute_reset",
+     "name": "斩杀刷新",
+     "trigger": "onKill",
+     "unlockLevel": 10,
+     "description": "斩杀低血量敌人时刷新全部技能CD",
+     "params": {
+      "effect": "attack_enhance"
+     }
+    }
+   ],
+   "desc": "白玉楼的半人半灵。"
+  },
+  {
+   "id": "n_reisen",
+   "name": "铃仙·优昙华院·因幡",
+   "rarity": "N_UPGRADE",
+   "faction": "eiyashou",
+   "basePrice": 350,
+   "baseAttack": 30,
+   "range": 180,
+   "attackSpeed": 1.3,
+   "maxLevel": 10,
+   "skills": [
+    {
+     "id": "seal_eye",
+     "name": "幻视之眼",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "攻击附带减防",
+     "params": {
+      "effect": "armor_shred",
+      "value": 0.4
+     }
+    },
+    {
+     "id": "mana_on_kill_r",
+     "name": "击杀回蓝",
+     "trigger": "onKill",
+     "unlockLevel": 3,
+     "description": "击杀回蓝",
+     "params": {
+      "effect": "attack_enhance"
+     }
+    },
+    {
+     "id": "phantom_split",
+     "name": "幻影分裂",
+     "trigger": "auto",
+     "unlockLevel": 6,
+     "description": "定时分裂出幻影协同",
+     "params": {
+      "effect": "summon",
+      "count": 1,
+      "radius": 180,
+      "duration": 12
+     }
+    },
+    {
+     "id": "bounce_full",
+     "name": "月面跳弹",
+     "trigger": "ultimate",
+     "unlockLevel": 10,
+     "description": "全屏弹射大招",
+     "params": {
+      "effect": "chain",
+      "count": 3,
+      "multiplier": 0.9
+     }
+    }
+   ],
+   "desc": "永夜抄的月之兔。"
+  },
+  {
+   "id": "n_sanae",
+   "name": "东风谷早苗",
+   "rarity": "N_UPGRADE",
+   "faction": "fuujinroku",
+   "basePrice": 300,
+   "baseAttack": 28,
+   "range": 170,
+   "attackSpeed": 1.1,
+   "maxLevel": 10,
+   "skills": [
+    {
+     "id": "miracle_shot",
+     "name": "奇迹之弹",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "攻击有概率爆金币",
+     "params": {
+      "effect": "money_chance",
+      "chance": 0.12,
+      "value": 8
+     }
+    },
+    {
+     "id": "money_burst",
+     "name": "击杀爆币",
+     "trigger": "onKill",
+     "unlockLevel": 3,
+     "description": "击杀掉落大量金币",
+     "params": {
+      "effect": "gold",
+      "value": 20,
+      "perLevel": 5,
+      "multiplier": 3,
+      "radius": 120
+     }
+    },
+    {
+     "id": "team_miracle",
+     "name": "全队奇迹",
+     "trigger": "auto",
+     "unlockLevel": 6,
+     "description": "全队攻击增益光环",
+     "params": {
+      "effect": "buff",
+      "value": 0.2
+     }
+    },
+    {
+     "id": "gold_as_damage",
+     "name": "金钱即力量",
+     "trigger": "ultimate",
+     "unlockLevel": 10,
+     "description": "大招：金币转化为全屏伤害",
+     "params": {
+      "effect": "gold_damage",
+      "value": 0.06,
+      "kind": "magic"
+     }
+    }
+   ],
+   "desc": "风神录的现人神。"
+  },
+  {
+   "id": "n_aya",
+   "name": "射命丸文",
+   "rarity": "N_UPGRADE",
+   "faction": "chireiden",
+   "basePrice": 350,
+   "baseAttack": 25,
+   "range": 190,
+   "attackSpeed": 2.2,
+   "maxLevel": 10,
+   "skills": [
+    {
+     "id": "fast_gust",
+     "name": "疾风之箭",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "极高攻速",
+     "params": {
+      "effect": "attack_enhance"
+     }
+    },
+    {
+     "id": "tornado_stacks",
+     "name": "击杀叠龙卷",
+     "trigger": "onKill",
+     "unlockLevel": 3,
+     "description": "每次击杀叠加龙卷层数",
+     "params": {
+      "effect": "slow",
+      "value": 0.85,
+      "duration": 2
+     }
+    },
+    {
+     "id": "push_back_wind",
+     "name": "龙卷风吹飞",
+     "trigger": "auto",
+     "unlockLevel": 6,
+     "description": "定时全屏龙卷风吹飞减速",
+     "params": {
+      "effect": "knockback",
+      "value": 40,
+      "radius": 9999,
+      "multiplier": 2.5,
+      "slow": 0.5,
+      "duration": 2
+     }
+    },
+    {
+     "id": "multiplied_bullet",
+     "name": "八咫乌核融",
+     "trigger": "ultimate",
+     "unlockLevel": 10,
+     "description": "大招：弹道×3 倍增",
+     "params": {
+      "effect": "multi_shot",
+      "count": 3,
+      "radius": 9999,
+      "multiplier": 1.5
+     }
+    }
+   ],
+   "desc": "地灵殿的天狗记者。"
+  },
+  {
+   "id": "n_marisa",
+   "name": "雾雨魔理沙",
+   "rarity": "N_UPGRADE",
+   "faction": "seirensen",
+   "basePrice": 400,
+   "baseAttack": 42,
+   "range": 165,
+   "attackSpeed": 1,
+   "maxLevel": 10,
+   "skills": [
+    {
+     "id": "laser_straight",
+     "name": "贯通激光",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "激光穿透直线敌人",
+     "params": {
+      "effect": "pierce",
+      "count": 3
+     }
+    },
+    {
+     "id": "atk_on_kill",
+     "name": "击杀加攻",
+     "trigger": "onKill",
+     "unlockLevel": 3,
+     "description": "每次击杀永久加攻击",
+     "params": {
+      "effect": "attack_enhance"
+     }
+    },
+    {
+     "id": "wide_laser",
+     "name": "激光倍宽",
+     "trigger": "passive",
+     "unlockLevel": 6,
+     "description": "激光宽度翻倍，可同时覆盖更多目标",
+     "params": {
+      "effect": "passive"
+     }
+    },
+    {
+     "id": "orbiting_balls",
+     "name": "环绕魔导球",
+     "trigger": "ultimate",
+     "unlockLevel": 10,
+     "description": "大招：召唤8个魔导球环绕清场",
+     "params": {
+      "effect": "summon",
+      "count": 4,
+      "radius": 165,
+      "duration": 12,
+      "multiplier": 2
+     }
+    }
+   ],
+   "desc": "星莲船的魔法使。"
+  },
+  {
+   "id": "n_alice",
+   "name": "爱丽丝·玛格特罗依德",
+   "rarity": "N_UPGRADE",
+   "faction": "shinreibyou",
+   "basePrice": 400,
+   "baseAttack": 32,
+   "range": 175,
+   "attackSpeed": 1.2,
+   "maxLevel": 10,
+   "skills": [
+    {
+     "id": "doll_shot",
+     "name": "人偶齐射",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "自动人偶协同攻击",
+     "params": {
+      "effect": "multi_shot",
+      "count": 1
+     }
+    },
+    {
+     "id": "summon_on_kill",
+     "name": "击杀召唤",
+     "trigger": "onKill",
+     "unlockLevel": 3,
+     "description": "击杀临时召唤自律人偶",
+     "params": {
+      "effect": "summon",
+      "count": 1,
+      "radius": 175,
+      "duration": 12
+     }
+    },
+    {
+     "id": "doll_army",
+     "name": "人偶军团",
+     "trigger": "auto",
+     "unlockLevel": 6,
+     "description": "定时召唤大量人偶协同齐射",
+     "params": {
+      "effect": "summon",
+      "count": 2,
+      "radius": 175,
+      "duration": 12
+     }
+    },
+    {
+     "id": "infinite_stacking",
+     "name": "仙人羽化",
+     "trigger": "ultimate",
+     "unlockLevel": 10,
+     "description": "大招：移除叠层上限，施法同时叠加属性",
+     "params": {
+      "effect": "buff",
+      "value": 10,
+      "multiplier": 5,
+      "radius": 9999
+     }
+    }
+   ],
+   "desc": "神灵庙的人偶师。"
+  },
+  {
+   "id": "n_hatori",
+   "name": "河城荷取",
+   "rarity": "N_UPGRADE",
+   "faction": "kishinjou",
+   "basePrice": 350,
+   "baseAttack": 30,
+   "range": 185,
+   "attackSpeed": 1.1,
+   "maxLevel": 10,
+   "skills": [
+    {
+     "id": "camouflage",
+     "name": "光学迷彩",
+     "trigger": "passive",
+     "unlockLevel": 1,
+     "description": "提升基础攻击和攻速",
+     "params": {
+      "effect": "attack_enhance"
+     }
+    },
+    {
+     "id": "camouflage_up",
+     "name": "击杀升级迷彩",
+     "trigger": "onKill",
+     "unlockLevel": 3,
+     "description": "每次击杀进一步强化迷彩",
+     "params": {
+      "effect": "attack_enhance"
+     }
+    },
+    {
+     "id": "heavy_missile",
+     "name": "追踪重型导弹",
+     "trigger": "auto",
+     "unlockLevel": 6,
+     "description": "定时发射多枚追踪导弹齐射",
+     "params": {
+      "effect": "multi_shot",
+      "count": 3,
+      "radius": 30
+     }
+    },
+    {
+     "id": "giantify",
+     "name": "万宝槌·全员巨化",
+     "trigger": "ultimate",
+     "unlockLevel": 10,
+     "description": "大招：所有敌人血量先削40%，附加5%粉碎伤害",
+     "params": {
+      "effect": "percent_hp",
+      "value": 0.4,
+      "multiplier": 5,
+      "radius": 9999
+     }
+    }
+   ],
+   "desc": "辉针城的河童工程师。"
+  },
+  {
+   "id": "n_patchouli",
+   "name": "帕秋莉·诺蕾姬",
+   "rarity": "N_UPGRADE",
+   "faction": "kanjuden",
+   "basePrice": 500,
+   "baseAttack": 45,
+   "range": 200,
+   "attackSpeed": 0.8,
+   "maxLevel": 10,
+   "skills": [
+    {
+     "id": "seven_philosophy",
+     "name": "七曜魔法",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "七曜元素循环攻击",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "circle_up",
+     "name": "击杀强化法阵",
+     "trigger": "onKill",
+     "unlockLevel": 3,
+     "description": "击杀提升法阵强度",
+     "params": {
+      "effect": "attack_enhance"
+     }
+    },
+    {
+     "id": "seven_magic_circle",
+     "name": "七曜大魔法阵",
+     "trigger": "auto",
+     "unlockLevel": 6,
+     "description": "全屏七曜法阵持续伤害",
+     "params": {
+      "effect": "area",
+      "multiplier": 5,
+      "radius": 9999,
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "elemental_meteor",
+     "name": "元素流星雨",
+     "trigger": "ultimate",
+     "unlockLevel": 10,
+     "description": "大招：全屏七曜流星雨",
+     "params": {
+      "effect": "area",
+      "multiplier": 7,
+      "radius": 9999,
+      "kind": "magic"
+     }
+    }
+   ],
+   "desc": "绀珠传的知识与元素的魔女。"
+  },
+  {
+   "id": "r_hong_mei_ling",
+   "name": "红美铃",
+   "rarity": "R",
+   "faction": "koumakyou",
+   "basePrice": 500,
+   "baseAttack": 28,
+   "range": 150,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "r_hong_mei_ling_s1",
+     "name": "气符「猛虎内劲」",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "气符「猛虎内劲」震荡波眩晕1.2秒",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "physical"
+     }
+    },
+    {
+     "id": "r_hong_mei_ling_s3",
+     "name": "彩符「极彩台风」",
+     "trigger": "auto",
+     "unlockLevel": 3,
+     "description": "彩符「极彩台风」范围减速光环",
+     "params": {
+      "effect": "area",
+      "multiplier": 2.2,
+      "radius": 90,
+      "kind": "physical"
+     }
+    }
+   ],
+   "desc": "红魔馆的中国姑娘"
+  },
+  {
+   "id": "r_leti",
+   "name": "蕾蒂·霍瓦特洛克",
+   "rarity": "R",
+   "faction": "koumakyou",
+   "basePrice": 500,
+   "baseAttack": 28,
+   "range": 150,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "r_leti_s1",
+     "name": "寒符「延长的冬日",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "寒符「延长的冬日」冰锥穿透减速25%",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "physical"
+     }
+    },
+    {
+     "id": "r_leti_s3",
+     "name": "冬符「花之凋零」",
+     "trigger": "auto",
+     "unlockLevel": 3,
+     "description": "冬符「花之凋零」对减速目标暴击+35%",
+     "params": {
+      "effect": "area",
+      "multiplier": 2.2,
+      "radius": 90,
+      "kind": "physical"
+     }
+    }
+   ],
+   "desc": "冰之女冬"
+  },
+  {
+   "id": "r_cirno",
+   "name": "琪露诺·冰精",
+   "rarity": "R",
+   "faction": "koumakyou",
+   "basePrice": 500,
+   "baseAttack": 28,
+   "range": 150,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "r_cirno_s1",
+     "name": "冰符「冰瀑」扇形",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "冰符「冰瀑」扇形散射冰弹",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "physical"
+     }
+    },
+    {
+     "id": "r_cirno_s3",
+     "name": "冻符「完美冻结」",
+     "trigger": "auto",
+     "unlockLevel": 3,
+     "description": "冻符「完美冻结」每6秒冻结范围1.5秒",
+     "params": {
+      "effect": "area",
+      "multiplier": 2.2,
+      "radius": 90,
+      "kind": "physical"
+     }
+    }
+   ],
+   "desc": "最强的冰之妖精"
+  },
+  {
+   "id": "sr_remilia",
+   "name": "蕾米莉亚·斯卡雷特",
+   "rarity": "SR",
+   "faction": "koumakyou",
+   "basePrice": 1000,
+   "baseAttack": 48,
+   "range": 170,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "sr_remilia_s1",
+     "name": "神枪「冈格尼尔之",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "神枪「冈格尼尔之枪」贯穿长枪",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_remilia_s3",
+     "name": "红符「不夜城Re",
+     "trigger": "ultimate",
+     "unlockLevel": 3,
+     "description": "红符「不夜城Red」暴击散射吸血蝙蝠",
+     "params": {
+      "effect": "ultimate_area",
+      "multiplier": 3,
+      "radius": 9999,
+      "kind": "magic"
+     }
+    }
+   ],
+   "desc": "吸血鬼大小姐"
+  },
+  {
+   "id": "sr_flandre",
+   "name": "芙兰朵露·斯卡雷特",
+   "rarity": "SR",
+   "faction": "koumakyou",
+   "basePrice": 1000,
+   "baseAttack": 48,
+   "range": 170,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "sr_flandre_s1",
+     "name": "禁忌「莱瓦汀」火",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "禁忌「莱瓦汀」火焰剑横扫",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_flandre_s3",
+     "name": "秘弹「之后就一个",
+     "trigger": "ultimate",
+     "unlockLevel": 3,
+     "description": "秘弹「之后就一个人都没有了吗」低血暴击翻倍爆炸",
+     "params": {
+      "effect": "ultimate_area",
+      "multiplier": 3,
+      "radius": 9999,
+      "kind": "magic"
+     }
+    }
+   ],
+   "desc": "吸血鬼妹妹"
+  },
+  {
+   "id": "sr_rumia",
+   "name": "露米娅",
+   "rarity": "SR",
+   "faction": "koumakyou",
+   "basePrice": 1000,
+   "baseAttack": 48,
+   "range": 170,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "sr_rumia_s1",
+     "name": "暗符「境界线」降",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "暗符「境界线」降护甲30%",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_rumia_s2",
+     "name": "夜符「夜雀」高频",
+     "trigger": "passive",
+     "unlockLevel": 1,
+     "description": "夜符「夜雀」高频暗弹连射",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_rumia_s3",
+     "name": "月符「月光」领域",
+     "trigger": "ultimate",
+     "unlockLevel": 3,
+     "description": "月符「月光」领域友军暴伤+50%",
+     "params": {
+      "effect": "ultimate_area",
+      "multiplier": 3,
+      "radius": 9999,
+      "kind": "magic"
+     }
+    }
+   ],
+   "desc": "黑暗的妖怪（初始双技能）"
+  },
+  {
+   "id": "r_chen",
+   "name": "橙",
+   "rarity": "R",
+   "faction": "youyoumu",
+   "basePrice": 500,
+   "baseAttack": 28,
+   "range": 150,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "r_chen_s1",
+     "name": "鬼符「青鬼赤鬼」",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "鬼符「青鬼赤鬼」连击回蓝",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "physical"
+     }
+    },
+    {
+     "id": "r_chen_s3",
+     "name": "式神「橙」每3次",
+     "trigger": "auto",
+     "unlockLevel": 3,
+     "description": "式神「橙」每3次攻击召唤分身冲锋",
+     "params": {
+      "effect": "area",
+      "multiplier": 2.2,
+      "radius": 90,
+      "kind": "physical"
+     }
+    }
+   ],
+   "desc": "式神一"
+  },
+  {
+   "id": "r_lily_white",
+   "name": "莉莉白",
+   "rarity": "R",
+   "faction": "youyoumu",
+   "basePrice": 500,
+   "baseAttack": 28,
+   "range": 150,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "r_lily_white_s1",
+     "name": "春符「惊喜之春」",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "春符「惊喜之春」释放弹幕回友军蓝量",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "physical"
+     }
+    },
+    {
+     "id": "r_lily_white_s3",
+     "name": "春风「春之宣告」",
+     "trigger": "auto",
+     "unlockLevel": 3,
+     "description": "春风「春之宣告」满蓝大招全队攻速翻倍",
+     "params": {
+      "effect": "area",
+      "multiplier": 2.2,
+      "radius": 90,
+      "kind": "physical"
+     }
+    }
+   ],
+   "desc": "春之妖精"
+  },
+  {
+   "id": "r_lunasa",
+   "name": "露娜萨·普莉兹姆利巴",
+   "rarity": "R",
+   "faction": "youyoumu",
+   "basePrice": 500,
+   "baseAttack": 28,
+   "range": 150,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "r_lunasa_s1",
+     "name": "弦奏「Guarn",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "弦奏「Guarneri del Gesù」音波穿透",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "physical"
+     }
+    },
+    {
+     "id": "r_lunasa_s3",
+     "name": "騒符「灵魂噪声」",
+     "trigger": "auto",
+     "unlockLevel": 3,
+     "description": "騒符「灵魂噪声」音波命中法术伤+25%",
+     "params": {
+      "effect": "area",
+      "multiplier": 2.2,
+      "radius": 90,
+      "kind": "physical"
+     }
+    }
+   ],
+   "desc": "骚灵提琴手"
+  },
+  {
+   "id": "sr_yuyuko",
+   "name": "西行寺幽幽子",
+   "rarity": "SR",
+   "faction": "youyoumu",
+   "basePrice": 1000,
+   "baseAttack": 48,
+   "range": 170,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "sr_yuyuko_s1",
+     "name": "死符「醉生梦死」",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "死符「醉生梦死」幽灵蝶追踪",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_yuyuko_s2",
+     "name": "冥符「黄泉平坂行",
+     "trigger": "passive",
+     "unlockLevel": 1,
+     "description": "冥符「黄泉平坂行路」低血斩杀大招",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_yuyuko_s3",
+     "name": "反魂蝶·八分咲 ",
+     "trigger": "ultimate",
+     "unlockLevel": 3,
+     "description": "反魂蝶·八分咲 斩杀触发全屏冥界蝶",
+     "params": {
+      "effect": "ultimate_area",
+      "multiplier": 3,
+      "radius": 9999,
+      "kind": "magic"
+     }
+    }
+   ],
+   "desc": "亡灵公主（初始双技能）"
+  },
+  {
+   "id": "sr_yukari_ran",
+   "name": "八云蓝",
+   "rarity": "SR",
+   "faction": "youyoumu",
+   "basePrice": 1000,
+   "baseAttack": 48,
+   "range": 170,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "sr_yukari_ran_s1",
+     "name": "式神「前鬼后鬼」",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "式神「前鬼后鬼」召唤式神齐射",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_yukari_ran_s3",
+     "name": "幻神「饭纲权现降",
+     "trigger": "ultimate",
+     "unlockLevel": 3,
+     "description": "幻神「饭纲权现降临」满蓝大招16道激光柱",
+     "params": {
+      "effect": "ultimate_area",
+      "multiplier": 3,
+      "radius": 9999,
+      "kind": "magic"
+     }
+    }
+   ],
+   "desc": "九尾之狐"
+  },
+  {
+   "id": "sr_youki",
+   "name": "魂魄妖忌",
+   "rarity": "SR",
+   "faction": "youyoumu",
+   "basePrice": 1000,
+   "baseAttack": 48,
+   "range": 170,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "sr_youki_s1",
+     "name": "剑技「樱花闪闪」",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "剑技「樱花闪闪」物理暴击斩击",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_youki_s3",
+     "name": "幽明「六道剑气」",
+     "trigger": "ultimate",
+     "unlockLevel": 3,
+     "description": "幽明「六道剑气」友军放技时免费全屏剑气",
+     "params": {
+      "effect": "ultimate_area",
+      "multiplier": 3,
+      "radius": 9999,
+      "kind": "magic"
+     }
+    }
+   ],
+   "desc": "妖梦之祖父"
+  },
+  {
+   "id": "r_tiwanda",
+   "name": "因幡帝",
+   "rarity": "R",
+   "faction": "eiyashou",
+   "basePrice": 500,
+   "baseAttack": 28,
+   "range": 150,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "r_tiwanda_s1",
+     "name": "兔符「开运大纹」",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "兔符「开运大纹」攻击爆金币降抗",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "physical"
+     }
+    },
+    {
+     "id": "r_tiwanda_s3",
+     "name": "借符「大穴牟迟様",
+     "trigger": "auto",
+     "unlockLevel": 3,
+     "description": "借符「大穴牟迟様の药」全队毒溅射",
+     "params": {
+      "effect": "area",
+      "multiplier": 2.2,
+      "radius": 90,
+      "kind": "physical"
+     }
+    }
+   ],
+   "desc": "幸运的兔子"
+  },
+  {
+   "id": "r_medicine",
+   "name": "梅蒂欣·梅兰可莉",
+   "rarity": "R",
+   "faction": "eiyashou",
+   "basePrice": 500,
+   "baseAttack": 28,
+   "range": 150,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "r_medicine_s1",
+     "name": "毒符「神经之毒」",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "毒符「神经之毒」毒雾掉血+减速20%",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "physical"
+     }
+    },
+    {
+     "id": "r_medicine_s3",
+     "name": "雾符「毒气花园」",
+     "trigger": "auto",
+     "unlockLevel": 3,
+     "description": "雾符「毒气花园」中毒死亡扩散剧毒云",
+     "params": {
+      "effect": "area",
+      "multiplier": 2.2,
+      "radius": 90,
+      "kind": "physical"
+     }
+    }
+   ],
+   "desc": "毒之妖精"
+  },
+  {
+   "id": "r_mystia",
+   "name": "米斯蒂娅·萝蕾拉",
+   "rarity": "R",
+   "faction": "eiyashou",
+   "basePrice": 500,
+   "baseAttack": 28,
+   "range": 150,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "r_mystia_s1",
+     "name": "声符「枭的夜鸣声",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "声符「枭的夜鸣声」致盲减速",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "physical"
+     }
+    },
+    {
+     "id": "r_mystia_s3",
+     "name": "蛾符「天蛾的蛊道",
+     "trigger": "auto",
+     "unlockLevel": 3,
+     "description": "蛾符「天蛾的蛊道」削弱法抗40%",
+     "params": {
+      "effect": "area",
+      "multiplier": 2.2,
+      "radius": 90,
+      "kind": "physical"
+     }
+    }
+   ],
+   "desc": "夜雀"
+  },
+  {
+   "id": "sr_kaguya",
+   "name": "蓬莱山辉夜",
+   "rarity": "SR",
+   "faction": "eiyashou",
+   "basePrice": 1000,
+   "baseAttack": 48,
+   "range": 170,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "sr_kaguya_s1",
+     "name": "难题「龙颈之玉」",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "难题「龙颈之玉」五色元素弹",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_kaguya_s3",
+     "name": "永夜返-世开 大",
+     "trigger": "ultimate",
+     "unlockLevel": 3,
+     "description": "永夜返-世开 大招击退定身2秒",
+     "params": {
+      "effect": "ultimate_area",
+      "multiplier": 3,
+      "radius": 9999,
+      "kind": "magic"
+     }
+    }
+   ],
+   "desc": "月球公主"
+  },
+  {
+   "id": "sr_eirin",
+   "name": "八意永琳",
+   "rarity": "SR",
+   "faction": "eiyashou",
+   "basePrice": 1000,
+   "baseAttack": 48,
+   "range": 170,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "sr_eirin_s1",
+     "name": "药符「壶中的大银",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "药符「壶中的大银河」剧毒星河瓶",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_eirin_s2",
+     "name": "天咒「阿波罗13",
+     "trigger": "passive",
+     "unlockLevel": 1,
+     "description": "天咒「阿波罗13」高爆星辰箭矢",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_eirin_s3",
+     "name": "秘术「天文密葬法",
+     "trigger": "ultimate",
+     "unlockLevel": 3,
+     "description": "秘术「天文密葬法」每层DOT+15%最终伤",
+     "params": {
+      "effect": "ultimate_area",
+      "multiplier": 3,
+      "radius": 9999,
+      "kind": "magic"
+     }
+    }
+   ],
+   "desc": "月之药师（初始双技能）"
+  },
+  {
+   "id": "sr_mokou",
+   "name": "藤原妹红",
+   "rarity": "SR",
+   "faction": "eiyashou",
+   "basePrice": 1000,
+   "baseAttack": 48,
+   "range": 170,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "sr_mokou_s1",
+     "name": "火符「火神之光」",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "火符「火神之光」燃烧DOT",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_mokou_s3",
+     "name": "不死鸟重生 每1",
+     "trigger": "ultimate",
+     "unlockLevel": 3,
+     "description": "不死鸟重生 每10秒全屏凤翼天翔点燃",
+     "params": {
+      "effect": "ultimate_area",
+      "multiplier": 3,
+      "radius": 9999,
+      "kind": "magic"
+     }
+    }
+   ],
+   "desc": "不老不死"
+  },
+  {
+   "id": "r_aki_shizuha",
+   "name": "秋静叶",
+   "rarity": "R",
+   "faction": "fuujinroku",
+   "basePrice": 500,
+   "baseAttack": 28,
+   "range": 150,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "r_aki_shizuha_s1",
+     "name": "叶符「狂舞的落叶",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "叶符「狂舞的落叶」红叶刀片多目标",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "physical"
+     }
+    },
+    {
+     "id": "r_aki_shizuha_s3",
+     "name": "秋符「秋季的天空",
+     "trigger": "auto",
+     "unlockLevel": 3,
+     "description": "秋符「秋季的天空」击杀额外+15金币",
+     "params": {
+      "effect": "area",
+      "multiplier": 2.2,
+      "radius": 90,
+      "kind": "physical"
+     }
+    }
+   ],
+   "desc": "红叶女神"
+  },
+  {
+   "id": "r_aki_minoriko",
+   "name": "秋穰子",
+   "rarity": "R",
+   "faction": "fuujinroku",
+   "basePrice": 500,
+   "baseAttack": 28,
+   "range": 150,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "r_aki_minoriko_s1",
+     "name": "丰符「オヲトシハ",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "丰符「オヲトシハーベスター」丰收谷物爆炸",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "physical"
+     }
+    },
+    {
+     "id": "r_aki_minoriko_s3",
+     "name": "实符「蔓延的丰收",
+     "trigger": "auto",
+     "unlockLevel": 3,
+     "description": "实符「蔓延的丰收」每波按金币利息",
+     "params": {
+      "effect": "area",
+      "multiplier": 2.2,
+      "radius": 90,
+      "kind": "physical"
+     }
+    }
+   ],
+   "desc": "丰收女神"
+  },
+  {
+   "id": "r_keyaki",
+   "name": "键山雏",
+   "rarity": "R",
+   "faction": "fuujinroku",
+   "basePrice": 500,
+   "baseAttack": 28,
+   "range": 150,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "r_keyaki_s1",
+     "name": "厄符「Bad F",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "厄符「Bad Fortune」吸收厄运转黑弹",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "physical"
+     }
+    },
+    {
+     "id": "r_keyaki_s3",
+     "name": "创符「痛苦之流」",
+     "trigger": "auto",
+     "unlockLevel": 3,
+     "description": "创符「痛苦之流」诅咒范围技伤+30%",
+     "params": {
+      "effect": "area",
+      "multiplier": 2.2,
+      "radius": 90,
+      "kind": "physical"
+     }
+    }
+   ],
+   "desc": "厄运之神"
+  },
+  {
+   "id": "sr_kanako",
+   "name": "八坂神奈子",
+   "rarity": "SR",
+   "faction": "fuujinroku",
+   "basePrice": 1000,
+   "baseAttack": 48,
+   "range": 170,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "sr_kanako_s1",
+     "name": "神祭「扩展御柱」",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "神祭「扩展御柱」御柱砸击范围",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_kanako_s2",
+     "name": "天流「お天水の奇",
+     "trigger": "passive",
+     "unlockLevel": 1,
+     "description": "天流「お天水の奇跡」全队攻击光环+20%",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_kanako_s3",
+     "name": "Mountain",
+     "trigger": "ultimate",
+     "unlockLevel": 3,
+     "description": "Mountain of Faith 大招4御柱砸四角落金币",
+     "params": {
+      "effect": "ultimate_area",
+      "multiplier": 3,
+      "radius": 9999,
+      "kind": "magic"
+     }
+    }
+   ],
+   "desc": "风神（初始双技能）"
+  },
+  {
+   "id": "sr_suwako",
+   "name": "泄矢诹访子",
+   "rarity": "SR",
+   "faction": "fuujinroku",
+   "basePrice": 1000,
+   "baseAttack": 48,
+   "range": 170,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "sr_suwako_s1",
+     "name": "土着神「手长足长",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "土着神「手长足长大人」铁环禁锢1.5秒",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_suwako_s3",
+     "name": "源符「厌川的翡翠",
+     "trigger": "ultimate",
+     "unlockLevel": 3,
+     "description": "源符「厌川的翡翠」大青蛙吞怪双倍金币",
+     "params": {
+      "effect": "ultimate_area",
+      "multiplier": 3,
+      "radius": 9999,
+      "kind": "magic"
+     }
+    }
+   ],
+   "desc": "土著神"
+  },
+  {
+   "id": "sr_momiji",
+   "name": "犬走椛",
+   "rarity": "SR",
+   "faction": "fuujinroku",
+   "basePrice": 1000,
+   "baseAttack": 48,
+   "range": 170,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "sr_momiji_s1",
+     "name": "狗符「狂犬断咬」",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "狗符「狂犬断咬」高速连斩击退",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_momiji_s3",
+     "name": "山窝「Expel",
+     "trigger": "ultimate",
+     "unlockLevel": 3,
+     "description": "山窝「Expellee's Canaan」守护友军暴击+25%",
+     "params": {
+      "effect": "ultimate_area",
+      "multiplier": 3,
+      "radius": 9999,
+      "kind": "magic"
+     }
+    }
+   ],
+   "desc": "天狗"
+  },
+  {
+   "id": "r_kaen",
+   "name": "火焰猫燐",
+   "rarity": "R",
+   "faction": "chireiden",
+   "basePrice": 500,
+   "baseAttack": 28,
+   "range": 150,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "r_kaen_s1",
+     "name": "猫符「猫的步伐」",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "猫符「猫的步伐」高攻速怨灵火球",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "physical"
+     }
+    },
+    {
+     "id": "r_kaen_s3",
+     "name": "咒精「怨灵凭依妖",
+     "trigger": "auto",
+     "unlockLevel": 3,
+     "description": "咒精「怨灵凭依妖精」死亡爆炸溅射80%",
+     "params": {
+      "effect": "area",
+      "multiplier": 2.2,
+      "radius": 90,
+      "kind": "physical"
+     }
+    }
+   ],
+   "desc": "地灵殿地狱猫"
+  },
+  {
+   "id": "r_yuugi",
+   "name": "星熊勇仪",
+   "rarity": "R",
+   "faction": "chireiden",
+   "basePrice": 500,
+   "baseAttack": 28,
+   "range": 150,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "r_yuugi_s1",
+     "name": "鬼符「怪力乱神」",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "鬼符「怪力乱神」重拳震地破甲",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "physical"
+     }
+    },
+    {
+     "id": "r_yuugi_s3",
+     "name": "四天王奥义「三步",
+     "trigger": "auto",
+     "unlockLevel": 3,
+     "description": "四天王奥义「三步必杀」每3击必暴击300%",
+     "params": {
+      "effect": "area",
+      "multiplier": 2.2,
+      "radius": 90,
+      "kind": "physical"
+     }
+    }
+   ],
+   "desc": "鬼之四天王"
+  },
+  {
+   "id": "r_parsee",
+   "name": "水桥帕露西",
+   "rarity": "R",
+   "faction": "chireiden",
+   "basePrice": 500,
+   "baseAttack": 28,
+   "range": 150,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "r_parsee_s1",
+     "name": "嫉妒「绿眼怪兽」",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "嫉妒「绿眼怪兽」血越高伤越高",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "physical"
+     }
+    },
+    {
+     "id": "r_parsee_s3",
+     "name": "丑时参拜「七日七",
+     "trigger": "auto",
+     "unlockLevel": 3,
+     "description": "丑时参拜「七日七夜」全场减速20%",
+     "params": {
+      "effect": "area",
+      "multiplier": 2.2,
+      "radius": 90,
+      "kind": "physical"
+     }
+    }
+   ],
+   "desc": "嫉妒之妖"
+  },
+  {
+   "id": "sr_satori",
+   "name": "古明地觉",
+   "rarity": "SR",
+   "faction": "chireiden",
+   "basePrice": 1000,
+   "baseAttack": 48,
+   "range": 170,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "sr_satori_s1",
+     "name": "想起「恐怖催眠术",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "想起「恐怖催眠术」心形精神混乱",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_satori_s2",
+     "name": "脑符「脑指纹」复",
+     "trigger": "passive",
+     "unlockLevel": 1,
+     "description": "脑符「脑指纹」复制友军普攻特效",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_satori_s3",
+     "name": "想起「波与粒的境",
+     "trigger": "ultimate",
+     "unlockLevel": 3,
+     "description": "想起「波与粒的境界」大招全屏心形弹幕雨",
+     "params": {
+      "effect": "ultimate_area",
+      "multiplier": 3,
+      "radius": 9999,
+      "kind": "magic"
+     }
+    }
+   ],
+   "desc": "读心（初始双技能）"
+  },
+  {
+   "id": "sr_koishi",
+   "name": "古明地恋",
+   "rarity": "SR",
+   "faction": "chireiden",
+   "basePrice": 1000,
+   "baseAttack": 48,
+   "range": 170,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "sr_koishi_s1",
+     "name": "本能「本我的解放",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "本能「本我的解放」全图玫瑰弹幕",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_koishi_s3",
+     "name": "地底蔷薇 攻速+",
+     "trigger": "ultimate",
+     "unlockLevel": 3,
+     "description": "地底蔷薇 攻速+60%暴击荆棘穿刺",
+     "params": {
+      "effect": "ultimate_area",
+      "multiplier": 3,
+      "radius": 9999,
+      "kind": "magic"
+     }
+    }
+   ],
+   "desc": "无意识"
+  },
+  {
+   "id": "sr_utsuho",
+   "name": "灵乌路空",
+   "rarity": "SR",
+   "faction": "chireiden",
+   "basePrice": 1000,
+   "baseAttack": 48,
+   "range": 170,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "sr_utsuho_s1",
+     "name": "核热「核反应失控",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "核热「核反应失控」蓄力核能火球",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_utsuho_s3",
+     "name": "地狱极乐熔毁 大",
+     "trigger": "ultimate",
+     "unlockLevel": 3,
+     "description": "地狱极乐熔毁 大招引爆小型太阳AOE",
+     "params": {
+      "effect": "ultimate_area",
+      "multiplier": 3,
+      "radius": 9999,
+      "kind": "magic"
+     }
+    }
+   ],
+   "desc": "核能乌鸦"
+  },
+  {
+   "id": "r_nazrin",
+   "name": "娜兹玲",
+   "rarity": "R",
+   "faction": "seirensen",
+   "basePrice": 500,
+   "baseAttack": 28,
+   "range": 150,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "r_nazrin_s1",
+     "name": "棒符「忙碌的探知",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "棒符「忙碌的探知棒」激光扫面",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "physical"
+     }
+    },
+    {
+     "id": "r_nazrin_s3",
+     "name": "宝塔「Great",
+     "trigger": "auto",
+     "unlockLevel": 3,
+     "description": "宝塔「Greatest Treasure」全队攻击+15%",
+     "params": {
+      "effect": "area",
+      "multiplier": 2.2,
+      "radius": 90,
+      "kind": "physical"
+     }
+    }
+   ],
+   "desc": "探宝老鼠"
+  },
+  {
+   "id": "r_kogasa",
+   "name": "多多良小伞",
+   "rarity": "R",
+   "faction": "seirensen",
+   "basePrice": 500,
+   "baseAttack": 28,
+   "range": 150,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "r_kogasa_s1",
+     "name": "大轮「唐伞有效」",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "大轮「唐伞有效」旋转弹开减速",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "physical"
+     }
+    },
+    {
+     "id": "r_kogasa_s3",
+     "name": "惊符「惊吓大作」",
+     "trigger": "auto",
+     "unlockLevel": 3,
+     "description": "惊符「惊吓大作」吓减防35%",
+     "params": {
+      "effect": "area",
+      "multiplier": 2.2,
+      "radius": 90,
+      "kind": "physical"
+     }
+    }
+   ],
+   "desc": "唐伞妖怪"
+  },
+  {
+   "id": "r_ichirin",
+   "name": "云居一轮",
+   "rarity": "R",
+   "faction": "seirensen",
+   "basePrice": 500,
+   "baseAttack": 28,
+   "range": 150,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "r_ichirin_s1",
+     "name": "铁拳「问答无用妖",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "铁拳「问答无用妖怪拳」云山巨拳晕眩",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "physical"
+     }
+    },
+    {
+     "id": "r_ichirin_s3",
+     "name": "拳符「天网沙袋」",
+     "trigger": "auto",
+     "unlockLevel": 3,
+     "description": "拳符「天网沙袋」攻速翻倍飞仓+2",
+     "params": {
+      "effect": "area",
+      "multiplier": 2.2,
+      "radius": 90,
+      "kind": "physical"
+     }
+    }
+   ],
+   "desc": "一轮与云山"
+  },
+  {
+   "id": "sr_byakuren",
+   "name": "圣白莲",
+   "rarity": "SR",
+   "faction": "seirensen",
+   "basePrice": 1000,
+   "baseAttack": 48,
+   "range": 170,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "sr_byakuren_s1",
+     "name": "魔法「紫云之兆」",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "魔法「紫云之兆」神圣法球穿透",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_byakuren_s2",
+     "name": "大魔法「魔神复诵",
+     "trigger": "passive",
+     "unlockLevel": 1,
+     "description": "大魔法「魔神复诵」全队技伤+30%",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_byakuren_s3",
+     "name": "飞钵传说 大招召",
+     "trigger": "ultimate",
+     "unlockLevel": 3,
+     "description": "飞钵传说 大招召唤巨型飞钵碾压",
+     "params": {
+      "effect": "ultimate_area",
+      "multiplier": 3,
+      "radius": 9999,
+      "kind": "magic"
+     }
+    }
+   ],
+   "desc": "魔法使（初始双技能）"
+  },
+  {
+   "id": "sr_mamizou",
+   "name": "寅丸星",
+   "rarity": "SR",
+   "faction": "seirensen",
+   "basePrice": 1000,
+   "baseAttack": 48,
+   "range": 170,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "sr_mamizou_s1",
+     "name": "宝塔「Radia",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "宝塔「Radiant Treasure」金色激光束",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_mamizou_s3",
+     "name": "光符「正义的威光",
+     "trigger": "ultimate",
+     "unlockLevel": 3,
+     "description": "光符「正义的威光」激光溅金色弹幕",
+     "params": {
+      "effect": "ultimate_area",
+      "multiplier": 3,
+      "radius": 9999,
+      "kind": "magic"
+     }
+    }
+   ],
+   "desc": "星"
+  },
+  {
+   "id": "sr_nue",
+   "name": "封兽鵺",
+   "rarity": "SR",
+   "faction": "seirensen",
+   "basePrice": 1000,
+   "baseAttack": 48,
+   "range": 170,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "sr_nue_s1",
+     "name": "正体不明「紫镜」",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "正体不明「紫镜」蛇形暗影高暴击",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_nue_s3",
+     "name": "平安京的恶梦 异",
+     "trigger": "ultimate",
+     "unlockLevel": 3,
+     "description": "平安京的恶梦 异常状态持续时间翻倍",
+     "params": {
+      "effect": "ultimate_area",
+      "multiplier": 3,
+      "radius": 9999,
+      "kind": "magic"
+     }
+    }
+   ],
+   "desc": "正体不明"
+  },
+  {
+   "id": "r_kyouko",
+   "name": "幽谷响子",
+   "rarity": "R",
+   "faction": "shinreibyou",
+   "basePrice": 500,
+   "baseAttack": 28,
+   "range": 150,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "r_kyouko_s1",
+     "name": "响符「山谷回声」",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "响符「山谷回声」墙壁反弹3次",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "physical"
+     }
+    },
+    {
+     "id": "r_kyouko_s3",
+     "name": "山彦「Ampli",
+     "trigger": "auto",
+     "unlockLevel": 3,
+     "description": "山彦「Amplify Echo」友军CD-15%",
+     "params": {
+      "effect": "area",
+      "multiplier": 2.2,
+      "radius": 90,
+      "kind": "physical"
+     }
+    }
+   ],
+   "desc": "山彦"
+  },
+  {
+   "id": "r_aroma",
+   "name": "宫古芳香",
+   "rarity": "R",
+   "faction": "shinreibyou",
+   "basePrice": 500,
+   "baseAttack": 28,
+   "range": 150,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "r_aroma_s1",
+     "name": "毒爪「不死杀人鬼",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "毒爪「不死杀人鬼」近战剧毒减速",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "physical"
+     }
+    },
+    {
+     "id": "r_aroma_s3",
+     "name": "欲符「赚钱欲灵招",
+     "trigger": "auto",
+     "unlockLevel": 3,
+     "description": "欲符「赚钱欲灵招来」吞噬残血永久加攻",
+     "params": {
+      "effect": "area",
+      "multiplier": 2.2,
+      "radius": 90,
+      "kind": "physical"
+     }
+    }
+   ],
+   "desc": "僵尸"
+  },
+  {
+   "id": "r_tohaku",
+   "name": "苏我屠自古",
+   "rarity": "R",
+   "faction": "shinreibyou",
+   "basePrice": 500,
+   "baseAttack": 28,
+   "range": 150,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "r_tohaku_s1",
+     "name": "雷矢「元兴寺的旋",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "雷矢「元兴寺的旋风」落雷连锁电击",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "physical"
+     }
+    },
+    {
+     "id": "r_tohaku_s3",
+     "name": "怨灵「入鹿之雷」",
+     "trigger": "auto",
+     "unlockLevel": 3,
+     "description": "怨灵「入鹿之雷」35%麻痹1秒",
+     "params": {
+      "effect": "area",
+      "multiplier": 2.2,
+      "radius": 90,
+      "kind": "physical"
+     }
+    }
+   ],
+   "desc": "亡灵"
+  },
+  {
+   "id": "sr_miko",
+   "name": "丰聪耳神子",
+   "rarity": "SR",
+   "faction": "shinreibyou",
+   "basePrice": 1000,
+   "baseAttack": 48,
+   "range": 170,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "sr_miko_s1",
+     "name": "仙符「日出之处的",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "仙符「日出之处的道士」七星剑光",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_miko_s2",
+     "name": "光符「救世观音的",
+     "trigger": "passive",
+     "unlockLevel": 1,
+     "description": "光符「救世观音的怀光」技速+25%",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_miko_s3",
+     "name": "承诏必慎 大招+",
+     "trigger": "ultimate",
+     "unlockLevel": 3,
+     "description": "承诏必慎 大招+叠5层神灵",
+     "params": {
+      "effect": "ultimate_area",
+      "multiplier": 3,
+      "radius": 9999,
+      "kind": "magic"
+     }
+    }
+   ],
+   "desc": "道士（初始双技能）"
+  },
+  {
+   "id": "sr_futo",
+   "name": "物部布都",
+   "rarity": "SR",
+   "faction": "shinreibyou",
+   "basePrice": 1000,
+   "baseAttack": 48,
+   "range": 170,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "sr_futo_s1",
+     "name": "风符「三轮的皿风",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "风符「三轮的皿风暴」风盘弹幕",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_futo_s3",
+     "name": "炎符「太乙真火」",
+     "trigger": "ultimate",
+     "unlockLevel": 3,
+     "description": "炎符「太乙真火」盘子引爆业火AOE",
+     "params": {
+      "effect": "ultimate_area",
+      "multiplier": 3,
+      "radius": 9999,
+      "kind": "magic"
+     }
+    }
+   ],
+   "desc": "邪道士"
+  },
+  {
+   "id": "sr_seija",
+   "name": "霍青娥",
+   "rarity": "SR",
+   "faction": "shinreibyou",
+   "basePrice": 1000,
+   "baseAttack": 48,
+   "range": 170,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "sr_seija_s1",
+     "name": "邪符「养小鬼」召",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "邪符「养小鬼」召唤僵尸",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_seija_s3",
+     "name": "道符「TAO胎动",
+     "trigger": "ultimate",
+     "unlockLevel": 3,
+     "description": "道符「TAO胎动」友军放技时追加邪灵弹",
+     "params": {
+      "effect": "ultimate_area",
+      "multiplier": 3,
+      "radius": 9999,
+      "kind": "magic"
+     }
+    }
+   ],
+   "desc": "邪教徒"
+  },
+  {
+   "id": "r_kagerou",
+   "name": "今泉影狼",
+   "rarity": "R",
+   "faction": "kishinjou",
+   "basePrice": 500,
+   "baseAttack": 28,
+   "range": 150,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "r_kagerou_s1",
+     "name": "狼符「星环嚎叫」",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "狼符「星环嚎叫」高速狼爪流血",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "physical"
+     }
+    },
+    {
+     "id": "r_kagerou_s3",
+     "name": "天狼「高速扑击」",
+     "trigger": "auto",
+     "unlockLevel": 3,
+     "description": "天狼「高速扑击」对Boss暴伤+80%",
+     "params": {
+      "effect": "area",
+      "multiplier": 2.2,
+      "radius": 90,
+      "kind": "physical"
+     }
+    }
+   ],
+   "desc": "狼人"
+  },
+  {
+   "id": "r_benben",
+   "name": "九十九弁弁",
+   "rarity": "R",
+   "faction": "kishinjou",
+   "basePrice": 500,
+   "baseAttack": 28,
+   "range": 150,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "r_benben_s1",
+     "name": "琴符「诸行无常的",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "琴符「诸行无常的琴声」五线谱减速",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "physical"
+     }
+    },
+    {
+     "id": "r_benben_s3",
+     "name": "响符「Charg",
+     "trigger": "auto",
+     "unlockLevel": 3,
+     "description": "响符「Charged Cry」与八桥同场攻速+50%",
+     "params": {
+      "effect": "area",
+      "multiplier": 2.2,
+      "radius": 90,
+      "kind": "physical"
+     }
+    }
+   ],
+   "desc": "弁"
+  },
+  {
+   "id": "r_yatsuhashi",
+   "name": "九十九八桥",
+   "rarity": "R",
+   "faction": "kishinjou",
+   "basePrice": 500,
+   "baseAttack": 28,
+   "range": 150,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "r_yatsuhashi_s1",
+     "name": "鼓符「激昂的太鼓",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "鼓符「激昂的太鼓」声波范围伤害",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "physical"
+     }
+    },
+    {
+     "id": "r_yatsuhashi_s3",
+     "name": "怨灵「耳无芳一」",
+     "trigger": "auto",
+     "unlockLevel": 3,
+     "description": "怨灵「耳无芳一」声波命中护甲-35%",
+     "params": {
+      "effect": "area",
+      "multiplier": 2.2,
+      "radius": 90,
+      "kind": "physical"
+     }
+    }
+   ],
+   "desc": "八桥"
+  },
+  {
+   "id": "sr_sukuna",
+   "name": "少名针妙丸",
+   "rarity": "SR",
+   "faction": "kishinjou",
+   "basePrice": 1000,
+   "baseAttack": 48,
+   "range": 170,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "sr_sukuna_s1",
+     "name": "小槌「你给我变大",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "小槌「你给我变大吧」万宝槌重砸",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_sukuna_s2",
+     "name": "妖剑「辉针剑」高",
+     "trigger": "passive",
+     "unlockLevel": 1,
+     "description": "妖剑「辉针剑」高频光剑斩击",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_sukuna_s3",
+     "name": "进击的小人 大招",
+     "trigger": "ultimate",
+     "unlockLevel": 3,
+     "description": "进击的小人 大招地震Boss百分比血伤",
+     "params": {
+      "effect": "ultimate_area",
+      "multiplier": 3,
+      "radius": 9999,
+      "kind": "magic"
+     }
+    }
+   ],
+   "desc": "小人（初始双技能）"
+  },
+  {
+   "id": "sr_seija_kishinjou",
+   "name": "鬼人正邪",
+   "rarity": "SR",
+   "faction": "kishinjou",
+   "basePrice": 1000,
+   "baseAttack": 48,
+   "range": 170,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "sr_seija_kishinjou_s1",
+     "name": "逆符「天下翻覆」",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "逆符「天下翻覆」无视50%防御",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_seija_kishinjou_s3",
+     "name": "逆弓「天壤梦弓」",
+     "trigger": "ultimate",
+     "unlockLevel": 3,
+     "description": "逆弓「天壤梦弓」血越伤越高",
+     "params": {
+      "effect": "ultimate_area",
+      "multiplier": 3,
+      "radius": 9999,
+      "kind": "magic"
+     }
+    }
+   ],
+   "desc": "逆袭"
+  },
+  {
+   "id": "sr_raiko",
+   "name": "堀川雷鼓",
+   "rarity": "SR",
+   "faction": "kishinjou",
+   "basePrice": 1000,
+   "baseAttack": 48,
+   "range": 170,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "sr_raiko_s1",
+     "name": "雷符「愤怒的雷电",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "雷符「愤怒的雷电太鼓」高频落雷",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_raiko_s3",
+     "name": "Pristine",
+     "trigger": "ultimate",
+     "unlockLevel": 3,
+     "description": "Pristine Beat 大招全屏落雷击晕3秒",
+     "params": {
+      "effect": "ultimate_area",
+      "multiplier": 3,
+      "radius": 9999,
+      "kind": "magic"
+     }
+    }
+   ],
+   "desc": "鼓"
+  },
+  {
+   "id": "r_seiran",
+   "name": "清兰",
+   "rarity": "R",
+   "faction": "kanjuden",
+   "basePrice": 500,
+   "baseAttack": 28,
+   "range": 150,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "r_seiran_s1",
+     "name": "弹符「鹰已击中」",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "弹符「鹰已击中」优先狙击低血",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "physical"
+     }
+    },
+    {
+     "id": "r_seiran_s3",
+     "name": "枪符「Lunat",
+     "trigger": "auto",
+     "unlockLevel": 3,
+     "description": "枪符「Lunatic Gun」4击爆发5发散射",
+     "params": {
+      "effect": "area",
+      "multiplier": 2.2,
+      "radius": 90,
+      "kind": "physical"
+     }
+    }
+   ],
+   "desc": "兔子"
+  },
+  {
+   "id": "r_ringo",
+   "name": "铃瑚",
+   "rarity": "R",
+   "faction": "kanjuden",
+   "basePrice": 500,
+   "baseAttack": 28,
+   "range": 150,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "r_ringo_s1",
+     "name": "兔符「草莓团子」",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "兔符「草莓团子」范围溅射",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "physical"
+     }
+    },
+    {
+     "id": "r_ringo_s3",
+     "name": "月见「九月的满月",
+     "trigger": "auto",
+     "unlockLevel": 3,
+     "description": "月见「九月的满月」斩杀后全队+20%攻击",
+     "params": {
+      "effect": "area",
+      "multiplier": 2.2,
+      "radius": 90,
+      "kind": "physical"
+     }
+    }
+   ],
+   "desc": "团子兔子"
+  },
+  {
+   "id": "r_doremy",
+   "name": "哆来咪·苏伊特",
+   "rarity": "R",
+   "faction": "kanjuden",
+   "basePrice": 500,
+   "baseAttack": 28,
+   "range": 150,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "r_doremy_s1",
+     "name": "梦符「绯红色的噩",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "梦符「绯红色的噩梦」昏睡减速35%",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "physical"
+     }
+    },
+    {
+     "id": "r_doremy_s3",
+     "name": "月符「绀色的狂梦",
+     "trigger": "auto",
+     "unlockLevel": 3,
+     "description": "月符「绀色的狂梦」噩梦中斩杀+5%",
+     "params": {
+      "effect": "area",
+      "multiplier": 2.2,
+      "radius": 90,
+      "kind": "physical"
+     }
+    }
+   ],
+   "desc": "梦魔"
+  },
+  {
+   "id": "sr_junko",
+   "name": "纯狐",
+   "rarity": "SR",
+   "faction": "kanjuden",
+   "basePrice": 1000,
+   "baseAttack": 48,
+   "range": 170,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "sr_junko_s1",
+     "name": "掌上的纯光 纯粹",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "掌上的纯光 纯粹光束穿透",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_junko_s2",
+     "name": "杀意的百合 高密",
+     "trigger": "passive",
+     "unlockLevel": 1,
+     "description": "杀意的百合 高密度纯粹弹幕",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_junko_s3",
+     "name": "纯粹的狂气 斩杀",
+     "trigger": "ultimate",
+     "unlockLevel": 3,
+     "description": "纯粹的狂气 斩杀永久叠攻击",
+     "params": {
+      "effect": "ultimate_area",
+      "multiplier": 3,
+      "radius": 9999,
+      "kind": "magic"
+     }
+    }
+   ],
+   "desc": "纯粹者（初始双技能）"
+  },
+  {
+   "id": "sr_hecatia",
+   "name": "赫卡提亚·拉碧斯拉祖利",
+   "rarity": "SR",
+   "faction": "kanjuden",
+   "basePrice": 1000,
+   "baseAttack": 48,
+   "range": 170,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "sr_hecatia_s1",
+     "name": "异界「逢魔之刻」",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "异界「逢魔之刻」三颗星球环绕碾压",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_hecatia_s3",
+     "name": "Trinitar",
+     "trigger": "ultimate",
+     "unlockLevel": 3,
+     "description": "Trinitarian Rhapsody 大招三星坠落毁灭",
+     "params": {
+      "effect": "ultimate_area",
+      "multiplier": 3,
+      "radius": 9999,
+      "kind": "magic"
+     }
+    }
+   ],
+   "desc": "异界神"
+  },
+  {
+   "id": "sr_clownpiece",
+   "name": "克劳恩皮丝",
+   "rarity": "SR",
+   "faction": "kanjuden",
+   "basePrice": 1000,
+   "baseAttack": 48,
+   "range": 170,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "sr_clownpiece_s1",
+     "name": "狱符「地狱之蚀」",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "狱符「地狱之蚀」火炬射线灼烧",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_clownpiece_s3",
+     "name": "Striped ",
+     "trigger": "ultimate",
+     "unlockLevel": 3,
+     "description": "Striped Abyss 狂气自相残杀降双抗",
+     "params": {
+      "effect": "ultimate_area",
+      "multiplier": 3,
+      "radius": 9999,
+      "kind": "magic"
+     }
+    }
+   ],
+   "desc": "地狱妖精"
+  },
+  {
+   "id": "r_orin",
+   "name": "森近霖之助",
+   "rarity": "R",
+   "faction": "sukima_neutral",
+   "basePrice": 500,
+   "baseAttack": 28,
+   "range": 150,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "r_orin_s1",
+     "name": "道具鉴定 全队基",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "道具鉴定 全队基础攻击暴击微升",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "physical"
+     }
+    },
+    {
+     "id": "r_orin_s3",
+     "name": "草薙之剑 每8秒",
+     "trigger": "auto",
+     "unlockLevel": 3,
+     "description": "草薙之剑 每8秒贯穿全屏剑光",
+     "params": {
+      "effect": "area",
+      "multiplier": 2.2,
+      "radius": 90,
+      "kind": "physical"
+     }
+    }
+   ],
+   "desc": "道具鉴定"
+  },
+  {
+   "id": "r_akyuu",
+   "name": "稗田阿求",
+   "rarity": "R",
+   "faction": "sukima_neutral",
+   "basePrice": 500,
+   "baseAttack": 28,
+   "range": 150,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "r_akyuu_s1",
+     "name": "求闻史纪 战斗越",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "求闻史纪 战斗越久经验金币加成越高",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "physical"
+     }
+    },
+    {
+     "id": "r_akyuu_s3",
+     "name": "转生之忆 加速核",
+     "trigger": "auto",
+     "unlockLevel": 3,
+     "description": "转生之忆 加速核心击杀升级",
+     "params": {
+      "effect": "area",
+      "multiplier": 2.2,
+      "radius": 90,
+      "kind": "physical"
+     }
+    }
+   ],
+   "desc": "求闻史纪"
+  },
+  {
+   "id": "r_suzu",
+   "name": "本居小铃",
+   "rarity": "R",
+   "faction": "sukima_neutral",
+   "basePrice": 500,
+   "baseAttack": 28,
+   "range": 150,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "r_suzu_s1",
+     "name": "妖魔书解读 随机",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "妖魔书解读 随机元素弹幕",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "physical"
+     }
+    },
+    {
+     "id": "r_suzu_s3",
+     "name": "百鬼夜行绘卷 友",
+     "trigger": "auto",
+     "unlockLevel": 3,
+     "description": "百鬼夜行绘卷 友军升3星时全屏清杂",
+     "params": {
+      "effect": "area",
+      "multiplier": 2.2,
+      "radius": 90,
+      "kind": "physical"
+     }
+    }
+   ],
+   "desc": "妖魔书"
+  },
+  {
+   "id": "sr_yukari",
+   "name": "八云紫",
+   "rarity": "SR",
+   "faction": "sukima_neutral",
+   "basePrice": 1000,
+   "baseAttack": 48,
+   "range": 170,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "sr_yukari_s1",
+     "name": "境符「四重结界」",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "境符「四重结界」穿透空间激光",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_yukari_s2",
+     "name": "罔两「直与曲的梦",
+     "trigger": "passive",
+     "unlockLevel": 1,
+     "description": "罔两「直与曲的梦」开启隙间传怪物回起点",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_yukari_s3",
+     "name": "深弹幕结界 大招",
+     "trigger": "ultimate",
+     "unlockLevel": 3,
+     "description": "深弹幕结界 大招全屏隙间弹幕雨",
+     "params": {
+      "effect": "ultimate_area",
+      "multiplier": 3,
+      "radius": 9999,
+      "kind": "magic"
+     }
+    }
+   ],
+   "desc": "隙间（初始双技能）"
+  },
+  {
+   "id": "sr_tenshi",
+   "name": "伊吹萃香",
+   "rarity": "SR",
+   "faction": "sukima_neutral",
+   "basePrice": 1000,
+   "baseAttack": 48,
+   "range": 170,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "sr_tenshi_s1",
+     "name": "萃符「户隐山之投",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "萃符「户隐山之投」巨岩砸晕",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_tenshi_s2",
+     "name": "鬼气「濛濛迷雾」",
+     "trigger": "passive",
+     "unlockLevel": 1,
+     "description": "鬼气「濛濛迷雾」全图怪物永久减速15%",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_tenshi_s3",
+     "name": "百万鬼夜行 大招",
+     "trigger": "ultimate",
+     "unlockLevel": 3,
+     "description": "百万鬼夜行 大招分裂迷你萃香冲锋",
+     "params": {
+      "effect": "ultimate_area",
+      "multiplier": 3,
+      "radius": 9999,
+      "kind": "magic"
+     }
+    }
+   ],
+   "desc": "萃香（初始双技能）"
+  },
+  {
+   "id": "sr_izayoi",
+   "name": "茨木华扇",
+   "rarity": "SR",
+   "faction": "sukima_neutral",
+   "basePrice": 1000,
+   "baseAttack": 48,
+   "range": 170,
+   "attackSpeed": 1,
+   "skills": [
+    {
+     "id": "sr_izayoi_s1",
+     "name": "龙符「Drago",
+     "trigger": "attack",
+     "unlockLevel": 1,
+     "description": "龙符「Dragon's Growl」黄龙咆哮直线",
+     "params": {
+      "effect": "attack_enhance",
+      "kind": "magic"
+     }
+    },
+    {
+     "id": "sr_izayoi_s3",
+     "name": "猿手「傲慢的枷锁",
+     "trigger": "ultimate",
+     "unlockLevel": 3,
+     "description": "猿手「傲慢的枷锁」锁链捆Boss+40%伤",
+     "params": {
+      "effect": "ultimate_area",
+      "multiplier": 3,
+      "radius": 9999,
+      "kind": "magic"
+     }
+    }
+   ],
+   "desc": "鬼"
+  }
+ ],
+ "skill_params": {
+  "dream_seal": {
+   "effect": "attack_enhance",
+   "chance": 0.3,
+   "kind": "magic"
+  },
+  "fantasy_seal": {
+   "effect": "attack_enhance"
+  },
+  "divergence_barrier": {
+   "effect": "barrier",
+   "duration": 8
+  },
+  "dream_born": {
+   "effect": "percent_hp",
+   "value": 0.35
+  },
+  "money_grab": {
+   "effect": "money_chance",
+   "chance": 0.1,
+   "perStack": 0.04,
+   "value": 5,
+   "perLevel": 3
+  },
+  "chain_lightning": {
+   "effect": "chain",
+   "count": 1,
+   "multiplier": 0.9
+  },
+  "multi_shot": {
+   "effect": "multi_shot",
+   "count": 1
+  },
+  "arcane_bomb": {
+   "effect": "area",
+   "multiplier": 2,
+   "radius": 45,
+   "perStack": 0.3,
+   "duration": 4
+  },
+  "poison_breath": {
+   "effect": "dot",
+   "channel": "poison",
+   "dps": 18,
+   "perStack": 1,
+   "duration": 4,
+   "slow": 0.05,
+   "slowPerStack": 0.025
+  },
+  "knife_barrage": {
+   "effect": "attack_enhance"
+  },
+  "mana_on_kill": {
+   "effect": "attack_enhance"
+  },
+  "mana_on_kill_r": {
+   "effect": "attack_enhance"
+  },
+  "local_the_world": {
+   "effect": "stun",
+   "duration": 2,
+   "radius": 90,
+   "multiplier": 3,
+   "kind": "magic"
+  },
+  "global_the_world": {
+   "effect": "stun",
+   "duration": 3,
+   "radius": 9999,
+   "multiplier": 4,
+   "kind": "magic"
+  },
+  "ghost_sword": {
+   "effect": "multi_shot",
+   "count": 1
+  },
+  "permanent_atk": {
+   "effect": "attack_enhance"
+  },
+  "half_buddy": {
+   "effect": "summon",
+   "count": 1,
+   "radius": 150,
+   "duration": 12
+  },
+  "execute_reset": {
+   "effect": "attack_enhance"
+  },
+  "seal_eye": {
+   "effect": "armor_shred",
+   "value": 0.4
+  },
+  "phantom_split": {
+   "effect": "summon",
+   "count": 1,
+   "radius": 180,
+   "duration": 12
+  },
+  "bounce_full": {
+   "effect": "chain",
+   "count": 3,
+   "multiplier": 0.9
+  },
+  "miracle_shot": {
+   "effect": "money_chance",
+   "chance": 0.12,
+   "value": 8
+  },
+  "money_burst": {
+   "effect": "gold",
+   "value": 20,
+   "perLevel": 5,
+   "multiplier": 3,
+   "radius": 120
+  },
+  "team_miracle": {
+   "effect": "buff",
+   "value": 0.2
+  },
+  "gold_as_damage": {
+   "effect": "gold_damage",
+   "value": 0.06,
+   "kind": "magic"
+  },
+  "fast_gust": {
+   "effect": "attack_enhance"
+  },
+  "tornado_stacks": {
+   "effect": "slow",
+   "value": 0.85,
+   "duration": 2
+  },
+  "push_back_wind": {
+   "effect": "knockback",
+   "value": 40,
+   "radius": 9999,
+   "multiplier": 2.5,
+   "slow": 0.5,
+   "duration": 2
+  },
+  "multiplied_bullet": {
+   "effect": "multi_shot",
+   "count": 3,
+   "radius": 9999,
+   "multiplier": 1.5
+  },
+  "laser_straight": {
+   "effect": "pierce",
+   "count": 3
+  },
+  "atk_on_kill": {
+   "effect": "attack_enhance"
+  },
+  "wide_laser": {
+   "effect": "passive"
+  },
+  "orbiting_balls": {
+   "effect": "summon",
+   "count": 4,
+   "radius": 165,
+   "duration": 12,
+   "multiplier": 2
+  },
+  "doll_shot": {
+   "effect": "multi_shot",
+   "count": 1
+  },
+  "summon_on_kill": {
+   "effect": "summon",
+   "count": 1,
+   "radius": 175,
+   "duration": 12
+  },
+  "doll_army": {
+   "effect": "summon",
+   "count": 2,
+   "radius": 175,
+   "duration": 12
+  },
+  "infinite_stacking": {
+   "effect": "buff",
+   "value": 10,
+   "multiplier": 5,
+   "radius": 9999
+  },
+  "camouflage": {
+   "effect": "attack_enhance"
+  },
+  "camouflage_up": {
+   "effect": "attack_enhance"
+  },
+  "heavy_missile": {
+   "effect": "multi_shot",
+   "count": 3,
+   "radius": 30
+  },
+  "giantify": {
+   "effect": "percent_hp",
+   "value": 0.4,
+   "multiplier": 5,
+   "radius": 9999
+  },
+  "seven_philosophy": {
+   "effect": "attack_enhance",
+   "kind": "magic"
+  },
+  "circle_up": {
+   "effect": "attack_enhance"
+  },
+  "seven_magic_circle": {
+   "effect": "area",
+   "multiplier": 5,
+   "radius": 9999,
+   "kind": "magic"
+  },
+  "elemental_meteor": {
+   "effect": "area",
+   "multiplier": 7,
+   "radius": 9999,
+   "kind": "magic"
+  }
+ },
+ "enemies": {
+  "slime_s": {
+   "id": "slime_s",
+   "name": "小史莱姆",
+   "baseHp": 80,
+   "baseArmor": 0,
+   "baseSpeed": 55,
+   "goldReward": 8,
+   "color": "#4ade80",
+   "size": 10
+  },
+  "slime_m": {
+   "id": "slime_m",
+   "name": "大史莱姆",
+   "baseHp": 180,
+   "baseArmor": 0,
+   "baseSpeed": 50,
+   "goldReward": 15,
+   "color": "#22c55e",
+   "size": 14
+  },
+  "fairy_s": {
+   "id": "fairy_s",
+   "name": "妖精",
+   "baseHp": 120,
+   "baseArmor": 2,
+   "baseMagicResist": 0.1,
+   "baseSpeed": 70,
+   "goldReward": 10,
+   "color": "#60a5fa",
+   "size": 11
+  },
+  "fairy_fast": {
+   "id": "fairy_fast",
+   "name": "高速妖精",
+   "baseHp": 100,
+   "baseArmor": 1,
+   "baseSpeed": 95,
+   "goldReward": 12,
+   "color": "#38bdf8",
+   "size": 10
+  },
+  "youkai_wall": {
+   "id": "youkai_wall",
+   "name": "墙之妖",
+   "baseHp": 450,
+   "baseArmor": 25,
+   "baseSpeed": 35,
+   "goldReward": 28,
+   "color": "#a855f7",
+   "size": 16
+  },
+  "yuki_onna": {
+   "id": "yuki_onna",
+   "name": "雪女",
+   "baseHp": 280,
+   "baseArmor": 8,
+   "baseMagicResist": 0.25,
+   "baseSpeed": 60,
+   "goldReward": 20,
+   "color": "#e0f2fe",
+   "size": 13
+  },
+  "wolf": {
+   "id": "wolf",
+   "name": "饿狼",
+   "baseHp": 320,
+   "baseArmor": 10,
+   "baseSpeed": 75,
+   "goldReward": 22,
+   "color": "#78716c",
+   "size": 14
+  },
+  "ghost": {
+   "id": "ghost",
+   "name": "幽灵",
+   "baseHp": 240,
+   "baseArmor": 0,
+   "baseMagicResist": 0.35,
+   "baseSpeed": 65,
+   "goldReward": 18,
+   "color": "#e5e7eb",
+   "size": 12
+  },
+  "boss_wolf": {
+   "id": "boss_wolf",
+   "name": "狼王·赤髪",
+   "baseHp": 1400,
+   "baseArmor": 20,
+   "baseMagicResist": 0.15,
+   "baseSpeed": 32,
+   "goldReward": 300,
+   "isBoss": true,
+   "color": "#dc2626",
+   "size": 24
+  },
+  "boss_oni": {
+   "id": "boss_oni",
+   "name": "鬼王",
+   "baseHp": 2500,
+   "baseArmor": 35,
+   "baseMagicResist": 0.2,
+   "baseSpeed": 28,
+   "goldReward": 600,
+   "isBoss": true,
+   "color": "#f97316",
+   "size": 28
+  },
+  "boss_tengu": {
+   "id": "boss_tengu",
+   "name": "天狗·迦楼罗",
+   "baseHp": 4000,
+   "baseArmor": 55,
+   "baseMagicResist": 0.3,
+   "baseSpeed": 28,
+   "goldReward": 1200,
+   "isBoss": true,
+   "color": "#0ea5e9",
+   "size": 32
+  },
+  "boss_dragon": {
+   "id": "boss_dragon",
+   "name": "龙·赤龙",
+   "baseHp": 5000,
+   "baseArmor": 70,
+   "baseMagicResist": 0.35,
+   "baseSpeed": 22,
+   "goldReward": 2500,
+   "isBoss": true,
+   "color": "#b91c1c",
+   "size": 36
+  },
+  "boss_final": {
+   "id": "boss_final",
+   "name": "最终异变·神之使者",
+   "baseHp": 5000,
+   "baseArmor": 100,
+   "baseMagicResist": 0.4,
+   "baseSpeed": 18,
+   "goldReward": 6000,
+   "isBoss": true,
+   "color": "#facc15",
+   "size": 44
+  }
+ },
+ "waves": [
+  {
+   "wave": 1,
+   "enemies": [
+    {
+     "configId": "slime_s",
+     "count": 9,
+     "interval": 0.9
+    }
+   ]
+  },
+  {
+   "wave": 2,
+   "enemies": [
+    {
+     "configId": "slime_s",
+     "count": 10,
+     "interval": 0.9
+    }
+   ]
+  },
+  {
+   "wave": 3,
+   "enemies": [
+    {
+     "configId": "slime_s",
+     "count": 11,
+     "interval": 0.9
+    }
+   ]
+  },
+  {
+   "wave": 4,
+   "enemies": [
+    {
+     "configId": "slime_s",
+     "count": 12,
+     "interval": 0.9
+    }
+   ]
+  },
+  {
+   "wave": 5,
+   "enemies": [
+    {
+     "configId": "slime_s",
+     "count": 13,
+     "interval": 0.9
+    }
+   ]
+  },
+  {
+   "wave": 6,
+   "enemies": [
+    {
+     "configId": "slime_m",
+     "count": 7,
+     "interval": 0.8
+    },
+    {
+     "configId": "fairy_s",
+     "count": 3,
+     "interval": 0.6
+    }
+   ]
+  },
+  {
+   "wave": 7,
+   "enemies": [
+    {
+     "configId": "slime_m",
+     "count": 9,
+     "interval": 0.8
+    },
+    {
+     "configId": "fairy_s",
+     "count": 3,
+     "interval": 0.6
+    }
+   ]
+  },
+  {
+   "wave": 8,
+   "enemies": [
+    {
+     "configId": "slime_m",
+     "count": 11,
+     "interval": 0.8
+    },
+    {
+     "configId": "fairy_s",
+     "count": 3,
+     "interval": 0.6
+    }
+   ]
+  },
+  {
+   "wave": 9,
+   "enemies": [
+    {
+     "configId": "slime_m",
+     "count": 13,
+     "interval": 0.8
+    },
+    {
+     "configId": "fairy_s",
+     "count": 3,
+     "interval": 0.6
+    }
+   ]
+  },
+  {
+   "wave": 10,
+   "enemies": [
+    {
+     "configId": "slime_m",
+     "count": 15,
+     "interval": 0.8
+    },
+    {
+     "configId": "fairy_s",
+     "count": 3,
+     "interval": 0.6
+    }
+   ],
+   "bossConfigId": "boss_wolf"
+  },
+  {
+   "wave": 11,
+   "enemies": [
+    {
+     "configId": "fairy_fast",
+     "count": 6,
+     "interval": 0.5
+    },
+    {
+     "configId": "yuki_onna",
+     "count": 6,
+     "interval": 0.9
+    },
+    {
+     "configId": "ghost",
+     "count": 3,
+     "interval": 0.8
+    }
+   ]
+  },
+  {
+   "wave": 12,
+   "enemies": [
+    {
+     "configId": "fairy_fast",
+     "count": 6,
+     "interval": 0.5
+    },
+    {
+     "configId": "yuki_onna",
+     "count": 6,
+     "interval": 0.9
+    },
+    {
+     "configId": "ghost",
+     "count": 3,
+     "interval": 0.8
+    }
+   ]
+  },
+  {
+   "wave": 13,
+   "enemies": [
+    {
+     "configId": "fairy_fast",
+     "count": 6,
+     "interval": 0.5
+    },
+    {
+     "configId": "yuki_onna",
+     "count": 6,
+     "interval": 0.9
+    },
+    {
+     "configId": "ghost",
+     "count": 3,
+     "interval": 0.8
+    }
+   ]
+  },
+  {
+   "wave": 14,
+   "enemies": [
+    {
+     "configId": "fairy_fast",
+     "count": 6,
+     "interval": 0.5
+    },
+    {
+     "configId": "yuki_onna",
+     "count": 6,
+     "interval": 0.9
+    },
+    {
+     "configId": "ghost",
+     "count": 3,
+     "interval": 0.8
+    }
+   ]
+  },
+  {
+   "wave": 15,
+   "enemies": [
+    {
+     "configId": "fairy_fast",
+     "count": 6,
+     "interval": 0.5
+    },
+    {
+     "configId": "yuki_onna",
+     "count": 7,
+     "interval": 0.9
+    },
+    {
+     "configId": "ghost",
+     "count": 3,
+     "interval": 0.8
+    }
+   ]
+  },
+  {
+   "wave": 16,
+   "enemies": [
+    {
+     "configId": "fairy_fast",
+     "count": 6,
+     "interval": 0.5
+    },
+    {
+     "configId": "yuki_onna",
+     "count": 7,
+     "interval": 0.9
+    },
+    {
+     "configId": "ghost",
+     "count": 3,
+     "interval": 0.8
+    }
+   ]
+  },
+  {
+   "wave": 17,
+   "enemies": [
+    {
+     "configId": "fairy_fast",
+     "count": 6,
+     "interval": 0.5
+    },
+    {
+     "configId": "yuki_onna",
+     "count": 7,
+     "interval": 0.9
+    },
+    {
+     "configId": "ghost",
+     "count": 3,
+     "interval": 0.8
+    }
+   ]
+  },
+  {
+   "wave": 18,
+   "enemies": [
+    {
+     "configId": "fairy_fast",
+     "count": 6,
+     "interval": 0.5
+    },
+    {
+     "configId": "yuki_onna",
+     "count": 7,
+     "interval": 0.9
+    },
+    {
+     "configId": "ghost",
+     "count": 3,
+     "interval": 0.8
+    }
+   ]
+  },
+  {
+   "wave": 19,
+   "enemies": [
+    {
+     "configId": "fairy_fast",
+     "count": 6,
+     "interval": 0.5
+    },
+    {
+     "configId": "yuki_onna",
+     "count": 7,
+     "interval": 0.9
+    },
+    {
+     "configId": "ghost",
+     "count": 3,
+     "interval": 0.8
+    }
+   ]
+  },
+  {
+   "wave": 20,
+   "enemies": [
+    {
+     "configId": "fairy_fast",
+     "count": 6,
+     "interval": 0.5
+    },
+    {
+     "configId": "yuki_onna",
+     "count": 8,
+     "interval": 0.9
+    },
+    {
+     "configId": "ghost",
+     "count": 3,
+     "interval": 0.8
+    }
+   ],
+   "bossConfigId": "boss_oni"
+  },
+  {
+   "wave": 21,
+   "enemies": [
+    {
+     "configId": "wolf",
+     "count": 6,
+     "interval": 0.6
+    },
+    {
+     "configId": "youkai_wall",
+     "count": 3,
+     "interval": 1.2
+    },
+    {
+     "configId": "ghost",
+     "count": 5,
+     "interval": 0.5
+    }
+   ]
+  },
+  {
+   "wave": 22,
+   "enemies": [
+    {
+     "configId": "wolf",
+     "count": 6,
+     "interval": 0.6
+    },
+    {
+     "configId": "youkai_wall",
+     "count": 3,
+     "interval": 1.2
+    },
+    {
+     "configId": "ghost",
+     "count": 5,
+     "interval": 0.5
+    }
+   ]
+  },
+  {
+   "wave": 23,
+   "enemies": [
+    {
+     "configId": "wolf",
+     "count": 6,
+     "interval": 0.6
+    },
+    {
+     "configId": "youkai_wall",
+     "count": 3,
+     "interval": 1.2
+    },
+    {
+     "configId": "ghost",
+     "count": 5,
+     "interval": 0.5
+    }
+   ]
+  },
+  {
+   "wave": 24,
+   "enemies": [
+    {
+     "configId": "wolf",
+     "count": 6,
+     "interval": 0.6
+    },
+    {
+     "configId": "youkai_wall",
+     "count": 3,
+     "interval": 1.2
+    },
+    {
+     "configId": "ghost",
+     "count": 5,
+     "interval": 0.5
+    }
+   ]
+  },
+  {
+   "wave": 25,
+   "enemies": [
+    {
+     "configId": "wolf",
+     "count": 6,
+     "interval": 0.6
+    },
+    {
+     "configId": "youkai_wall",
+     "count": 3,
+     "interval": 1.2
+    },
+    {
+     "configId": "ghost",
+     "count": 5,
+     "interval": 0.5
+    }
+   ]
+  },
+  {
+   "wave": 26,
+   "enemies": [
+    {
+     "configId": "wolf",
+     "count": 6,
+     "interval": 0.6
+    },
+    {
+     "configId": "youkai_wall",
+     "count": 3,
+     "interval": 1.2
+    },
+    {
+     "configId": "ghost",
+     "count": 5,
+     "interval": 0.5
+    }
+   ]
+  },
+  {
+   "wave": 27,
+   "enemies": [
+    {
+     "configId": "wolf",
+     "count": 6,
+     "interval": 0.6
+    },
+    {
+     "configId": "youkai_wall",
+     "count": 3,
+     "interval": 1.2
+    },
+    {
+     "configId": "ghost",
+     "count": 5,
+     "interval": 0.5
+    }
+   ]
+  },
+  {
+   "wave": 28,
+   "enemies": [
+    {
+     "configId": "wolf",
+     "count": 6,
+     "interval": 0.6
+    },
+    {
+     "configId": "youkai_wall",
+     "count": 3,
+     "interval": 1.2
+    },
+    {
+     "configId": "ghost",
+     "count": 5,
+     "interval": 0.5
+    }
+   ]
+  },
+  {
+   "wave": 29,
+   "enemies": [
+    {
+     "configId": "wolf",
+     "count": 6,
+     "interval": 0.6
+    },
+    {
+     "configId": "youkai_wall",
+     "count": 3,
+     "interval": 1.2
+    },
+    {
+     "configId": "ghost",
+     "count": 5,
+     "interval": 0.5
+    }
+   ]
+  },
+  {
+   "wave": 30,
+   "enemies": [
+    {
+     "configId": "wolf",
+     "count": 6,
+     "interval": 0.6
+    },
+    {
+     "configId": "youkai_wall",
+     "count": 3,
+     "interval": 1.2
+    },
+    {
+     "configId": "ghost",
+     "count": 5,
+     "interval": 0.5
+    }
+   ],
+   "bossConfigId": "boss_tengu"
+  },
+  {
+   "wave": 31,
+   "enemies": [
+    {
+     "configId": "fairy_fast",
+     "count": 10,
+     "interval": 0.4
+    },
+    {
+     "configId": "youkai_wall",
+     "count": 5,
+     "interval": 1
+    },
+    {
+     "configId": "wolf",
+     "count": 6,
+     "interval": 0.5
+    }
+   ]
+  },
+  {
+   "wave": 32,
+   "enemies": [
+    {
+     "configId": "fairy_fast",
+     "count": 10,
+     "interval": 0.4
+    },
+    {
+     "configId": "youkai_wall",
+     "count": 5,
+     "interval": 1
+    },
+    {
+     "configId": "wolf",
+     "count": 6,
+     "interval": 0.5
+    }
+   ]
+  },
+  {
+   "wave": 33,
+   "enemies": [
+    {
+     "configId": "fairy_fast",
+     "count": 10,
+     "interval": 0.4
+    },
+    {
+     "configId": "youkai_wall",
+     "count": 5,
+     "interval": 1
+    },
+    {
+     "configId": "wolf",
+     "count": 6,
+     "interval": 0.5
+    }
+   ]
+  },
+  {
+   "wave": 34,
+   "enemies": [
+    {
+     "configId": "fairy_fast",
+     "count": 10,
+     "interval": 0.4
+    },
+    {
+     "configId": "youkai_wall",
+     "count": 5,
+     "interval": 1
+    },
+    {
+     "configId": "wolf",
+     "count": 6,
+     "interval": 0.5
+    }
+   ]
+  },
+  {
+   "wave": 35,
+   "enemies": [
+    {
+     "configId": "fairy_fast",
+     "count": 10,
+     "interval": 0.4
+    },
+    {
+     "configId": "youkai_wall",
+     "count": 5,
+     "interval": 1
+    },
+    {
+     "configId": "wolf",
+     "count": 6,
+     "interval": 0.5
+    }
+   ]
+  },
+  {
+   "wave": 36,
+   "enemies": [
+    {
+     "configId": "fairy_fast",
+     "count": 10,
+     "interval": 0.4
+    },
+    {
+     "configId": "youkai_wall",
+     "count": 5,
+     "interval": 1
+    },
+    {
+     "configId": "wolf",
+     "count": 6,
+     "interval": 0.5
+    }
+   ]
+  },
+  {
+   "wave": 37,
+   "enemies": [
+    {
+     "configId": "fairy_fast",
+     "count": 10,
+     "interval": 0.4
+    },
+    {
+     "configId": "youkai_wall",
+     "count": 5,
+     "interval": 1
+    },
+    {
+     "configId": "wolf",
+     "count": 6,
+     "interval": 0.5
+    }
+   ]
+  },
+  {
+   "wave": 38,
+   "enemies": [
+    {
+     "configId": "fairy_fast",
+     "count": 10,
+     "interval": 0.4
+    },
+    {
+     "configId": "youkai_wall",
+     "count": 5,
+     "interval": 1
+    },
+    {
+     "configId": "wolf",
+     "count": 6,
+     "interval": 0.5
+    }
+   ]
+  },
+  {
+   "wave": 39,
+   "enemies": [
+    {
+     "configId": "fairy_fast",
+     "count": 10,
+     "interval": 0.4
+    },
+    {
+     "configId": "youkai_wall",
+     "count": 5,
+     "interval": 1
+    },
+    {
+     "configId": "wolf",
+     "count": 6,
+     "interval": 0.5
+    }
+   ]
+  },
+  {
+   "wave": 40,
+   "enemies": [
+    {
+     "configId": "fairy_fast",
+     "count": 10,
+     "interval": 0.4
+    },
+    {
+     "configId": "youkai_wall",
+     "count": 5,
+     "interval": 1
+    },
+    {
+     "configId": "wolf",
+     "count": 6,
+     "interval": 0.5
+    }
+   ],
+   "bossConfigId": "boss_dragon"
+  },
+  {
+   "wave": 41,
+   "enemies": [
+    {
+     "configId": "wolf",
+     "count": 8,
+     "interval": 0.4
+    },
+    {
+     "configId": "youkai_wall",
+     "count": 6,
+     "interval": 0.8
+    },
+    {
+     "configId": "yuki_onna",
+     "count": 8,
+     "interval": 0.5
+    }
+   ]
+  },
+  {
+   "wave": 42,
+   "enemies": [
+    {
+     "configId": "wolf",
+     "count": 8,
+     "interval": 0.4
+    },
+    {
+     "configId": "youkai_wall",
+     "count": 6,
+     "interval": 0.8
+    },
+    {
+     "configId": "yuki_onna",
+     "count": 8,
+     "interval": 0.5
+    }
+   ]
+  },
+  {
+   "wave": 43,
+   "enemies": [
+    {
+     "configId": "wolf",
+     "count": 8,
+     "interval": 0.4
+    },
+    {
+     "configId": "youkai_wall",
+     "count": 6,
+     "interval": 0.8
+    },
+    {
+     "configId": "yuki_onna",
+     "count": 8,
+     "interval": 0.5
+    }
+   ]
+  },
+  {
+   "wave": 44,
+   "enemies": [
+    {
+     "configId": "wolf",
+     "count": 8,
+     "interval": 0.4
+    },
+    {
+     "configId": "youkai_wall",
+     "count": 6,
+     "interval": 0.8
+    },
+    {
+     "configId": "yuki_onna",
+     "count": 8,
+     "interval": 0.5
+    }
+   ]
+  },
+  {
+   "wave": 45,
+   "enemies": [
+    {
+     "configId": "wolf",
+     "count": 8,
+     "interval": 0.4
+    },
+    {
+     "configId": "youkai_wall",
+     "count": 6,
+     "interval": 0.8
+    },
+    {
+     "configId": "yuki_onna",
+     "count": 8,
+     "interval": 0.5
+    }
+   ]
+  },
+  {
+   "wave": 46,
+   "enemies": [
+    {
+     "configId": "wolf",
+     "count": 8,
+     "interval": 0.4
+    },
+    {
+     "configId": "youkai_wall",
+     "count": 6,
+     "interval": 0.8
+    },
+    {
+     "configId": "yuki_onna",
+     "count": 8,
+     "interval": 0.5
+    }
+   ]
+  },
+  {
+   "wave": 47,
+   "enemies": [
+    {
+     "configId": "wolf",
+     "count": 8,
+     "interval": 0.4
+    },
+    {
+     "configId": "youkai_wall",
+     "count": 6,
+     "interval": 0.8
+    },
+    {
+     "configId": "yuki_onna",
+     "count": 8,
+     "interval": 0.5
+    }
+   ]
+  },
+  {
+   "wave": 48,
+   "enemies": [
+    {
+     "configId": "wolf",
+     "count": 8,
+     "interval": 0.4
+    },
+    {
+     "configId": "youkai_wall",
+     "count": 6,
+     "interval": 0.8
+    },
+    {
+     "configId": "yuki_onna",
+     "count": 8,
+     "interval": 0.5
+    }
+   ]
+  },
+  {
+   "wave": 49,
+   "enemies": [
+    {
+     "configId": "wolf",
+     "count": 8,
+     "interval": 0.4
+    },
+    {
+     "configId": "youkai_wall",
+     "count": 6,
+     "interval": 0.8
+    },
+    {
+     "configId": "yuki_onna",
+     "count": 8,
+     "interval": 0.5
+    }
+   ]
+  },
+  {
+   "wave": 50,
+   "enemies": [
+    {
+     "configId": "wolf",
+     "count": 8,
+     "interval": 0.4
+    },
+    {
+     "configId": "youkai_wall",
+     "count": 6,
+     "interval": 0.8
+    },
+    {
+     "configId": "yuki_onna",
+     "count": 8,
+     "interval": 0.5
+    }
+   ],
+   "bossConfigId": "boss_final"
+  }
+ ],
+ "synergies": {
+  "koumakyou": {
+   "faction": "koumakyou",
+   "tier3Bonus": "全队暴击率 +15%，暴击伤害 +40%",
+   "tier4Bonus": "全队暴击率 +30%，暴击伤害 +90%",
+   "tier6Bonus": "全队暴击率 +50%，暴击伤害 +180%",
+   "tier7Ultimate": "绯红夜宴·无限连击：全队暴击率锁定100%，每次暴击30%概率重置所有技能并追加普攻"
+  },
+  "youyoumu": {
+   "faction": "youyoumu",
+   "tier3Bonus": "幽冥回蓝：全队每秒自动回蓝 +5",
+   "tier4Bonus": "幽冥回蓝：全队每秒自动回蓝 +12",
+   "tier6Bonus": "幽冥回蓝：全队每秒自动回蓝 +25，施法后全队增伤25%",
+   "tier7Ultimate": "反魂蝶·无消耗超载：全队技能蓝耗清零，每1.5秒自动连发主动大招+全屏灵魂追踪弹"
+  },
+  "eiyashou": {
+   "faction": "eiyashou",
+   "tier3Bonus": "全队攻击削减敌人25%双抗，DOT频率+50%",
+   "tier4Bonus": "削抗45%，DOT伤害+120%",
+   "tier6Bonus": "削抗70%，DOT伤害+250%",
+   "tier7Ultimate": "蓬莱永夜·时间停滞：每6秒触发3秒全局时停，期间伤害转化为真实伤害"
+  },
+  "fuujinroku": {
+   "faction": "fuujinroku",
+   "tier3Bonus": "全队基础攻击 +25%，每波额外获信仰金币",
+   "tier4Bonus": "全队基础攻击 +55%",
+   "tier6Bonus": "全队基础攻击 +120%",
+   "tier7Ultimate": "神明降临·金钱即力量：每持有100金币使全队最终伤害+10%（无上限）"
+  },
+  "chireiden": {
+   "faction": "chireiden",
+   "tier3Bonus": "地热攻速：全队攻速 +30%，普攻附带溅射",
+   "tier4Bonus": "地热攻速：全队攻速 +70%",
+   "tier6Bonus": "地热攻速：全队攻速 +150%",
+   "tier7Ultimate": "八咫乌核融·弹道倍增：全队普攻与技能弹道数量×3倍发射并引发地核爆炸"
+  },
+  "seirensen": {
+   "faction": "seirensen",
+   "tier3Bonus": "全队最终伤害 +20%，每累计30次攻击触发飞仓清杂",
+   "tier4Bonus": "全队最终伤害 +45%",
+   "tier6Bonus": "全队最终伤害 +100%",
+   "tier7Ultimate": "圣辇船·全图天罚：飞仓冲击波变常驻领域，怪物每秒承受全队200%攻击力雷击"
+  },
+  "shinreibyou": {
+   "faction": "shinreibyou",
+   "tier3Bonus": "友军每次施法全队叠攻+3%（上限30层）",
+   "tier4Bonus": "每次施法全队叠攻+6%",
+   "tier6Bonus": "每次施法全队叠攻+12%",
+   "tier7Ultimate": "仙人羽化·无限叠层：移除叠层上限，每次施法同时叠加暴击率、暴伤、攻速"
+  },
+  "kishinjou": {
+   "faction": "kishinjou",
+   "tier3Bonus": "对Boss/精英最终伤害 +40%",
+   "tier4Bonus": "对Boss/精英最终伤害 +90%",
+   "tier6Bonus": "对Boss/精英最终伤害 +200%",
+   "tier7Ultimate": "万宝槌许愿·全员巨化：每波开始怪物血量先削40%，所有攻击附带5%粉碎伤害"
+  },
+  "kanjuden": {
+   "faction": "kanjuden",
+   "tier3Bonus": "纯粹斩杀：斩杀线 12% 最大HP",
+   "tier4Bonus": "纯粹斩杀：斩杀线 20% 最大HP",
+   "tier6Bonus": "纯粹斩杀：斩杀线 32% 最大HP",
+   "tier7Ultimate": "纯粹化·绝对死线：斩杀线50%，Boss在25%血量触发终结秒杀"
+  },
+  "sukima_neutral": {
+   "faction": "sukima_neutral",
+   "tier3Bonus": "1成员：场上最高3星势力羁绊计数+1",
+   "tier4Bonus": "2成员：场上所有已激活势力羁绊计数全部+1（上限6）",
+   "tier6Bonus": "3成员：全队所有属性额外提升 +60%"
+  }
+ },
+ "portraits": {
+  "ssr_reimu": {
+   "id": "ssr_reimu",
+   "name": "博丽灵梦",
+   "portrait": "assets/portraits/reimu.webp",
+   "field": "assets/portraits/reimu.webp",
+   "crop": "top",
+   "footAnchorY": 0.88,
+   "source": "Taisei Project",
+   "license": "CC BY 4.0",
+   "status": "approved"
+  },
+  "n_mao_yu_tan_ling": {
+   "id": "n_mao_yu_tan_ling",
+   "name": "毛玉·贪婪灵",
+   "portrait": "assets/portraits/generated/p01.webp",
+   "field": "assets/portraits/generated/p01.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "n_fairy_arc": {
+   "id": "n_fairy_arc",
+   "name": "妖精·连锁电弧",
+   "portrait": "assets/portraits/generated/p02.webp",
+   "field": "assets/portraits/generated/p02.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "n_devil_volley": {
+   "id": "n_devil_volley",
+   "name": "小恶魔·齐射阵列",
+   "portrait": "assets/portraits/generated/p03.webp",
+   "field": "assets/portraits/generated/p03.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "n_book_bomb": {
+   "id": "n_book_bomb",
+   "name": "魔法书·奥术轰炸",
+   "portrait": "assets/portraits/generated/p04.webp",
+   "field": "assets/portraits/generated/p04.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "n_fairy_poison": {
+   "id": "n_fairy_poison",
+   "name": "大妖精·剧毒微风",
+   "portrait": "assets/portraits/generated/p05.webp",
+   "field": "assets/portraits/generated/p05.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "n_sakuya": {
+   "id": "n_sakuya",
+   "name": "十六夜咲夜",
+   "portrait": "assets/portraits/generated/p06.webp",
+   "field": "assets/portraits/generated/p06.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "n_youmu": {
+   "id": "n_youmu",
+   "name": "魂魄妖梦",
+   "portrait": "assets/portraits/youmu.webp",
+   "field": "assets/portraits/youmu.webp",
+   "crop": "top",
+   "footAnchorY": 0.88,
+   "source": "Taisei Project",
+   "license": "CC BY 4.0",
+   "status": "approved"
+  },
+  "n_reisen": {
+   "id": "n_reisen",
+   "name": "铃仙·优昙华院·因幡",
+   "portrait": "assets/portraits/generated/p07.webp",
+   "field": "assets/portraits/generated/p07.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "n_sanae": {
+   "id": "n_sanae",
+   "name": "东风谷早苗",
+   "portrait": "assets/portraits/generated/p08.webp",
+   "field": "assets/portraits/generated/p08.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "n_aya": {
+   "id": "n_aya",
+   "name": "射命丸文",
+   "portrait": "assets/portraits/generated/p09.webp",
+   "field": "assets/portraits/generated/p09.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "n_marisa": {
+   "id": "n_marisa",
+   "name": "雾雨魔理沙",
+   "portrait": "assets/portraits/marisa.webp",
+   "field": "assets/portraits/marisa.webp",
+   "crop": "top",
+   "footAnchorY": 0.88,
+   "source": "Taisei Project",
+   "license": "CC BY 4.0",
+   "status": "approved"
+  },
+  "n_alice": {
+   "id": "n_alice",
+   "name": "爱丽丝·玛格特罗依德",
+   "portrait": "assets/portraits/generated/p10.webp",
+   "field": "assets/portraits/generated/p10.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "n_hatori": {
+   "id": "n_hatori",
+   "name": "河城荷取",
+   "portrait": "assets/portraits/generated/p11.webp",
+   "field": "assets/portraits/generated/p11.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "n_patchouli": {
+   "id": "n_patchouli",
+   "name": "帕秋莉·诺蕾姬",
+   "portrait": "assets/portraits/generated/p12.webp",
+   "field": "assets/portraits/generated/p12.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "r_hong_mei_ling": {
+   "id": "r_hong_mei_ling",
+   "name": "红美铃",
+   "portrait": "assets/portraits/generated/p13.webp",
+   "field": "assets/portraits/generated/p13.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "r_leti": {
+   "id": "r_leti",
+   "name": "蕾蒂·霍瓦特洛克",
+   "portrait": "assets/portraits/generated/p14.webp",
+   "field": "assets/portraits/generated/p14.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "r_cirno": {
+   "id": "r_cirno",
+   "name": "琪露诺·冰精",
+   "portrait": "assets/portraits/cirno.webp",
+   "field": "assets/portraits/cirno.webp",
+   "crop": "top",
+   "footAnchorY": 0.88,
+   "source": "Taisei Project",
+   "license": "CC BY 4.0",
+   "status": "approved"
+  },
+  "sr_remilia": {
+   "id": "sr_remilia",
+   "name": "蕾米莉亚·斯卡雷特",
+   "portrait": "assets/portraits/generated/p15.webp",
+   "field": "assets/portraits/generated/p15.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "sr_flandre": {
+   "id": "sr_flandre",
+   "name": "芙兰朵露·斯卡雷特",
+   "portrait": "assets/portraits/generated/p16.webp",
+   "field": "assets/portraits/generated/p16.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "sr_rumia": {
+   "id": "sr_rumia",
+   "name": "露米娅",
+   "portrait": "assets/portraits/generated/p17.webp",
+   "field": "assets/portraits/generated/p17.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "r_chen": {
+   "id": "r_chen",
+   "name": "橙",
+   "portrait": "assets/portraits/generated/p18.webp",
+   "field": "assets/portraits/generated/p18.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "r_lily_white": {
+   "id": "r_lily_white",
+   "name": "莉莉白",
+   "portrait": "assets/portraits/generated/p19.webp",
+   "field": "assets/portraits/generated/p19.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "r_lunasa": {
+   "id": "r_lunasa",
+   "name": "露娜萨·普莉兹姆利巴",
+   "portrait": "assets/portraits/generated/p20.webp",
+   "field": "assets/portraits/generated/p20.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "sr_yuyuko": {
+   "id": "sr_yuyuko",
+   "name": "西行寺幽幽子",
+   "portrait": "assets/portraits/generated/p21.webp",
+   "field": "assets/portraits/generated/p21.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "sr_yukari_ran": {
+   "id": "sr_yukari_ran",
+   "name": "八云蓝",
+   "portrait": "assets/portraits/generated/p22.webp",
+   "field": "assets/portraits/generated/p22.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "sr_youki": {
+   "id": "sr_youki",
+   "name": "魂魄妖忌",
+   "portrait": "assets/portraits/generated/p23.webp",
+   "field": "assets/portraits/generated/p23.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "r_tiwanda": {
+   "id": "r_tiwanda",
+   "name": "因幡帝",
+   "portrait": "assets/portraits/generated/p24.webp",
+   "field": "assets/portraits/generated/p24.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "r_medicine": {
+   "id": "r_medicine",
+   "name": "梅蒂欣·梅兰可莉",
+   "portrait": "assets/portraits/generated/p25.webp",
+   "field": "assets/portraits/generated/p25.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "r_mystia": {
+   "id": "r_mystia",
+   "name": "米斯蒂娅·萝蕾拉",
+   "portrait": "assets/portraits/generated/p26.webp",
+   "field": "assets/portraits/generated/p26.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "sr_kaguya": {
+   "id": "sr_kaguya",
+   "name": "蓬莱山辉夜",
+   "portrait": "assets/portraits/generated/p27.webp",
+   "field": "assets/portraits/generated/p27.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "sr_eirin": {
+   "id": "sr_eirin",
+   "name": "八意永琳",
+   "portrait": "assets/portraits/generated/p28.webp",
+   "field": "assets/portraits/generated/p28.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "sr_mokou": {
+   "id": "sr_mokou",
+   "name": "藤原妹红",
+   "portrait": "assets/portraits/generated/p29.webp",
+   "field": "assets/portraits/generated/p29.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "r_aki_shizuha": {
+   "id": "r_aki_shizuha",
+   "name": "秋静叶",
+   "portrait": "assets/portraits/generated/p30.webp",
+   "field": "assets/portraits/generated/p30.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "r_aki_minoriko": {
+   "id": "r_aki_minoriko",
+   "name": "秋穰子",
+   "portrait": "assets/portraits/generated/p31.webp",
+   "field": "assets/portraits/generated/p31.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "r_keyaki": {
+   "id": "r_keyaki",
+   "name": "键山雏",
+   "portrait": "assets/portraits/generated/p32.webp",
+   "field": "assets/portraits/generated/p32.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "sr_kanako": {
+   "id": "sr_kanako",
+   "name": "八坂神奈子",
+   "portrait": "assets/portraits/generated/p33.webp",
+   "field": "assets/portraits/generated/p33.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "sr_suwako": {
+   "id": "sr_suwako",
+   "name": "泄矢诹访子",
+   "portrait": "assets/portraits/generated/p34.webp",
+   "field": "assets/portraits/generated/p34.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "sr_momiji": {
+   "id": "sr_momiji",
+   "name": "犬走椛",
+   "portrait": "assets/portraits/generated/p35.webp",
+   "field": "assets/portraits/generated/p35.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "r_kaen": {
+   "id": "r_kaen",
+   "name": "火焰猫燐",
+   "portrait": "assets/portraits/generated/p36.webp",
+   "field": "assets/portraits/generated/p36.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "r_yuugi": {
+   "id": "r_yuugi",
+   "name": "星熊勇仪",
+   "portrait": "assets/portraits/generated/p37.webp",
+   "field": "assets/portraits/generated/p37.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "r_parsee": {
+   "id": "r_parsee",
+   "name": "水桥帕露西",
+   "portrait": "assets/portraits/generated/p38.webp",
+   "field": "assets/portraits/generated/p38.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "sr_satori": {
+   "id": "sr_satori",
+   "name": "古明地觉",
+   "portrait": "assets/portraits/generated/p39.webp",
+   "field": "assets/portraits/generated/p39.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "sr_koishi": {
+   "id": "sr_koishi",
+   "name": "古明地恋",
+   "portrait": "assets/portraits/generated/p40.webp",
+   "field": "assets/portraits/generated/p40.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "sr_utsuho": {
+   "id": "sr_utsuho",
+   "name": "灵乌路空",
+   "portrait": "assets/portraits/generated/p41.webp",
+   "field": "assets/portraits/generated/p41.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "r_nazrin": {
+   "id": "r_nazrin",
+   "name": "娜兹玲",
+   "portrait": "assets/portraits/generated/p42.webp",
+   "field": "assets/portraits/generated/p42.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "r_kogasa": {
+   "id": "r_kogasa",
+   "name": "多多良小伞",
+   "portrait": "assets/portraits/generated/p43.webp",
+   "field": "assets/portraits/generated/p43.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "r_ichirin": {
+   "id": "r_ichirin",
+   "name": "云居一轮",
+   "portrait": "assets/portraits/generated/p44.webp",
+   "field": "assets/portraits/generated/p44.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "sr_byakuren": {
+   "id": "sr_byakuren",
+   "name": "圣白莲",
+   "portrait": "assets/portraits/generated/p45.webp",
+   "field": "assets/portraits/generated/p45.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "sr_mamizou": {
+   "id": "sr_mamizou",
+   "name": "寅丸星",
+   "portrait": "assets/portraits/generated/p46.webp",
+   "field": "assets/portraits/generated/p46.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "sr_nue": {
+   "id": "sr_nue",
+   "name": "封兽鵺",
+   "portrait": "assets/portraits/generated/p47.webp",
+   "field": "assets/portraits/generated/p47.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "r_kyouko": {
+   "id": "r_kyouko",
+   "name": "幽谷响子",
+   "portrait": "assets/portraits/generated/p48.webp",
+   "field": "assets/portraits/generated/p48.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "r_aroma": {
+   "id": "r_aroma",
+   "name": "宫古芳香",
+   "portrait": "assets/portraits/generated/p49.webp",
+   "field": "assets/portraits/generated/p49.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "r_tohaku": {
+   "id": "r_tohaku",
+   "name": "苏我屠自古",
+   "portrait": "assets/portraits/generated/p50.webp",
+   "field": "assets/portraits/generated/p50.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "sr_miko": {
+   "id": "sr_miko",
+   "name": "丰聪耳神子",
+   "portrait": "assets/portraits/generated/p51.webp",
+   "field": "assets/portraits/generated/p51.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "sr_futo": {
+   "id": "sr_futo",
+   "name": "物部布都",
+   "portrait": "assets/portraits/generated/p52.webp",
+   "field": "assets/portraits/generated/p52.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "sr_seija": {
+   "id": "sr_seija",
+   "name": "霍青娥",
+   "portrait": "assets/portraits/generated/p53.webp",
+   "field": "assets/portraits/generated/p53.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "r_kagerou": {
+   "id": "r_kagerou",
+   "name": "今泉影狼",
+   "portrait": "assets/portraits/generated/p54.webp",
+   "field": "assets/portraits/generated/p54.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "r_benben": {
+   "id": "r_benben",
+   "name": "九十九弁弁",
+   "portrait": "assets/portraits/generated/p55.webp",
+   "field": "assets/portraits/generated/p55.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "r_yatsuhashi": {
+   "id": "r_yatsuhashi",
+   "name": "九十九八桥",
+   "portrait": "assets/portraits/generated/p56.webp",
+   "field": "assets/portraits/generated/p56.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "sr_sukuna": {
+   "id": "sr_sukuna",
+   "name": "少名针妙丸",
+   "portrait": "assets/portraits/generated/p57.webp",
+   "field": "assets/portraits/generated/p57.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "sr_seija_kishinjou": {
+   "id": "sr_seija_kishinjou",
+   "name": "鬼人正邪",
+   "portrait": "assets/portraits/generated/p58.webp",
+   "field": "assets/portraits/generated/p58.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "sr_raiko": {
+   "id": "sr_raiko",
+   "name": "堀川雷鼓",
+   "portrait": "assets/portraits/generated/p59.webp",
+   "field": "assets/portraits/generated/p59.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "r_seiran": {
+   "id": "r_seiran",
+   "name": "清兰",
+   "portrait": "assets/portraits/generated/p60.webp",
+   "field": "assets/portraits/generated/p60.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "r_ringo": {
+   "id": "r_ringo",
+   "name": "铃瑚",
+   "portrait": "assets/portraits/generated/p61.webp",
+   "field": "assets/portraits/generated/p61.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "r_doremy": {
+   "id": "r_doremy",
+   "name": "哆来咪·苏伊特",
+   "portrait": "assets/portraits/generated/p62.webp",
+   "field": "assets/portraits/generated/p62.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "sr_junko": {
+   "id": "sr_junko",
+   "name": "纯狐",
+   "portrait": "assets/portraits/generated/p63.webp",
+   "field": "assets/portraits/generated/p63.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "sr_hecatia": {
+   "id": "sr_hecatia",
+   "name": "赫卡提亚·拉碧斯拉祖利",
+   "portrait": "assets/portraits/generated/p64.webp",
+   "field": "assets/portraits/generated/p64.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "sr_clownpiece": {
+   "id": "sr_clownpiece",
+   "name": "克劳恩皮丝",
+   "portrait": "assets/portraits/generated/p65.webp",
+   "field": "assets/portraits/generated/p65.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "r_orin": {
+   "id": "r_orin",
+   "name": "森近霖之助",
+   "portrait": "assets/portraits/generated/p66.webp",
+   "field": "assets/portraits/generated/p66.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "r_akyuu": {
+   "id": "r_akyuu",
+   "name": "稗田阿求",
+   "portrait": "assets/portraits/generated/p67.webp",
+   "field": "assets/portraits/generated/p67.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "r_suzu": {
+   "id": "r_suzu",
+   "name": "本居小铃",
+   "portrait": "assets/portraits/generated/p68.webp",
+   "field": "assets/portraits/generated/p68.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "sr_yukari": {
+   "id": "sr_yukari",
+   "name": "八云紫",
+   "portrait": "assets/portraits/generated/p69.webp",
+   "field": "assets/portraits/generated/p69.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "sr_tenshi": {
+   "id": "sr_tenshi",
+   "name": "伊吹萃香",
+   "portrait": "assets/portraits/generated/p70.webp",
+   "field": "assets/portraits/generated/p70.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  },
+  "sr_izayoi": {
+   "id": "sr_izayoi",
+   "name": "茨木华扇",
+   "portrait": "assets/portraits/generated/p71.webp",
+   "field": "assets/portraits/generated/p71.webp",
+   "crop": "top",
+   "footAnchorY": 0.9,
+   "source": "项目生成（逐角色提示词）",
+   "license": "待人工审核",
+   "status": "pending"
+  }
+ },
+ "faction_names": {
+  "koumakyou": "红魔乡",
+  "youyoumu": "妖妖梦",
+  "eiyashou": "永夜抄",
+  "fuujinroku": "风神录",
+  "chireiden": "地灵殿",
+  "seirensen": "星莲船",
+  "shinreibyou": "神灵庙",
+  "kishinjou": "辉针城",
+  "kanjuden": "绀珠传",
+  "sukima_neutral": "隙间之里"
+ }
+}

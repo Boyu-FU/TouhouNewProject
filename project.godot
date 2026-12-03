@@ -1,0 +1,36 @@
+; Engine configuration file — Godot 4.7.2
+; 幻想乡循环圈：Windows / Android 独立版
+
+[application]
+config/name="幻想乡循环圈 · 独立版"
+config/description="环形跑道 + 自走棋商店 + 3×3 阵眼的东方主题塔防（Windows / Android）"
+config/version="4.0-godot"
+run/main_scene="res://scenes/Main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://icon.svg"
+
+[autoload]
+GameData="*res://src/core/GameData.gd"
+Settings="*res://src/core/Settings.gd"
+
+[display]
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/size/window_width_override=1920
+window/size/window_height_override=1080
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=1
+window/energy_saving/keep_screen_on=true
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/canvas_textures/default_texture_filter=1
+2d/snap/snap_2d_transforms_to_pixel=false
+
+[audio]
+buses/default_bus_layout=""
+
+[physics]
+common/physics_ticks_per_second=60
