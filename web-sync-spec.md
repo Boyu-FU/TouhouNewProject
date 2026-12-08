@@ -196,12 +196,13 @@ strongest/lowestHp/densest/slowed）、`shape`（single/circle/fan/line/ring/cha
 
 ## 第 5 部分 · 同步进度跟踪（完成一项勾一项）
 
-- [ ] G1 环形跑道循环
-- [ ] G2 判负改场上总数 cap
-- [ ] G3 连续出怪
-- [ ] G4 第 50 波清场通关
-- [ ] G5 四档难度
-- [ ] G6 点开始后选难度弹窗
+- [x] G1 环形跑道循环 — `EnemyEntity.updateEnemy` progress 归零 + onEnemyLoop 事件（b15bbc7）
+- [x] G2 判负改场上总数 cap — `loseMonsterCap=40`，出怪/每帧双重判定，无漏怪（b15bbc7）
+- [x] G3 连续出怪 — `checkWaveEnd` 队列空即结算 + `interWaveGap` 倒计时（b15bbc7）
+- [x] G4 第 50 波清场通关 — `waveClearing` 态，杀光才胜（b15bbc7）
+- [x] G5 四档难度 — types `DIFFICULTIES`/`setDifficulty`/快照（b15bbc7）
+- [x] G6 点开始后选难度弹窗 — 新增 `DifficultyModal` + 标题→难度→教程流程（b15bbc7）
+  - 验证：npm run verify 21/21；npm run build ✓；npm run simulate 常规 2/2 通关
 - [ ] G7 伤害/状态契约对齐
 - [ ] G8 TD 技能字段
 - [ ] G9 7 羁绊对齐

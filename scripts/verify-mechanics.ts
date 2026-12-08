@@ -13,6 +13,7 @@ import { ALL_FACTION_RSRS } from '../src/data/factionUnits';
 import '../src/data/skillEffects';
 import { N_STACK_UNITS, N_UPGRADE_UNITS } from '../src/data/coreUnits';
 import { FACTION_RSRS } from '../src/data/factionUnits';
+import { buildSaveData, parseSaveData, restoreRun, packUnit, unpackUnit, writeRun, readRun, hasRun, deleteRun } from '../src/engine/RunSave';
 
 function forceBuy(engine: GameEngine, id: string) {
   const cfg = [...N_STACK_UNITS, ...N_UPGRADE_UNITS, ...Object.values(FACTION_RSRS).flat()]
@@ -338,6 +339,71 @@ function forceBuy(engine: GameEngine, id: string) {
   assert.equal(e.gameOver, true, '杀光场上怪才通关');
   assert.equal(e.victory, true);
   console.log('✓ v4.7 第 50 波清场通关');
+}
+
+// 20. 本局存档：打包/解析/重建（对齐 master run.save）
+{
+  const e = new GameEngine();
+  e.setDifficulty('expert');
+  e.wave = 17;
+  const cfg = FACTION_RSRS.koumakyou[0];
+  forceBuy(e, cfg.id);
+  e.deployFromBagById(e.bag.items[0].instanceId, 1);
+  e.gold = 4321;
+  e.grid[1].unit!.level = 3;
+  e.grid[1].unit!.mp = 55;
+  e.grid[1].unit!.targetPriority = 'lowestHp';
+  e.grid[1].unit!.ultimateMode = 'hold';
+  const data = buildSaveData(e as unknown as Parameters<typeof buildSaveData>[0]);
+  const round = parseSaveData(JSON.stringify(data));
+  assert.ok(round, '存档应可解析');
+  assert.equal(round!.difficulty, 'expert');
+  assert.equal(round!.gold, 4321);
+  assert.equal(round!.wave, 17);
+  const restored = restoreRun(round!);
+  assert.equal(restored.gold, 4321);
+  assert.equal(restored.wave, 17);
+  const ru = restored.grid[1].unit!;
+  assert.equal(ru.config.id, cfg.id);
+  assert.equal(ru.level, 3);
+  assert.equal(ru.mp, 55);
+  assert.equal(ru.targetPriority, 'lowestHp');
+  assert.equal(ru.ultimateMode, 'hold');
+  assert.equal(restored.grid.filter(c => c.unlocked).length, 5, '四角仍封印');
+
+  // 单位打包/解包往返
+  const packed = packUnit(e.grid[1].unit!);
+  const unpacked = unpackUnit(packed, 1)!;
+  assert.equal(unpacked.config.id, cfg.id);
+  assert.equal(unpacked.level, 3);
+
+  // 版本不符拒读
+  assert.equal(parseSaveData(JSON.stringify({ version: 99 })), null);
+  assert.equal(parseSaveData('not json'), null);
+  console.log('✓ v4.7 本局存档打包/解析/重建/版本校验');
+}
+
+// 21. Save/load 端到端（内存 Storage）
+{
+  const e = new GameEngine();
+  e.setDifficulty('hard');
+  e.gold = 8888;
+  e.wave = 9;
+  const mem = new Map<string, string>();
+  const storage = {
+    getItem: (k: string) => mem.get(k) ?? null,
+    setItem: (k: string, v: string) => { mem.set(k, v); },
+    removeItem: (k: string) => { mem.delete(k); },
+  };
+  // 直接测试底层持久化（引擎方法用浏览器 localStorage，无 DOM 时返回 false）
+  assert.equal(writeRun(buildSaveData(e as unknown as Parameters<typeof buildSaveData>[0]), storage), true);
+  assert.equal(hasRun(storage), true);
+  const loaded = readRun(storage);
+  assert.equal(loaded?.gold, 8888);
+  assert.equal(loaded?.difficulty, 'hard');
+  deleteRun(storage);
+  assert.equal(hasRun(storage), false);
+  console.log('✓ v4.7 存档读写/删除端到端（内存 Storage）');
 }
 
 console.log('\n全部关键机制验证通过 ✅');

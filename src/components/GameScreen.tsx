@@ -12,6 +12,7 @@ import { SHOP_LEVEL_COST } from '@/engine/ShopSystem';
 import { canPierceWhenBagFull } from '@/engine/BoardAndBag';
 import { gridCenter } from '@/engine/TowerEntity';
 import { gameAudio } from '@/audio/AudioManager';
+import { hasRun } from '@/engine/RunSave';
 
 import {
   clear, drawTrack, drawGrid, drawActors, drawCountdownOverlay,
@@ -63,6 +64,7 @@ export const GameScreen: React.FC = () => {
   // v4.7 流程：标题 → 点开始游戏 → 难度弹窗 → 教程（首次）→ 开局
   const [showStart, setShowStart] = useState(true);
   const [showDifficulty, setShowDifficulty] = useState(false);
+  const [hasRunSave, setHasRunSave] = useState(false);
   const [showTutorial, setShowTutorial] = useState(false);
   const [synergy, setSynergy] = useState<SynergySnapshot | null>(null);
   const [gold, setGold] = useState(300);
@@ -117,6 +119,7 @@ export const GameScreen: React.FC = () => {
   // 初始化引擎与存档
   useEffect(() => {
     store.load();
+    setHasRunSave(hasRun());
     const listeners: EngineListener[] = [{
       onGoldChange: setGold,
       onWaveChange: w => {
@@ -329,6 +332,10 @@ export const GameScreen: React.FC = () => {
         onStartWave={() => { engine.startNextWave(); rerender(); gameAudio.playBgm(engine.wave % 10 === 0 ? 'boss' : 'battle'); }}
         onToggleAuto={() => setAutoNext(v => !v)}
         onToggleMute={() => setMuted(m => !m)}
+        onSave={() => {
+          if (engine.saveRun()) { setHasRunSave(true); showToast('本局进度已保存'); }
+          else showToast('对局结束后无法保存');
+        }}
         waveActive={engine.waveActive}
         badges={badges}
       />
@@ -438,6 +445,28 @@ export const GameScreen: React.FC = () => {
             >
               ▶ 开始游戏
             </button>
+            {hasRunSave && (
+              <button
+                onClick={() => {
+                  if (engine.loadRun()) {
+                    engine.deleteSave();
+                    setHasRunSave(false);
+                    setShowStart(false);
+                    setPaused(false);
+                    setSynergy(engine.synergy);
+                    setGold(engine.gold);
+                    showToast(`继续第 ${engine.wave + 1} 波 · ${DIFFICULTIES[engine.difficulty].name}`);
+                    rerender();
+                    gameAudio.unlock();
+                  } else {
+                    showToast('存档损坏，无法继续');
+                  }
+                }}
+                className="cartoon-btn w-full py-3 mt-2 bg-[#b8ec72] text-[#4a3525] text-[14px] font-extrabold"
+              >
+                ⏳ 继续上次进度
+              </button>
+            )}
             <div className="mt-4 text-[10px] text-[#a08b70]">
               最高波次 {store.save.highestWave} · 通关 {store.save.totalWins} 次
             </div>
@@ -491,7 +520,7 @@ interface TopBarProps {
   paused: boolean; speed: 1 | 2; autoNext: boolean; muted: boolean; countdown: number;
   lowQuality: boolean; onToggleQuality: () => void;
   onTogglePause: () => void; onCycleSpeed: () => void; onStartWave: () => void;
-  onToggleAuto: () => void; onToggleMute: () => void;
+  onToggleAuto: () => void; onToggleMute: () => void; onSave: () => void;
   waveActive: boolean;
   badges: Badge[];
 }
@@ -499,7 +528,7 @@ interface TopBarProps {
 const TopBar: React.FC<TopBarProps> = ({
   wave, totalWaves, monstersAlive, maxMonsters, gold, paused, speed, autoNext, muted, countdown,
   lowQuality, onToggleQuality,
-  onTogglePause, onCycleSpeed, onStartWave, onToggleAuto, onToggleMute, waveActive, badges,
+  onTogglePause, onCycleSpeed, onStartWave, onToggleAuto, onToggleMute, onSave, waveActive, badges,
 }) => (
   <div className="bg-[#fffaf0] border-b-[3px] border-[#4a3525] px-2 py-1.5 flex flex-col gap-1 text-[11px]" style={{ boxShadow: '0 3px 0 rgba(74,53,37,0.14)' }}>
     <div className="flex items-center gap-1.5 min-w-0">
@@ -521,6 +550,7 @@ const TopBar: React.FC<TopBarProps> = ({
       <button onClick={onToggleMute} className="cartoon-btn w-7 h-6 text-[12px] leading-none shrink-0">{muted ? '🔇' : '🔊'}</button>
       <button onClick={onToggleQuality} className={`cartoon-btn px-1.5 h-6 text-[10px] leading-none shrink-0 ${lowQuality ? 'bg-white' : 'bg-[#b8ec72]'}`}>{lowQuality ? '低画质' : '高画质'}</button>
       <button onClick={onToggleAuto} className={`cartoon-btn px-1.5 h-6 text-[10px] leading-none shrink-0 ${autoNext ? 'bg-[#b8ec72]' : 'bg-white'}`}>自动</button>
+      <button onClick={onSave} title="保存本局进度" className="cartoon-btn px-1.5 h-6 text-[10px] leading-none shrink-0 bg-white">💾</button>
     </div>
 
     <div className="flex items-center gap-1.5">

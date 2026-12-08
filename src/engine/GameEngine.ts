@@ -27,6 +27,8 @@ import {
 } from './BoardAndBag';
 import { createShopContext, refreshSlots, rollActiveFactions, markSeen, setPityTarget as setShopPityTarget } from './ShopSystem';
 import type { ShopContext } from './ShopSystem';
+import { buildSaveData, readRun, writeRun, hasRun, deleteRun, restoreRun } from './RunSave';
+import type { RunSaveSource } from './RunSave';
 import '@/data/skillEffects';
 
 // ============= 事件监听 =============
@@ -1129,6 +1131,74 @@ export class GameEngine {
 
   setSpeed(s: 1 | 2) { this.speed = s; }
   togglePause() { this.paused = !this.paused; }
+
+  // ---------- v4.7 本局存档 ----------
+  private saveSource(): RunSaveSource {
+    return {
+      difficulty: this.difficulty,
+      gold: this.gold,
+      wave: this.wave,
+      shop: this.shop,
+      refreshCost: this.refreshCost,
+      upgradeLockedForever: this.upgradeLockedForever,
+      teamKillXp: this.teamKillXp,
+      bag: this.bag,
+      grid: this.grid,
+    };
+  }
+
+  /** 保存本局进度到 localStorage；结束后不可存 */
+  saveRun(): boolean {
+    if (this.gameOver) return false;
+    return writeRun(buildSaveData(this.saveSource()));
+  }
+
+  hasSave(): boolean { return hasRun(); }
+  deleteSave(): void { deleteRun(); }
+
+  /** 读取本局存档并从干净战斗态恢复；失败返回 false */
+  loadRun(): boolean {
+    const data = readRun();
+    if (!data) return false;
+    const r = restoreRun(data);
+    this.setDifficulty(r.difficulty);
+    this.gold = r.gold;
+    this.wave = r.wave;
+    this.shop.level = r.shopLevel as 1 | 2 | 3 | 4 | 5;
+    this.shop.activeFactions = r.activeFactions as ShopContext['activeFactions'];
+    this.shop.slots = r.shopSlots;
+    this.shop.nStackMaxedIds = r.maxedNIds;
+    this.shop.pityTargetId = r.pityTarget || undefined;
+    this.shop.pityFailCount = r.pityFail;
+    this.shop.seenIds = r.seenIds;
+    this.shop.upgradeLockedForever = r.upgradeLocked;
+    this.refreshCost = r.refreshCost;
+    this.upgradeLockedForever = r.upgradeLocked;
+    this.teamKillXp = r.teamKillXp;
+    this.grid = r.grid;
+    this.bag.items = r.bagItems;
+    this.bag.unlocked = r.bagUnlocked;
+    // 战斗态重置
+    this.enemies = [];
+    this.projectiles = [];
+    this.summons = [];
+    this.waveActive = false;
+    this.waveClearing = false;
+    this.gameOver = false;
+    this.victory = false;
+    this.paused = false;
+    this.nextWaveCountdown = this.interWaveGap;
+    this.attackCooldowns.clear();
+    this.skillCooldowns.clear();
+    this.sevenCooldowns.clear();
+    this.triggeredEvents.clear();
+    this.damageByUnit.clear();
+    this.barrierUntil = 0;
+    this.teamKillXp = r.teamKillXp;
+    this.profileDirty = true;
+    this.refreshSynergy();
+    return true;
+  }
 }
 
 // ---------- 工具 ----------
