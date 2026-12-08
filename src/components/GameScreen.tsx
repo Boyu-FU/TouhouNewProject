@@ -364,7 +364,7 @@ export const GameScreen: React.FC = () => {
           <div className="absolute left-[8%] bottom-[10%] w-14 h-3.5 rounded-full bg-white/40" />
           <div className="absolute right-[20%] bottom-[7%] w-11 h-3 rounded-full bg-white/50" />
         </div>
-        <div className="w-full relative select-none overflow-hidden rounded-xl" style={{ aspectRatio: '480 / 360', boxShadow: '0 6px 0 rgba(74,53,37,0.25)' }}>
+        <div className="w-full relative select-none overflow-hidden rounded-xl" style={{ aspectRatio: `${WORLD_WIDTH} / ${WORLD_HEIGHT}`, boxShadow: '0 6px 0 rgba(74,53,37,0.25)' }}>
         <canvas ref={canvasRef} className="absolute inset-0 w-full h-full touch-none"
           onPointerDown={onCanvasClick} />
         {toast && (

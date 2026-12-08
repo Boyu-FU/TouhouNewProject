@@ -283,7 +283,8 @@ function drawBlock(ctx: CanvasRenderingContext2D, x: number, y: number, size: nu
 /** 横平竖直的 3×3 建造平台 */
 export function drawGrid(ctx: CanvasRenderingContext2D, state: RenderState) {
   const { width: w, height: h, grid, synergy } = state;
-  const size = Math.min(62, w * 0.145, h * 0.2);
+  // 竖屏：棋子更大、间距更小
+  const size = Math.min(84, w * 0.27, h * 0.19);
   const now = Date.now() / 1000;
 
   for (const c of grid) {
@@ -410,7 +411,7 @@ function drawUnitSprite(ctx: CanvasRenderingContext2D, state: RenderState, cell:
     // 全身小人立绘：带底座投影、轻微 3D 明暗与边缘高光
     ctx.fillStyle = 'rgba(30,50,25,0.28)';
     ctx.beginPath(); ctx.ellipse(1, 12, 15, 5, 0, 0, Math.PI * 2); ctx.fill();
-    const size = 56;
+    const size = 72;
     ctx.drawImage(chibi, -size / 2, -size + 16, size, size);
     const gloss = ctx.createLinearGradient(-22, -42, 22, 12);
     gloss.addColorStop(0, 'rgba(255,255,255,0.28)');
@@ -703,7 +704,8 @@ export function drawCountdownOverlay(ctx: CanvasRenderingContext2D, state: Rende
   const t = state.nextWaveCountdown ?? 0;
   if (t <= 0) return;
   const w = state.width, h = state.height;
-  const cx = w * 0.22, cy = h * 0.1;
+  // 竖屏：横幅置于跑道内侧上方中央，避免遮挡顶部洞口
+  const cx = w * 0.5, cy = h * 0.17;
   const pulse = 1 + Math.sin(Date.now() / 140) * 0.03;
   ctx.save(); ctx.translate(cx, cy); ctx.scale(pulse, pulse);
   ctx.fillStyle = 'rgba(74,53,37,0.25)'; roundRect(ctx, -80, -16, 164, 40, 20); ctx.fill();

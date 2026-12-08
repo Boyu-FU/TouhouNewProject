@@ -333,9 +333,10 @@ export const LOSE_MONSTER_CAP = 40;
 export const MAX_MONSTERS_ALIVE = LOSE_MONSTER_CAP;
 export const GRID_SIZE = 9;
 export const CORE_INDEX = 4;
-/** v3.8：固定逻辑世界，射程/速度/AOE/碰撞均在此坐标系计算 */
-export const WORLD_WIDTH = 480;
-export const WORLD_HEIGHT = 360;
+/** 固定逻辑世界（竖屏 3:4）：射程/速度/AOE/碰撞均在此坐标系计算。
+ *  手机竖屏版采用纵向跑道，世界高大于宽，战场铺满屏幕而非横向条带。 */
+export const WORLD_WIDTH = 360;
+export const WORLD_HEIGHT = 480;
 
 // ============================================================
 // v4.7 难度档位（master DIFFICULTIES 对齐）
