@@ -22,3 +22,6 @@ legacy_web/
 .trae/
 .workbuddy-ai/
 .codebuddy/
+
+# Playwright CLI 临时快照
+.playwright-cli/

@@ -79,7 +79,13 @@ export const GameScreen: React.FC = () => {
   const [speed, setSpeed] = useState<1 | 2>(1);
   const [autoNext, setAutoNext] = useState(true);
   const [muted, setMuted] = useState(false);
-  const [lowQuality, setLowQuality] = useState(false);
+  // 画质自动适配手机：低端设备（低核心数/低内存）默认低画质，不再暴露手动开关
+  const [lowQuality, setLowQuality] = useState(() => {
+    if (typeof navigator === 'undefined') return false;
+    const cores = navigator.hardwareConcurrency ?? 4;
+    const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 4;
+    return cores <= 4 || mem <= 2;
+  });
   const [gameOver, setGameOver] = useState(false);
   const [victory, setVictory] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
@@ -318,7 +324,8 @@ export const GameScreen: React.FC = () => {
     && !!detailUnit && canPlaceInCell(grid[hoveredGrid], detailUnit.config);
 
   return (
-    <div className="w-full h-full flex flex-col relative bg-[#fffaf0]"
+    <div className="w-full h-full flex flex-col relative"
+      style={{ background: 'linear-gradient(180deg,#b9eaff 0%,#7cc9ee 100%)' }}
       onPointerDown={() => { gameAudio.unlock(); gameAudio.playBgm(engine.wave % 10 === 0 ? 'boss' : 'battle'); }}>
       <TopBar
         wave={engine.wave}
@@ -330,9 +337,8 @@ export const GameScreen: React.FC = () => {
         speed={speed}
         autoNext={autoNext}
         muted={muted}
-        lowQuality={lowQuality}
         countdown={countdown}
-        onToggleQuality={() => setLowQuality(v => !v)}
+        difficulty={DIFFICULTIES[engine.difficulty].name}
         onTogglePause={() => setPaused(p => !p)}
         onCycleSpeed={() => setSpeed(s => (s === 1 ? 2 : 1))}
         onStartWave={() => { engine.startNextWave(); rerender(); gameAudio.playBgm(engine.wave % 10 === 0 ? 'boss' : 'battle'); }}
@@ -346,8 +352,21 @@ export const GameScreen: React.FC = () => {
         badges={badges}
       />
 
-      <div className="flex-1 relative select-none overflow-hidden" style={{ minHeight: 180 }}>
-        <canvas ref={canvasRef} className="absolute inset-0 w-full h-full touch-none" onClick={onCanvasClick} />
+      {/* 战场：固定 4:3 逻辑世界，竖屏下按宽度撑满并垂直居中，
+          上下留白由父级天空渐变吸收（云朵装饰在 Layout 层）。
+          触摸用 pointerdown，避免 300ms 点击延迟与双击缩放 */}
+      <div className="flex-1 min-h-0 w-full flex items-center justify-center relative select-none overflow-hidden">
+        {/* 天空装饰：填补竖屏下 4:3 战场上下的留白，让留白读成"天空"而非空块 */}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div className="absolute left-[12%] top-[8%] w-16 h-4 rounded-full bg-white/55" />
+          <div className="absolute left-[18%] top-[6%] w-9 h-4 rounded-full bg-white/65" />
+          <div className="absolute right-[14%] top-[14%] w-20 h-5 rounded-full bg-white/45" />
+          <div className="absolute left-[8%] bottom-[10%] w-14 h-3.5 rounded-full bg-white/40" />
+          <div className="absolute right-[20%] bottom-[7%] w-11 h-3 rounded-full bg-white/50" />
+        </div>
+        <div className="w-full relative select-none overflow-hidden rounded-xl" style={{ aspectRatio: '480 / 360', boxShadow: '0 6px 0 rgba(74,53,37,0.25)' }}>
+        <canvas ref={canvasRef} className="absolute inset-0 w-full h-full touch-none"
+          onPointerDown={onCanvasClick} />
         {toast && (
           <div className="absolute left-1/2 -translate-x-1/2 top-2 z-20 px-3 py-1 rounded-full bg-[#fffdf6] border-2 border-[#4a3525] text-[11px] text-[#4a3525] whitespace-nowrap pointer-events-none animate-pop" style={{ boxShadow: '0 3px 0 #4a3525' }}>
             {toast}
@@ -358,6 +377,7 @@ export const GameScreen: React.FC = () => {
             已选阵眼 {hoveredGrid} → 点击背包卡部署
           </div>
         )}
+        </div>
       </div>
 
       <BagBar
@@ -524,7 +544,7 @@ export const GameScreen: React.FC = () => {
 interface TopBarProps {
   wave: number; totalWaves: number; monstersAlive: number; maxMonsters: number; gold: number;
   paused: boolean; speed: 1 | 2; autoNext: boolean; muted: boolean; countdown: number;
-  lowQuality: boolean; onToggleQuality: () => void;
+  difficulty: string;
   onTogglePause: () => void; onCycleSpeed: () => void; onStartWave: () => void;
   onToggleAuto: () => void; onToggleMute: () => void; onSave: () => void;
   waveActive: boolean;
@@ -533,48 +553,52 @@ interface TopBarProps {
 
 const TopBar: React.FC<TopBarProps> = ({
   wave, totalWaves, monstersAlive, maxMonsters, gold, paused, speed, autoNext, muted, countdown,
-  lowQuality, onToggleQuality,
-  onTogglePause, onCycleSpeed, onStartWave, onToggleAuto, onToggleMute, onSave, waveActive, badges,
+  difficulty, onTogglePause, onCycleSpeed, onStartWave, onToggleAuto, onToggleMute, onSave, waveActive, badges,
 }) => (
-  <div className="bg-[#fffaf0] border-b-[3px] border-[#4a3525] px-2 py-1.5 flex flex-col gap-1 text-[11px]" style={{ boxShadow: '0 3px 0 rgba(74,53,37,0.14)' }}>
-    <div className="flex items-center gap-1.5 min-w-0">
-      <div className="flex flex-wrap items-center gap-1 flex-1 min-w-0">
-        {badges.length === 0 && <span className="text-[9px] text-[#9c8873]">羁绊尚未激活 · 集齐 3 名 3 星角色</span>}
-        {badges.map(({ faction, tier, label }) => (
+  <div className="bg-[#fffaf0]/95 border-b-[3px] border-[#4a3525] px-2 py-1.5 flex flex-col gap-1.5 text-[11px] shrink-0" style={{ boxShadow: '0 3px 0 rgba(74,53,37,0.14)' }}>
+    {/* 第一行：波次 / 金币 / 结界条（手机横屏读数优先） */}
+    <div className="flex items-center gap-2">
+      <div className="flex flex-col leading-tight shrink-0">
+        <span className="art-text-strong text-[13px]">WAVE {wave}/{totalWaves}</span>
+        <span className="text-[9px] text-[#7a6651]">结界 {monstersAlive}/{maxMonsters} · {difficulty}</span>
+      </div>
+      <div className="flex-1 h-3 rounded-full bg-[#e8e0cf] border-2 border-[#4a3525] overflow-hidden">
+        <div className="h-full bg-[#ff6b6b] transition-all" style={{ width: `${Math.min(100, monstersAlive / maxMonsters * 100)}%` }} />
+      </div>
+      <span className="chip bg-[#ffd93d] px-2 py-1 font-extrabold whitespace-nowrap text-[12px]">💰 {gold.toLocaleString()}</span>
+    </div>
+
+    {/* 第二行：羁绊徽章（可横向滑动，不换行撑高） */}
+    <div className="flex items-center gap-1 overflow-x-auto whitespace-nowrap pb-0.5" style={{ scrollbarWidth: 'none' }}>
+      {badges.length === 0
+        ? <span className="text-[10px] text-[#9c8873]">羁绊未激活 · 集齐 3 名 3 星角色</span>
+        : badges.map(({ faction, tier, label }) => (
           <span key={faction}
-            className="chip px-1.5 py-0.5 text-[9px] font-extrabold whitespace-nowrap"
+            className="chip px-2 py-1 text-[10px] font-extrabold shrink-0"
             style={{
               background: tier >= 7 ? 'linear-gradient(90deg,#ff6b6b,#ffd93d,#4ecdc4)' : tier >= 6 ? '#ffe27a' : tier >= 4 ? '#bfe0ff' : '#eaf7e6',
               color: '#4a3525',
             }}
             title={tierBonusText(faction, tier as 0 | 3 | 4 | 6 | 7)}
-          >
-            {label}{tier >= 7 && <span className="ml-0.5">✨</span>}
-          </span>
+          >{label}{tier >= 7 && <span className="ml-0.5">✨</span>}</span>
         ))}
-      </div>
-      <button onClick={onToggleMute} className="cartoon-btn w-7 h-6 text-[12px] leading-none shrink-0">{muted ? '🔇' : '🔊'}</button>
-      <button onClick={onToggleQuality} className={`cartoon-btn px-1.5 h-6 text-[10px] leading-none shrink-0 ${lowQuality ? 'bg-white' : 'bg-[#b8ec72]'}`}>{lowQuality ? '低画质' : '高画质'}</button>
-      <button onClick={onToggleAuto} className={`cartoon-btn px-1.5 h-6 text-[10px] leading-none shrink-0 ${autoNext ? 'bg-[#b8ec72]' : 'bg-white'}`}>自动</button>
-      <button onClick={onSave} title="保存本局进度" className="cartoon-btn px-1.5 h-6 text-[10px] leading-none shrink-0 bg-white">💾</button>
     </div>
 
-    <div className="flex items-center gap-1.5">
-      <div className="flex flex-col leading-none">
-        <span className="text-[#4a3525] font-extrabold text-[12px]">WAVE {wave}/{totalWaves}</span>
-        <span className="text-[9px] text-[#7a6651]">结界 {monstersAlive}/{maxMonsters} · 固定战场 480×360</span>
-      </div>
-      <div className="flex-1 h-2 rounded-full bg-[#e8e0cf] border-2 border-[#4a3525] overflow-hidden">
-        <div className="h-full bg-[#ff6b6b] transition-all" style={{ width: `${Math.min(100, monstersAlive / maxMonsters * 100)}%` }} />
-      </div>
-      <span className="chip bg-[#ffd93d] px-1.5 py-0.5 font-extrabold whitespace-nowrap">💰 {gold.toLocaleString()}</span>
+    {/* 第三行：主操作按钮，全部 ≥44px 触摸目标 */}
+    <div className="flex items-center gap-2">
+      <button onClick={onTogglePause} className="cartoon-btn h-11 min-w-11 px-2 text-[16px] shrink-0" title="暂停/继续">
+        {paused ? '▶' : '⏸'}
+      </button>
       {!waveActive && (
-        <button onClick={onStartWave} className="cartoon-btn px-1.5 py-1 text-[10px] leading-none whitespace-nowrap bg-[#ff9f43] text-white">
-          ▶ {autoNext && countdown > 0 ? `${Math.ceil(countdown)}s` : '开波'}
+        <button onClick={onStartWave} className="cartoon-btn h-11 flex-1 text-[13px] font-extrabold whitespace-nowrap bg-[#ff9f43] text-white">
+          ▶ {autoNext && countdown > 0 ? `开波 ${Math.ceil(countdown)}s` : '立即开波'}
         </button>
       )}
-      <button onClick={onCycleSpeed} className="cartoon-btn px-1.5 py-1 text-[10px] leading-none bg-white">{speed}x</button>
-      <button onClick={onTogglePause} className="cartoon-btn px-1.5 py-1 text-[10px] leading-none bg-white">{paused ? '▶' : '⏸'}</button>
+      {waveActive && <div className="flex-1 text-center text-[11px] text-[#8a6d4f] font-bold">本波进行中…</div>}
+      <button onClick={onCycleSpeed} className="cartoon-btn h-11 min-w-11 px-2 text-[13px] font-extrabold shrink-0" title="倍速">{speed}x</button>
+      <button onClick={onToggleAuto} className={`cartoon-btn h-11 min-w-11 px-2 text-[12px] font-extrabold shrink-0 ${autoNext ? 'bg-[#b8ec72]' : 'bg-white'}`} title="自动开波">自动</button>
+      <button onClick={onToggleMute} className="cartoon-btn h-11 min-w-11 px-2 text-[15px] shrink-0" title="音乐">{muted ? '🔇' : '🔊'}</button>
+      <button onClick={onSave} className="cartoon-btn h-11 min-w-11 px-2 text-[15px] shrink-0" title="保存进度">💾</button>
     </div>
   </div>
 );
@@ -593,16 +617,16 @@ interface BagBarProps {
 const BagBar: React.FC<BagBarProps> = ({ bag, unlocked, gold, onExpand, onSelectItem, hoveredGrid, engine }) => {
   const slots: Array<DeployedUnit | null> = Array.from({ length: 8 }, (_, i) => bag[i] ?? null);
   return (
-    <div className="bg-[#fff3d6] border-t-[3px] border-[#4a3525] px-1.5 py-1.5">
-      <div className="flex items-center gap-1">
+    <div className="bg-[#fff3d6]/95 border-t-[3px] border-[#4a3525] px-2 py-2 shrink-0">
+      <div className="flex items-center gap-1.5">
         {slots.map((u, i) => {
           if (i >= unlocked) {
             const cost = i === 6 ? 3000 : 6000;
             return (
               <button key={i} disabled={gold < cost} onClick={() => onExpand(i + 1)}
                 className="cartoon-btn aspect-square flex-1 min-w-0 flex flex-col items-center justify-center bg-[#ffe9a8] disabled:opacity-60">
-                <span className="text-[14px] leading-none">🎁</span>
-                <span className="text-[8px] font-extrabold text-[#4a3525] leading-none mt-0.5">+{cost}G</span>
+                <span className="text-[16px] leading-none">🎁</span>
+                <span className="text-[9px] font-extrabold text-[#4a3525] leading-none mt-0.5">+{cost}G</span>
               </button>
             );
           }
@@ -620,8 +644,8 @@ const BagBar: React.FC<BagBarProps> = ({ bag, unlocked, gold, onExpand, onSelect
                 {portrait && <img src={portrait} alt="" className="w-full h-full object-cover object-top" />}
               </div>
               <div className="absolute inset-x-0 bottom-0 h-1/2 flex flex-col items-center justify-end bg-gradient-to-t from-[#4a3525]/85 to-transparent pointer-events-none">
-                <span className="art-text-medium text-[9px] font-extrabold text-white leading-none drop-shadow">{u.config.name.slice(0, 3)}</span>
-                <span className="text-[9px] text-[#ffd93d] leading-none">
+                <span className="art-text-medium text-[10px] font-extrabold text-white leading-none drop-shadow">{u.config.name.slice(0, 3)}</span>
+                <span className="text-[10px] text-[#ffd93d] leading-none">
                   {u.config.rarity === 'R' || u.config.rarity === 'SR' ? '★'.repeat(u.level)
                     : u.config.rarity === 'N_STACK' ? `x${u.stacks ?? 1}` : `Lv${u.level}`}
                 </span>
@@ -649,21 +673,21 @@ interface ShopBarProps {
 const ShopBar: React.FC<ShopBarProps> = ({ engine, gold, refreshCost, onBuyUpgrade, onRefresh, onBuyCard }) => {
   const shopLevelCost = engine.shop.level >= 5 ? 0 : SHOP_LEVEL_COST[engine.shop.level + 1];
   return (
-    <div className="bg-[#fffaf0] border-t-[3px] border-[#4a3525] px-1.5 py-1.5 flex gap-1.5">
-      <div className="flex flex-col gap-1 w-[64px] shrink-0">
+    <div className="bg-[#fffaf0]/95 border-t-[3px] border-[#4a3525] px-2 py-2 flex gap-2 shrink-0">
+      <div className="flex flex-col gap-1.5 w-[70px] shrink-0">
         <button disabled={engine.shop.level >= 5 || gold < shopLevelCost} onClick={onBuyUpgrade}
           className="cartoon-btn flex-1 flex flex-col items-center justify-center bg-[#ffd93d]">
-          <span className="text-[9px] text-[#4a3525] leading-none">商店 Lv.{engine.shop.level}</span>
-          <span className="text-[10px] font-extrabold text-[#4a3525] leading-none mt-0.5">{engine.shop.level >= 5 ? 'MAX' : `${shopLevelCost}G`}</span>
+          <span className="text-[10px] text-[#4a3525] leading-none">商店 Lv.{engine.shop.level}</span>
+          <span className="text-[11px] font-extrabold text-[#4a3525] leading-none mt-1">{engine.shop.level >= 5 ? 'MAX' : `${shopLevelCost}G`}</span>
         </button>
         <button disabled={gold < refreshCost} onClick={onRefresh}
           className="cartoon-btn flex-1 flex flex-col items-center justify-center bg-[#b8ec72]">
-          <span className="text-[9px] text-[#4a3525] leading-none">🔄 刷新</span>
-          <span className="text-[10px] font-extrabold text-[#4a3525] leading-none mt-0.5">{refreshCost}G</span>
+          <span className="text-[10px] text-[#4a3525] leading-none">🔄 刷新</span>
+          <span className="text-[11px] font-extrabold text-[#4a3525] leading-none mt-1">{refreshCost}G</span>
         </button>
       </div>
 
-      <div className="flex-1 flex gap-1 min-w-0">
+      <div className="flex-1 flex gap-1.5 min-w-0">
         {engine.shop.slots.map((cfg, idx) => {
           if (!cfg) return <div key={idx} className="flex-1 rounded-xl bg-[#efe6d2] border-[3px] border-dashed border-[#c9b48a]" />;
           const bagFull = engine.bag.items.length >= engine.bag.unlocked;
@@ -680,16 +704,16 @@ const ShopBar: React.FC<ShopBarProps> = ({ engine, gold, refreshCost, onBuyUpgra
               className="cartoon-btn flex-1 min-w-0 relative text-left overflow-hidden p-0 bg-white"
               style={{ borderColor: pierce ? '#4ecdc4' : '#4a3525' }}>
               <div className="absolute top-0 left-0 right-0 h-2" style={{ background: rarityRibbon[cfg.rarity] }} />
-              {portrait && <img src={portrait} alt="" className="absolute left-0 top-2 h-[calc(100%-8px)] w-[58%] object-cover object-top" />}
-              <div className="relative ml-[54%] h-full flex flex-col justify-center pr-1">
-                <div className="art-text font-extrabold text-[10px] leading-tight truncate text-[#4a3525]">{cfg.name}</div>
-                <div className="text-[8px] text-[#7a6651] leading-tight truncate">
+              {portrait && <img src={portrait} alt="" className="absolute left-0 top-2 h-[calc(100%-8px)] w-[52%] object-cover object-top" />}
+              <div className="relative ml-[50%] h-full flex flex-col justify-center pr-1.5 min-w-0">
+                <div className="art-text font-extrabold text-[11px] leading-tight truncate text-[#4a3525]">{cfg.name}</div>
+                <div className="text-[9px] text-[#7a6651] leading-tight truncate">
                   {cfg.rarity === 'R' || cfg.rarity === 'SR' ? FACTION_NAMES[cfg.faction] : isUpgrade ? '核心自机' : 'N 杂卡'}
                 </div>
-                {!isUpgrade && <div className="text-[9px] font-extrabold text-[#d68910]">💰{cfg.basePrice}</div>}
+                {!isUpgrade && <div className="text-[11px] font-extrabold text-[#d68910]">💰{cfg.basePrice}</div>}
               </div>
-              {pierce && <div className="absolute bottom-0 right-0 text-[8px] font-extrabold text-white bg-[#4ecdc4] px-1 rounded-tl-lg">可合成</div>}
-              {bagFull && !pierce && !stackable && <div className="absolute bottom-0 right-0 text-[8px] font-extrabold text-white bg-[#ff6b6b] px-1 rounded-tl-lg">背包满</div>}
+              {pierce && <div className="absolute bottom-0 right-0 text-[9px] font-extrabold text-white bg-[#4ecdc4] px-1.5 rounded-tl-lg">可合成</div>}
+              {bagFull && !pierce && !stackable && <div className="absolute bottom-0 right-0 text-[9px] font-extrabold text-white bg-[#ff6b6b] px-1.5 rounded-tl-lg">背包满</div>}
             </button>
           );
         })}

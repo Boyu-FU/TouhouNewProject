@@ -1,0 +1,18 @@
+{
+  "name": "幻想乡循环圈 · 十作核心阵眼 TD",
+  "short_name": "循环圈",
+  "description": "竖屏手机塔防：环形跑道 + 自走棋商店 + 3x3 核心阵眼",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#b9eaff",
+  "theme_color": "#b9eaff",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

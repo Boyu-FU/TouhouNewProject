@@ -234,6 +234,23 @@ strongest/lowestHp/densest/slowed）、`shape`（single/circle/fan/line/ring/cha
 - [x] G14 验证脚本对齐（3eaf386）
 - [x] G15 docs 同步（本文件即载体）
 
+## 第 5.5 部分 · 手机竖屏适配（2026-12-08 追加）
+
+> 用户指出：web 端定位是**竖屏手机 H5**，不是桌面/Godot 的横屏移植。上一轮只做了功能对齐，
+> 未做平台适配。本轮以 390×844 / 360×800 真机视口截图驱动重构。
+
+| 项 | 问题（重构前） | 处理 | 证据 |
+|---|---|---|---|
+| 战场留白 | 4:3 世界在 flex-1 高容器里上下各 ~150px 纯蓝天蓝空块 | 战场容器改 4:3 按宽度撑满 + 垂直居中；上下留白用天空渐变 + 云朵装饰承接 | `.screenshots/mobile-final.png` |
+| 顶栏拥挤 | 7 个 24px 微型按钮、含"高画质"桌面概念与"固定战场 480×360"技术文案 | 三行式：波次/金币/结界条 → 羁绊横滑 → ≥44px 主按钮；画质按设备自动、去掉技术文案，显示难度名 | 同上 |
+| 商店卡裁切 | 卡片内文字 8px 且重叠 | 立绘/文字分区加宽，字号 10–11px，单行省略，刷新/升级列加宽 | 同上 |
+| 触摸延迟 | canvas 用 `onClick`（300ms 延迟/双击缩放） | 改 `onPointerDown` + `touch-action: manipulation` | 代码 |
+| 安全区/PWA | 刘海屏遮挡、无法全屏添加主屏 | safe-area-inset、`manifest.webmanifest`（portrait/standalone）、theme-color 改浅蓝 | index.html / Layout.tsx |
+| 桌面兼容 | — | ≥640px 显示居中手机框 + 外景云，1280×800 截图确认无裁切 | `.screenshots/desktop-1280.png` |
+
+- 小屏 360×800、常规 390×844、桌面 1280×800 三档截图均通过；无溢出/裁切/重叠。
+- 回归：`npm run verify` 26/26、`npm run build` ✓、`npm run lint` 0 error、`npm run simulate` 4/4。
+
 ## 第 6 部分 · 已知差异（有意为之，非缺口）
 
 1. **音频格式**：web 保留 Opus（浏览器兼容），master 用 MP3（Godot 兼容）；功能等价。
