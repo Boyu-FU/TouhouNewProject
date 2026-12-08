@@ -65,6 +65,8 @@ export const GameScreen: React.FC = () => {
   const [showStart, setShowStart] = useState(true);
   const [showDifficulty, setShowDifficulty] = useState(false);
   const [hasRunSave, setHasRunSave] = useState(false);
+  // 解锁确认：点击封印格/背包空位先弹确认框，显示当前价格（按解锁次数递增）
+  const [pendingUnlock, setPendingUnlock] = useState<{ kind: 'seal'; index: number } | { kind: 'bag'; to: number } | null>(null);
   const [showTutorial, setShowTutorial] = useState(false);
   const [synergy, setSynergy] = useState<SynergySnapshot | null>(null);
   const [gold, setGold] = useState(300);
@@ -284,11 +286,8 @@ export const GameScreen: React.FC = () => {
         return;
       }
       if (!cell.unlocked) {
-        if (engine.unlockSeal(hitIdx)) {
-          showBanner(`🔓 第 ${hitIdx + 1} 号封印已解封`);
-        } else {
-          showToast(`金币不足：需要 ${cell.unlockCost}G`);
-        }
+        // 先弹确认框，价格按已解封次数计算；点击时才知道金额
+        setPendingUnlock({ kind: 'seal', index: hitIdx });
         rerender();
         return;
       }
@@ -384,7 +383,7 @@ export const GameScreen: React.FC = () => {
         bag={bag.items}
         unlocked={bag.unlocked}
         gold={gold}
-        onExpand={to => { if (engine.expandBag(to)) rerender(); }}
+        onExpand={to => { setPendingUnlock({ kind: 'bag', to }); rerender(); }}
         onSelectItem={idx => {
           const u = bag.items[idx];
           if (u) openDetail(u, `背包 · 第 ${idx + 1} 格`);
@@ -517,6 +516,38 @@ export const GameScreen: React.FC = () => {
         />
       )}
 
+      {pendingUnlock && (() => {
+        const cost = pendingUnlock.kind === 'seal' ? engine.nextSealCost() : engine.nextBagCost();
+        const title = pendingUnlock.kind === 'seal'
+          ? `解锁 ${pendingUnlock.index + 1} 号阵眼`
+          : `扩容背包至 ${pendingUnlock.to} 格`;
+        const affordable = gold >= cost;
+        return (
+          <div className="absolute inset-0 z-[65] flex items-center justify-center bg-[#4a3525]/60 backdrop-blur-[2px]">
+            <div className="mx-5 w-full max-w-[320px] bg-[#fffdf6] border-4 border-[#4a3525] rounded-3xl p-5 text-center animate-pop" style={{ boxShadow: '0 8px 0 #4a3525' }}>
+              <div className="text-3xl mb-2">🔓</div>
+              <div className="art-text-strong text-[15px] mb-2">{title}</div>
+              <div className={`text-[13px] font-extrabold mb-4 ${affordable ? 'text-[#d68910]' : 'text-[#ff6b6b]'}`}>
+                需要 {cost}G {affordable ? '' : '（金币不足）'}
+              </div>
+              <div className="flex gap-2">
+                <button onClick={() => { setPendingUnlock(null); rerender(); }}
+                  className="cartoon-btn flex-1 h-11 bg-white text-[#4a3525] text-[12px] font-extrabold">取消</button>
+                <button disabled={!affordable} onClick={() => {
+                  if (pendingUnlock.kind === 'seal') {
+                    if (engine.unlockSeal(pendingUnlock.index)) showBanner(`🔓 第 ${pendingUnlock.index + 1} 号封印已解封`);
+                  } else {
+                    engine.expandBag(pendingUnlock.to);
+                  }
+                  setPendingUnlock(null);
+                  rerender();
+                }} className="cartoon-btn flex-1 h-11 bg-[#b8ec72] text-[#4a3525] text-[12px] font-extrabold disabled:opacity-50">确认解锁</button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       {showTutorial && (
         <TutorialModal onClose={() => {
           markTutorialSeen();
@@ -621,12 +652,12 @@ const BagBar: React.FC<BagBarProps> = ({ bag, unlocked, gold, onExpand, onSelect
       <div className="flex items-center gap-1.5">
         {slots.map((u, i) => {
           if (i >= unlocked) {
-            const cost = i === 6 ? 3000 : 6000;
+            // 金额只在点击后的确认框显示，格子上只显示锁
             return (
-              <button key={i} disabled={gold < cost} onClick={() => onExpand(i + 1)}
-                className="cartoon-btn aspect-square flex-1 min-w-0 flex flex-col items-center justify-center bg-[#ffe9a8] disabled:opacity-60">
-                <span className="text-[16px] leading-none">🎁</span>
-                <span className="text-[9px] font-extrabold text-[#4a3525] leading-none mt-0.5">+{cost}G</span>
+              <button key={i} onClick={() => onExpand(i + 1)}
+                className="cartoon-btn aspect-square flex-1 min-w-0 flex flex-col items-center justify-center bg-[#ffe9a8]">
+                <span className="text-[18px] leading-none">🔒</span>
+                <span className="text-[8px] font-extrabold text-[#4a3525] leading-none mt-0.5">解锁</span>
               </button>
             );
           }
@@ -682,7 +713,7 @@ const ShopBar: React.FC<ShopBarProps> = ({ engine, gold, refreshCost, onBuyUpgra
         </button>
         <button disabled={gold < refreshCost} onClick={onRefresh}
           className="cartoon-btn flex-1 flex flex-col items-center justify-center bg-[#b8ec72]">
-          <span className="text-[10px] text-[#4a3525] leading-none">🔄 刷新</span>
+          <span className="text-[10px] text-[#4a3525] leading-none">刷新</span>
           <span className="text-[11px] font-extrabold text-[#4a3525] leading-none mt-1">{refreshCost}G</span>
         </button>
       </div>
@@ -703,11 +734,14 @@ const ShopBar: React.FC<ShopBarProps> = ({ engine, gold, refreshCost, onBuyUpgra
             <button key={idx} disabled={disabled} onClick={() => onBuyCard(idx)}
               className="cartoon-btn flex-1 min-w-0 relative text-left overflow-hidden p-0 bg-white"
               style={{ borderColor: pierce ? '#4ecdc4' : '#4a3525' }}>
-              <div className="absolute top-0 left-0 right-0 h-2" style={{ background: rarityRibbon[cfg.rarity] }} />
-              {portrait && <img src={portrait} alt="" className="absolute left-0 top-2 h-[calc(100%-8px)] w-[52%] object-cover object-top" />}
-              <div className="relative ml-[50%] h-full flex flex-col justify-center pr-1.5 min-w-0">
-                <div className="art-text font-extrabold text-[11px] leading-tight truncate text-[#4a3525]">{cfg.name}</div>
-                <div className="text-[9px] text-[#7a6651] leading-tight truncate">
+              <div className="absolute top-0 left-0 right-0 h-1.5" style={{ background: rarityRibbon[cfg.rarity] }} />
+              {portrait && <img src={portrait} alt="" className="absolute left-0 top-1.5 h-[calc(100%-6px)] w-[52%] object-cover object-top" />}
+              {/* 名称浮于人物图像上方：整条显示不截断 */}
+              <div className="absolute top-1.5 left-0 right-0 z-10 px-1 py-0.5 bg-[#4a3525]/70 pointer-events-none">
+                <div className="art-text font-extrabold text-[10px] leading-tight text-white whitespace-nowrap text-center">{cfg.name}</div>
+              </div>
+              <div className="absolute bottom-0 right-0 top-1.5 w-[50%] flex flex-col justify-end items-end pr-1.5 pb-1 gap-0.5">
+                <div className="text-[9px] text-[#7a6651] leading-tight text-right">
                   {cfg.rarity === 'R' || cfg.rarity === 'SR' ? FACTION_NAMES[cfg.faction] : isUpgrade ? '核心自机' : 'N 杂卡'}
                 </div>
                 {!isUpgrade && <div className="text-[11px] font-extrabold text-[#d68910]">💰{cfg.basePrice}</div>}

@@ -143,15 +143,29 @@ function forceBuy(engine: GameEngine, id: string) {
   console.log('✓ 刷新费 50→75→100，过波重置为 50');
 }
 
-// 8. 解封与扩容
+// 8. 解封与扩容：价格按已解锁次数递增，与选中哪个角无关
 {
   const e = new GameEngine();
   e.gold = 20000;
+  assert.equal(e.nextSealCost(), 1500, '第一个解封应最便宜');
+  // 任选右下角先解锁，同样只花 1500
+  const before = e.gold;
+  assert.equal(e.unlockSeal(8), true);
+  assert.equal(e.grid[8].unlocked, true);
+  assert.equal(before - e.gold, 1500, '先解任意角都是 1500');
+  assert.equal(e.nextSealCost(), 3000, '第二次解封 3000');
   assert.equal(e.unlockSeal(0), true);
-  assert.equal(e.grid[0].unlocked, true);
+  assert.equal(before - e.gold, 4500, '前两次共 1500+3000');
+  assert.equal(e.nextSealCost(), 5000, '第三次解封 5000');
+  // 背包同样按次数：先 7 格 3000，再 8 格 6000
+  assert.equal(e.nextBagCost(), 3000);
+  const g2 = e.gold;
+  assert.equal(e.expandBag(7), true);
+  assert.equal(g2 - e.gold, 3000);
+  assert.equal(e.nextBagCost(), 6000);
   assert.equal(e.expandBag(8), true);
   assert.equal(e.bag.unlocked, 8);
-  console.log('✓ 金币解封四角 / 背包扩至 8 格');
+  console.log('✓ 解封/扩容按次数计价（任选首个最便宜）/ 背包扩至 8 格');
 }
 
 // 9. 75 单位唯一 ID + 显式技能参数

@@ -295,14 +295,15 @@ export function drawGrid(ctx: CanvasRenderingContext2D, state: RenderState) {
       drawBlock(ctx, 0, 0, size, 12, '#ffb3c1', '#d66d86', '#e88ba2');
       ctx.fillStyle = '#ff6b81';
       ctx.fillRect(-size / 2, -4, size, 8); ctx.fillRect(-4, -size / 2, 8, size);
+      // 锁图标：价格不在格子上显示，点击后由确认框给出（按解封次数递增）
       ctx.fillStyle = '#ffd93d'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
       roundRect(ctx, -11, -10, 22, 20, 6); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.arc(0, -10, 6, Math.PI, 0); ctx.stroke();
       ctx.fillStyle = PAPER; ctx.strokeStyle = INK;
-      roundRect(ctx, -22, size / 2 - 9, 44, 18, 9); ctx.fill(); ctx.stroke();
+      roundRect(ctx, -18, size / 2 - 9, 36, 18, 9); ctx.fill(); ctx.stroke();
       ctx.fillStyle = INK; ctx.font = 'bold 9px sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(`${c.unlockCost ?? 0}G`, 0, size / 2);
+      ctx.fillText('点击解锁', 0, size / 2);
     } else if (c.index === CORE_INDEX) {
       const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, size);
       glow.addColorStop(0, 'rgba(255,217,61,0.85)'); glow.addColorStop(1, 'rgba(255,217,61,0)');
@@ -397,9 +398,10 @@ function drawUnitSprite(ctx: CanvasRenderingContext2D, state: RenderState, cell:
   const bob = isGold ? Math.sin(Date.now() / 400 + cell.index) * 2 : 0;
 
   ctx.save(); ctx.translate(p.x, p.y);
+  // 棋子贴着格子底部摆放（而非居中悬空）：投影落在格子下沿
   ctx.fillStyle = 'rgba(30,50,25,0.3)';
-  ctx.beginPath(); ctx.ellipse(2, 2, 20, 7, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.translate(0, -20 + bob);
+  ctx.beginPath(); ctx.ellipse(2, 32, 20, 7, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.translate(0, 16 + bob);
 
   const ring = ctx.createLinearGradient(-20, -10, 20, 16);
   ring.addColorStop(0, '#fff7cf'); ring.addColorStop(0.5, '#f5d98a'); ring.addColorStop(1, '#b98a3c');

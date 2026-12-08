@@ -22,7 +22,7 @@ import { buildCombatProfile, isElite } from './CombatSystem';
 import type { CombatProfile } from './CombatSystem';
 import {
   createInitialGrid, createInitialBag, createInitialCoreReimu,
-  unlockSealCell, bossBreakSeal, canPlaceAt, makeUnit, nextKillThreshold,
+  unlockSealCell, sealUnlockCost, bossBreakSeal, canPlaceAt, makeUnit, nextKillThreshold,
   tryThreeStar, stackNUnit, replaceCore, nUpgradeLevelForKills,
 } from './BoardAndBag';
 import { createShopContext, refreshSlots, rollActiveFactions, markSeen, setPityTarget as setShopPityTarget } from './ShopSystem';
@@ -1155,12 +1155,20 @@ export class GameEngine {
 
   expandBag(to: number): boolean {
     if (to <= this.bag.unlocked || to > 8) return false;
-    const cost = [3000, 6000][to - 7];
+    const cost = this.nextBagCost();
     if (!cost || this.gold < cost) return false;
     this.addGold(-cost);
     this.bag.unlocked = to;
     this.emit('onBagExpand', to, cost);
     return true;
+  }
+
+  /** 下一个封印的解封价格（按已解封次数递增，与选哪个角无关） */
+  nextSealCost(): number { return sealUnlockCost(this.grid); }
+  /** 下一次背包扩容价格（0 表示已满） */
+  nextBagCost(): number {
+    if (this.bag.unlocked >= 8) return 0;
+    return [3000, 6000][this.bag.unlocked - 6] ?? 0;
   }
 
   unlockSeal(cellIndex: number): boolean {

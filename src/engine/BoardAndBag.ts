@@ -8,16 +8,16 @@ import { SSR_REIMU } from '@/data/coreUnits';
 import { nextInstance } from './TowerEntity';
 
 // ---------- Grid ----------
+const SEAL_INDICES = [0, 2, 6, 8];
+
 export function createInitialGrid(): GridCell[] {
   const cells: GridCell[] = [];
   // 0,2,6,8 是四角封印；1,3,5,7 四边默认开；4 核心默认开
-  const sealCostMap: Record<number, number> = { 0: SEAL_UNLOCK_COSTS[0], 2: SEAL_UNLOCK_COSTS[1], 6: SEAL_UNLOCK_COSTS[2], 8: SEAL_UNLOCK_COSTS[3] };
   for (let i = 0; i < GRID_SIZE; i++) {
-    const isSeal = sealCostMap[i] !== undefined;
+    const isSeal = SEAL_INDICES.includes(i);
     cells.push({
       index: i,
       unlocked: !isSeal,
-      unlockCost: sealCostMap[i],
       unit: null,
       sealBroken: !isSeal,
     });
@@ -25,14 +25,22 @@ export function createInitialGrid(): GridCell[] {
   return cells;
 }
 
-/** 解封四角封印（金币消耗） */
+/** 四角封印的价格按「已解封数量」递增：先解封任意一个都最便宜。
+ *  不再固定左上角 1500 / 右上 3000 —— 玩家可任选第一个解锁的格子。 */
+export function sealUnlockCost(cells: GridCell[]): number {
+  const unlockedCount = SEAL_INDICES.filter(i => cells[i]?.unlocked).length;
+  return SEAL_UNLOCK_COSTS[Math.min(unlockedCount, SEAL_UNLOCK_COSTS.length - 1)];
+}
+
+/** 解封四角封印（金币消耗，按解封次数计价） */
 export function unlockSealCell(cells: GridCell[], index: number, gold: number): { ok: boolean; newGold: number } {
   const cell = cells[index];
-  if (!cell || cell.unlocked || !cell.unlockCost) return { ok: false, newGold: gold };
-  if (gold < cell.unlockCost) return { ok: false, newGold: gold };
+  if (!cell || cell.unlocked || !SEAL_INDICES.includes(index)) return { ok: false, newGold: gold };
+  const cost = sealUnlockCost(cells);
+  if (gold < cost) return { ok: false, newGold: gold };
   cell.unlocked = true;
   cell.sealBroken = true;
-  return { ok: true, newGold: gold - cell.unlockCost };
+  return { ok: true, newGold: gold - cost };
 }
 
 /** Boss 震碎一个封印：找第一个未解封的角 */
