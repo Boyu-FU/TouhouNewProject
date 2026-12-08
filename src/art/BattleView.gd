@@ -299,7 +299,8 @@ func _draw_grid() -> void:
 			draw_rect(Rect2(center.x - 2, center.y - 11, 4, 20), Color("#c87832", 0.8))
 			draw_arc(center + Vector2(0, -10), 6.0, PI, TAU, 12, ink, 2.0)
 			draw_circle(center + Vector2(0, -2), 2.2, Color("#fff3b0"))
-			_text_center(center + Vector2(0, size * 0.5 + 2), "%dG" % int(cell.get("cost", 0)), 11, ink)
+			# 金额不在格子上显示，点击后由确认框给出（按解封次数递增）
+			_text_center(center + Vector2(0, size * 0.5 + 2), "点击解锁", 11, ink)
 		if i == selected_cell or i == hover_cell:
 			var col: Color = Color("#4ecdc4") if i == selected_cell else Color("#ffffff")
 			draw_rect(r.grow(3.0), col, false, 2.5)
@@ -364,20 +365,22 @@ func _draw_towers() -> void:
 		var phase: float = t * 2.0 + float(i) * 0.8
 		var bob: float = sin(phase) * 2.0
 		var name_text: String = String(cfg.get("name", ""))
+		# 棋子贴着格子下沿摆放（不再悬在正中）
+		var bottom_bias: float = 14.0
 		# 脚下投影
-		_draw_shadow(center + Vector2(2, 22), 26.0, 8.0, Color(0, 0, 0, 0.32))
+		_draw_shadow(center + Vector2(2, 22 + bottom_bias), 26.0, 8.0, Color(0, 0, 0, 0.32))
 		# 三星金色光环
 		if lvl >= 3:
-			_draw_ring(center + Vector2(0, 16), 27.0 + 2.0 * sin(t * 3.0), Color("#ffd93d", 0.8), 2.5)
+			_draw_ring(center + Vector2(0, 16 + bottom_bias), 27.0 + 2.0 * sin(t * 3.0), Color("#ffd93d", 0.8), 2.5)
 		# ---- 立体底座（Godot StyleBoxFlat：圆角 + 阴影 + 内高光）----
-		var base_rect := Rect2(center.x - 26, center.y + 6 + bob, 52, 16)
+		var base_rect := Rect2(center.x - 26, center.y + 6 + bottom_bias + bob, 52, 16)
 		draw_style_box(_panel_style(faction.darkened(0.55), Color("#4a3525"), 8), base_rect)
 		draw_style_box(_panel_style(faction.darkened(0.25), Color("#4a3525"), 8), Rect2(base_rect.position.x, base_rect.position.y - 3, base_rect.size.x, base_rect.size.y))
 		draw_rect(Rect2(base_rect.position.x + 4, base_rect.position.y + 1, base_rect.size.x - 8, 3), Color(1, 1, 1, 0.25))
 		# ---- 立绘主体：放大圆角卡片（Godot StyleBoxFlat 圆角 + 描边）----
 		var card_w: float = 54.0
 		var card_h: float = 62.0
-		var card := Rect2(center.x - card_w * 0.5, center.y - card_h + 10 + bob, card_w, card_h)
+		var card := Rect2(center.x - card_w * 0.5, center.y - card_h + 10 + bottom_bias + bob, card_w, card_h)
 		draw_style_box(_panel_style(Color("#ffffff"), Color("#4a3525"), 10), card)
 		var tex: Texture2D = _portrait(String(cfg.get("id", "")))
 		if tex != null:
@@ -418,8 +421,8 @@ func _draw_towers() -> void:
 			draw_circle(card.end + Vector2(-4, -8), 3.6, Color("#69b7ff", 0.95))
 			draw_circle(card.end + Vector2(-4, -8), 7.0, Color("#69b7ff", 0.3))
 		# 血/蓝条
-		_draw_bar(center + Vector2(-26, 25), 52, 4, 1.0, faction, 0.0)
-		_draw_bar(center + Vector2(-26, 31), 52, 3, float(u["mp"]) / 100.0, Color("#69b7ff"), 0.0)
+		_draw_bar(center + Vector2(-26, 25 + bottom_bias), 52, 4, 1.0, faction, 0.0)
+		_draw_bar(center + Vector2(-26, 31 + bottom_bias), 52, 3, float(u["mp"]) / 100.0, Color("#69b7ff"), 0.0)
 
 func _draw_bar(pos: Vector2, width: float, height: float, ratio: float, col: Color, _unused: float) -> void:
 	draw_rect(Rect2(pos.x, pos.y, width, height), Color("#0b0d1a"))

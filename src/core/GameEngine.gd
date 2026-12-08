@@ -9,7 +9,8 @@ signal banner(message: String)
 signal game_over(win: bool, wave: int, stats: Dictionary)
 signal core_replace_requested(config: Dictionary)
 
-const SEAL_COSTS: Dictionary = {0: 1500, 2: 3000, 6: 5000, 8: 8000}
+const SEAL_COSTS: Array[int] = [1500, 3000, 5000, 8000]
+const SEAL_INDICES: Array[int] = [0, 2, 6, 8]
 const SHOP_LEVEL_COSTS: Array[int] = [0, 300, 600, 1000, 1500]
 const SR_CHANCES: Array[float] = [0.12, 0.22, 0.35, 0.50, 0.65]
 const KILL_THRESHOLDS: Array[int] = [6, 15, 28, 45, 66, 91, 120, 153, 190]
@@ -125,8 +126,8 @@ func start() -> void:
 	grid.clear()
 	for i in range(9):
 		grid.append({
-			"index": i, "unlocked": i != 0 and i != 2 and i != 6 and i != 8,
-			"cost": SEAL_COSTS.get(i, 0), "unit": null,
+			"index": i, "unlocked": not SEAL_INDICES.has(i),
+			"unit": null,
 		})
 	var reimu: Dictionary = _make_unit(GameData.unit("ssr_reimu"), 4)
 	grid[4]["unit"] = reimu
@@ -260,10 +261,21 @@ func sell_bag(index: int) -> bool:
 	changed.emit()
 	return true
 
+## 下一个封印的解封价格：按「已解封数量」递增，玩家可任选第一个解锁的角（都最便宜）
+func next_seal_cost() -> int:
+	var unlocked_count: int = 0
+	for i in SEAL_INDICES:
+		if bool(grid[i]["unlocked"]):
+			unlocked_count += 1
+	return SEAL_COSTS[mini(unlocked_count, SEAL_COSTS.size() - 1)]
+
 func unlock_seal(cell_index: int) -> bool:
 	var cell: Dictionary = grid[cell_index]
-	var cost: int = int(cell.get("cost", 0))
-	if cell["unlocked"] or cost <= 0 or gold < cost:
+	if cell["unlocked"] or not SEAL_INDICES.has(cell_index):
+		toast.emit("阵眼已开启")
+		return false
+	var cost: int = next_seal_cost()
+	if gold < cost:
 		toast.emit("金币不足或阵眼已开启")
 		return false
 	add_gold(-cost)

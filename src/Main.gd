@@ -590,6 +590,15 @@ func _run_verify() -> void:
 	engine.wave = 0
 	engine.vfx.clear()
 
+	# ===== 解锁计价：按已解封次数递增，任选首个最便宜 =====
+	engine.start()
+	engine.gold = 20000
+	check.call(engine.next_seal_cost() == 1500, "首个封印解封价 1500（任选角）")
+	check.call(engine.unlock_seal(8), "可先解封右下角")
+	check.call(engine.gold == 18500, "右下角首个解封只花 1500")
+	check.call(engine.next_seal_cost() == 3000, "第二次解封价 3000")
+	check.call(engine.unlock_seal(0) and engine.gold == 15500, "第二次解封再花 3000")
+
 	print("=== 结果: %d 通过 / %d 失败 ===" % [tally["pass"], tally["fail"]])
 	get_tree().quit(1 if int(tally["fail"]) > 0 else 0)
 

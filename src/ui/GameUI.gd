@@ -10,6 +10,7 @@ var battle: BattleView
 var font: Font
 var hot: Array[Dictionary] = []
 var modal: String = ""
+var pending_unlock: Dictionary = {}  # {"kind": "seal"/"bag", "index": int}
 var title_active: bool = true
 var tutorial_page: int = 0
 var selected_bag: int = -1
@@ -47,6 +48,8 @@ func show_toast(text: String) -> void:
 func close_modal() -> void:
 	if modal == "tutorial":
 		Settings.mark_tutorial_seen()
+	if modal == "unlock_confirm":
+		pending_unlock.clear()
 	modal = ""
 
 func _process(delta: float) -> void:
@@ -245,25 +248,17 @@ func _draw_shop() -> void:
 		hot.append({"id": "buy_%d" % i, "rect": r, "enabled": true})
 		var id: String = String(cfg.get("id", ""))
 		_draw_portrait(id, Rect2(r.position.x + 4, r.position.y + 4, 120, 88), border)
-		# 人物名称：白底条 + 深棕艺术字（沿用面板白底风格，高对比）
+		# 人物名称：浮于人物图像上方的深色条，完整显示不截断
 		var nm: String = String(cfg.get("name", ""))
-		var max_w: float = r.size.x - 18.0
+		var strip := Rect2(r.position.x + 4, r.position.y + 4, 120, 24)
+		draw_style_box(_style(Color("#4a3525", 0.82), border, 4), strip)
 		var nm_size: int = 15
-		while nm_size > 11 and ArtText.width(font, nm, nm_size) > max_w:
+		while nm_size > 10 and ArtText.width(font, nm, nm_size) > strip.size.x - 8.0:
 			nm_size -= 1
-		if ArtText.width(font, nm, nm_size) > max_w:
-			var cut: String = ""
-			for ch in nm:
-				if ArtText.width(font, cut + String(ch) + "…", nm_size) > max_w:
-					break
-				cut += String(ch)
-			nm = cut + "…"
 		var nm_w: float = ArtText.width(font, nm, nm_size)
-		var nm_x: float = r.position.x + (r.size.x - nm_w) * 0.5
-		draw_style_box(_style(Color("#fffdf6"), border, 4),
-			Rect2(nm_x - 5, r.position.y + 90, nm_w + 10, nm_size + 8))
-		ArtText.draw(self, font, Vector2(nm_x, r.position.y + 90 + nm_size + 4), nm, nm_size,
-			Color("#2e2016"), ArtText.Style.MEDIUM, Color("#fff8e8"))
+		var nm_x: float = strip.position.x + (strip.size.x - nm_w) * 0.5
+		ArtText.draw(self, font, Vector2(nm_x, strip.position.y + strip.size.y - 5), nm, nm_size,
+			Color("#fff8e8"), ArtText.Style.MEDIUM, Color("#2e2016"))
 		# 稀有度 · 势力：单行紧贴名称下方
 		var faction: String = GameData.faction_name(String(cfg.get("faction", "")))
 		_art(Vector2(r.position.x + 6, r.position.y + 126), "%s · %s" % [rarity, faction], 11, border, ArtText.Style.LIGHT)
@@ -366,6 +361,7 @@ func _draw_modal() -> void:
 	match modal:
 		"detail": _draw_detail()
 		"sell_confirm": _draw_sell_confirm()
+		"unlock_confirm": _draw_unlock_confirm()
 		"replace": _draw_replace()
 		"tutorial": _draw_tutorial()
 		"global_settings": _draw_global_settings()
@@ -398,6 +394,21 @@ func _draw_difficulty() -> void:
 		if active:
 			_text(Vector2(846, 295 + float(i) * 60), "✓", 20, Color("#2f7d5b"))
 	_button("diff_start", Rect2(640, 522, 280, 46), "确认并开始", true, Color("#ef476f"))
+
+## 解锁二次确认：封印格/背包扩容的价格只在点击后显示，按解锁次数递增
+func _draw_unlock_confirm() -> void:
+	var kind: String = String(pending_unlock.get("kind", ""))
+	var cost: int = engine.next_seal_cost() if kind == "seal" else (3000 if engine.bag_unlocked == 6 else 6000)
+	var title: String = "解锁阵眼 %d" % (int(pending_unlock.get("index", 0)) + 1) if kind == "seal" else "扩容背包至 %d 格" % (engine.bag_unlocked + 1)
+	var r := Rect2(440, 250, 400, 240)
+	_panel(r, Color("#fffdf6"), Color("#4a3525"))
+	_art(Vector2(470, 292), title, 24, Color("#2e2016"), ArtText.Style.TITLE)
+	var affordable: bool = engine.gold >= cost
+	_art(Vector2(470, 336), "需要 %d G%s" % [cost, "" if affordable else "（金币不足）"], 20,
+		Color("#ff6b6b") if not affordable else Color("#a87500"), ArtText.Style.STRONG)
+	_button("cancel_unlock", Rect2(470, 400, 160, 46), "取消", true, Color("#b8c9d6"))
+	var confirm_id: String = "confirm_seal" if kind == "seal" else "confirm_bag"
+	_button(confirm_id, Rect2(650, 400, 160, 46), "确认解锁", affordable, Color("#65d6ad"))
 
 ## 高价值单位出售二次确认（docs/ui/godot-ui.md §4 缺口6）
 func _draw_sell_confirm() -> void:
@@ -650,11 +661,15 @@ func _gui_input(event: InputEvent) -> void:
 					selected_bag = -1
 					battle.selected_cell = cell
 					return
-			battle.selected_cell = cell
-			var u: Variant = engine.grid[cell]["unit"]
-			if u != null:
-				selected_uid = int(u["uid"])
-				modal = "detail"
+		battle.selected_cell = cell
+		var u: Variant = engine.grid[cell]["unit"]
+		if u != null:
+			selected_uid = int(u["uid"])
+			modal = "detail"
+		elif not bool(engine.grid[cell]["unlocked"]):
+			# 点击封印格：先弹确认框显示当前价格
+			pending_unlock = {"kind": "seal", "index": cell}
+			modal = "unlock_confirm"
 		else:
 			battle.selected_cell = -1
 
@@ -696,7 +711,9 @@ func _handle_action(id: String) -> void:
 			if not id_cfg.is_empty():
 				engine.set_pity_target(id_cfg)
 		"expand_bag":
-			engine.expand_bag()
+			if engine.bag_unlocked < 8:
+				pending_unlock = {"kind": "bag", "index": -1}
+				modal = "unlock_confirm"
 		"start_wave":
 			engine.start_next_wave()
 		_:
@@ -777,6 +794,19 @@ func _handle_modal_click(p: Vector2) -> void:
 					if u != null and int(u["uid"]) == selected_uid:
 						engine.sell_cell(int(c["index"]))
 						break
+				modal = ""
+			"cancel_unlock":
+				pending_unlock.clear()
+				modal = ""
+			"confirm_seal":
+				if engine.unlock_seal(int(pending_unlock.get("index", 0))):
+					show_banner("封印解除！")
+				pending_unlock.clear()
+				modal = ""
+			"confirm_bag":
+				if engine.expand_bag():
+					show_banner("背包扩容成功")
+				pending_unlock.clear()
 				modal = ""
 			"ask_sell":
 				modal = "sell_confirm"
