@@ -196,19 +196,48 @@ strongest/lowestHp/densest/slowed）、`shape`（single/circle/fan/line/ring/cha
 
 ## 第 5 部分 · 同步进度跟踪（完成一项勾一项）
 
-- [x] G1 环形跑道循环 — `EnemyEntity.updateEnemy` progress 归零 + onEnemyLoop 事件（b15bbc7）
-- [x] G2 判负改场上总数 cap — `loseMonsterCap=40`，出怪/每帧双重判定，无漏怪（b15bbc7）
-- [x] G3 连续出怪 — `checkWaveEnd` 队列空即结算 + `interWaveGap` 倒计时（b15bbc7）
-- [x] G4 第 50 波清场通关 — `waveClearing` 态，杀光才胜（b15bbc7）
-- [x] G5 四档难度 — types `DIFFICULTIES`/`setDifficulty`/快照（b15bbc7）
-- [x] G6 点开始后选难度弹窗 — 新增 `DifficultyModal` + 标题→难度→教程流程（b15bbc7）
-  - 验证：npm run verify 21/21；npm run build ✓；npm run simulate 常规 2/2 通关
-- [ ] G7 伤害/状态契约对齐
-- [ ] G8 TD 技能字段
-- [ ] G9 7 羁绊对齐
-- [ ] G10 本局存档
-- [ ] G11 粒子池 + Boss 演出
-- [ ] G12 艺术字
-- [ ] G13 音频统一（保留 web Opus）
-- [ ] G14 验证脚本对齐
-- [ ] G15 docs 同步（本文件即载体）
+> **全部功能已于 2026-12-08 同步完成**，逐项提交见下。最终验证：`npm run verify` 26/26 ✓、
+> `npm run build` ✓、`npm run lint` 0 error。`npm run simulate` 支持 DIFFICULTY/TRIALS。
+
+### P0 组（b15bbc7）
+- [x] G1 环形跑道循环 — `EnemyEntity.updateEnemy` progress `%1` 归零 + `onEnemyLoop`/portal 事件
+- [x] G2 判负改场上总数 cap — `loseMonsterCap=40`，出怪/每帧双重判定，取消漏怪；`leaks` 概念移除
+- [x] G3 连续出怪 — `checkWaveEnd` 队列空即结算 + `interWaveGap` 倒计时（由难度决定）
+- [x] G4 第 50 波清场通关 — `waveClearing` 态，杀光场上怪才 `_finish(true)`
+- [x] G5 四档难度 — types `DIFFICULTIES`（gap 12/9/7/5，cap 40）+ `setDifficulty` + 快照
+- [x] G6 点开始后选难度弹窗 — 新增 `DifficultyModal` + 标题→难度→教程流程；教程/顶栏 30→40 文案同步
+
+### P1 组（a9bf945 / c48c33d / 3eaf386）
+- [x] G7 伤害/状态契约 — web 原有 v3.8 契约已覆盖（法抗/DOT 三通道/控制上限/Boss 保护），回归断言通过
+- [x] G8 TD 技能字段 — 从 master 数据生成 `tdSkillFields.ts`（129 技能覆盖）；扩展 `SkillParams` 类型；
+  新增 `TDSkill.ts`（selectBySelector/shapeHits）；引擎 fireShot 消费 cadence + new effects
+- [x] G9 7 羁绊对齐 — `CombatSystem.buildCombatProfile` 已含 master 全部 7 档效果（时停/金币增伤/弹道×3/处决/粉碎），保持一致
+- [x] G10 本局存档 — 新增 `RunSave.ts`（对齐 master run.save 字段）；引擎 `saveRun/loadRun/hasSave/deleteSave`；
+  标题页"继续上次进度" + 顶栏 💾 保存按钮
+- [x] G14 验证脚本对齐 — verify 26/26（新增环形跑道/难度/存档/TD 字段/粒子/Boss 断言）；
+  simulate 支持 `DIFFICULTY`/`TRIALS` 环境变量，honoring 难度间隔
+
+### P2 组（8d07878）
+- [x] G11 粒子池 + Boss 演出 — `VfxSystem.ParticlePool`（上限 180，低画质 90）+ quake/enrage/portal 事件；
+  引擎 Boss 出生 quake、半血 enrage（含 DOT 路径）、循环怪 portal；ArenaRenderer 抖动/地裂/脉冲/粒子层绘制
+- [x] G12 艺术字 — `index.css` 新增 5 档 `.art-text*` 类（白/米白底 + 深棕字 + 描边/投影/高光）；
+  应用到标题/难度弹窗/商店卡/背包名
+- [x] G13 音频 — **决策：保留 web Opus**（浏览器兼容更好），文档标注与 master MP3 的差异，不强行统一
+- [x] G15 docs 同步 — 本规格文档在 master 与 web-design 双分支均存在，逐项回写状态与证据
+- [x] G7 伤害/状态契约对齐（已覆盖，见上）
+- [x] G8 TD 技能字段（c48c33d）
+- [x] G9 7 羁绊对齐（已一致，见上）
+- [x] G10 本局存档（a9bf945）
+- [x] G11 粒子池 + Boss 演出（8d07878）
+- [x] G12 艺术字（8d07878）
+- [x] G13 音频统一（决策保留 web Opus，见上）
+- [x] G14 验证脚本对齐（3eaf386）
+- [x] G15 docs 同步（本文件即载体）
+
+## 第 6 部分 · 已知差异（有意为之，非缺口）
+
+1. **音频格式**：web 保留 Opus（浏览器兼容），master 用 MP3（Godot 兼容）；功能等价。
+2. **艺术字实现**：web 用 CSS `text-shadow`/`-webkit-text-stroke`，master 用 CanvasItem 自绘；视觉风格一致（白底深棕字）。
+3. **单位表现**：web 保留 Q 版 chibi 立绘 + 2.5D 场景装饰（web 独有风格），master 用 Godot 立体棋子；都不使用伪人形骨骼。
+4. **7 羁绊实现位置**：web 在 `CombatSystem.buildCombatProfile` 集中映射，master 在 `_build_profile` + `_update_seven`；效果一致。
+5. **存档后端**：web 用 localStorage（key `thtd_run_save_v1`），master 用 `user://run.save`；字段契约一致。
