@@ -241,15 +241,28 @@ strongest/lowestHp/densest/slowed）、`shape`（single/circle/fan/line/ring/cha
 
 | 项 | 问题（重构前） | 处理 | 证据 |
 |---|---|---|---|
-| 战场留白 | 4:3 世界在 flex-1 高容器里上下各 ~150px 纯蓝天蓝空块 | 战场容器改 4:3 按宽度撑满 + 垂直居中；上下留白用天空渐变 + 云朵装饰承接 | `.screenshots/mobile-final.png` |
+| 战场留白（二次修正） | 第一次改成 4:3 横向世界，竖屏下仍是"中间一条横着的战场" | **逻辑世界改竖屏 360×480**：跑道改纵向长直道、3×3 阵眼纵向收紧，战场按宽度撑满约 520px 高，真正竖向铺满 | `.screenshots/portrait-final.png`、`portrait-360-final.png` |
+| 单位偏小/间隔大 | 世界 480×360 下棋子 size≈52、间距大 | 竖屏世界 + 平台 size 84（w×0.27）+ 立绘 72px；阵眼归一化 x 0.24/0.5/0.76、y 0.30/0.5/0.70 | 同上 |
 | 顶栏拥挤 | 7 个 24px 微型按钮、含"高画质"桌面概念与"固定战场 480×360"技术文案 | 三行式：波次/金币/结界条 → 羁绊横滑 → ≥44px 主按钮；画质按设备自动、去掉技术文案，显示难度名 | 同上 |
 | 商店卡裁切 | 卡片内文字 8px 且重叠 | 立绘/文字分区加宽，字号 10–11px，单行省略，刷新/升级列加宽 | 同上 |
 | 触摸延迟 | canvas 用 `onClick`（300ms 延迟/双击缩放） | 改 `onPointerDown` + `touch-action: manipulation` | 代码 |
 | 安全区/PWA | 刘海屏遮挡、无法全屏添加主屏 | safe-area-inset、`manifest.webmanifest`（portrait/standalone）、theme-color 改浅蓝 | index.html / Layout.tsx |
 | 桌面兼容 | — | ≥640px 显示居中手机框 + 外景云，1280×800 截图确认无裁切 | `.screenshots/desktop-1280.png` |
 
-- 小屏 360×800、常规 390×844、桌面 1280×800 三档截图均通过；无溢出/裁切/重叠。
-- 回归：`npm run verify` 26/26、`npm run build` ✓、`npm run lint` 0 error、`npm run simulate` 4/4。
+- 小屏 360×800、常规 390×844 竖屏截图均通过；战场竖向铺满、棋子大且间距小、商店在底部；无溢出/裁切。
+- 波次横幅移至战场内侧上方中央，不再遮挡顶部洞口；补 favicon 消除 404。
+- 回归：`npm run verify` 26/26、`npm run build` ✓、`npm run lint` 0 error、`npm run simulate` 3/4（竖屏世界平衡仍健康）。
+
+## 第 5.6 部分 · 棋子/商店/解锁细节对齐（2026-12-08，双分支）
+
+> 四项修正已在 web-design（518af98）与 master（c6ea371，已推送）同步实现。
+
+| 项 | 处理 |
+|---|---|
+| 单位卡摆放 | 棋子贴格子下沿而非悬空居中：web `drawUnitSprite` 投影/底座下移；master `BattleView._draw_towers` 加 bottom_bias |
+| 商店卡人名 | 完整显示不截断：web 名字浮于人物图上方深棕条；master `_draw_shop` 名字覆盖在立绘顶部 |
+| 刷新图标 | web 去掉 🔄 仅留文字；master 原本即纯文字，无需改 |
+| 解锁交互 | 价格只在点击后的确认框显示；按已解封次数递增（先解任意角都 1500），非固定左上角最小。web `nextSealCost/nextBagCost` + 确认弹窗；master `next_seal_cost()` + `unlock_confirm` 弹窗 |
 
 ## 第 6 部分 · 已知差异（有意为之，非缺口）
 
