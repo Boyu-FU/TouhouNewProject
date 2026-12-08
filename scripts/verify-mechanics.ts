@@ -16,6 +16,7 @@ import { FACTION_RSRS } from '../src/data/factionUnits';
 import { buildSaveData, parseSaveData, restoreRun, packUnit, unpackUnit, writeRun, readRun, hasRun, deleteRun } from '../src/engine/RunSave';
 import { selectBySelector, shapeHits } from '../src/engine/TDSkill';
 import { TD_SKILL_FIELDS } from '../src/data/tdSkillFields';
+import { ParticlePool, VfxSystem } from '../src/canvas/VfxSystem';
 
 function forceBuy(engine: GameEngine, id: string) {
   const cfg = [...N_STACK_UNITS, ...N_UPGRADE_UNITS, ...Object.values(FACTION_RSRS).flat()]
@@ -445,6 +446,48 @@ function forceBuy(engine: GameEngine, id: string) {
   assert.equal(single.length, 1);
   assert.equal(single[0].id, target.id);
   console.log('✓ v4.2 TD 字段覆盖 / shape / selector 结算');
+}
+
+// 23. v4.5 粒子池 + Boss 演出事件
+{
+  const pool = new ParticlePool();
+  pool.emit(100, 100, '#ff4d6d', 14, 140, 0.8);
+  assert.equal(pool.all().length, 14);
+  pool.tick(0.4);
+  assert.ok(pool.all().length <= 14, '粒子随寿命衰减');
+  // 超预算环形复用，不会超过 180
+  for (let i = 0; i < 30; i++) pool.emit(50, 50, '#fff', 20);
+  assert.ok(pool.all().length <= 180, '粒子池上限 180');
+
+  const vfx = new VfxSystem();
+  vfx.spawn('quake', 200, 100, 20);
+  assert.equal(vfx.seismic, 0.45, 'Boss 降临触发抖动');
+  assert.ok(vfx.all().some(e => e.kind === 'quake'));
+  assert.ok(vfx.particles.all().length > 0, 'Boss 降临喷射碎屑');
+  vfx.spawn('enrage', 200, 100, 18);
+  assert.ok(vfx.all().some(e => e.kind === 'enrage'));
+  vfx.setQuality('low');
+  vfx.tick(0.016);
+  assert.equal(vfx.seismic, 0, '低画质关闭抖动');
+  console.log('✓ v4.5 粒子池上限 / Boss 降临·狂怒演出');
+}
+
+// 24. Boss 半血狂怒事件（引擎侧）
+{
+  const bossCfg = Object.values(ENEMY_CONFIGS).find(c => c.isBoss)!;
+  assert.ok(bossCfg, '存在 Boss 配置');
+  const e = new GameEngine();
+  const events: string[] = [];
+  e.addListener({ onVfx: a => events.push(a.kind) });
+  const boss = createEnemy(bossCfg, 1);
+  boss.hp = boss.maxHp * 0.4; // 直接压到半血以下
+  e.enemies.push(boss);
+  e.tick(1 / 30);
+  assert.ok(events.includes('enrage'), 'Boss 半血应触发狂怒演出');
+  events.length = 0;
+  e.tick(1 / 30);
+  assert.ok(!events.includes('enrage'), '狂怒只触发一次');
+  console.log('✓ v4.5 Boss 半血狂怒单次触发');
 }
 
 console.log('\n全部关键机制验证通过 ✅');

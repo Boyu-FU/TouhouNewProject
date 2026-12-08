@@ -7,7 +7,7 @@ import { CORE_INDEX, WORLD_WIDTH, WORLD_HEIGHT } from '@/types';
 import { RARITY_COLORS, gridCenter, currentAttack } from '@/engine/TowerEntity';
 import { TRACK_POINTS, trackPosAt } from '@/engine/EnemyEntity';
 import type { SynergySnapshot } from '@/engine/SynergyManager';
-import type { VfxEvent } from './VfxSystem';
+import type { VfxEvent, Particle } from './VfxSystem';
 
 export interface FloatText {
   x: number; y: number; text: string; color: string; life: number; vy: number;
@@ -22,6 +22,7 @@ export interface RenderState {
   summons?: SummonInstance[];
   floats: FloatText[];
   vfx?: readonly VfxEvent[];
+  particles?: readonly Particle[];
   hoveredGridIndex?: number | null;
   synergy: SynergySnapshot | null;
   portraits?: Map<string, HTMLImageElement>;
@@ -630,9 +631,48 @@ function drawVfx(ctx: CanvasRenderingContext2D, state: RenderState) {
         }
         break;
       }
+      case 'quake': {
+        // Boss 降临：地裂放射线 + 扩散冲击环
+        ctx.lineWidth = 3;
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2;
+          const r0 = e.radius * (1 - t) * 0.2;
+          const r1 = e.radius * (1 - t * 0.4);
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0 * 0.4);
+          ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1 * 0.4);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = t * 0.6;
+        ctx.beginPath(); ctx.ellipse(0, 0, e.radius * (1 - t * 0.5), e.radius * 0.35 * (1 - t * 0.5), 0, 0, Math.PI * 2); ctx.stroke();
+        break;
+      }
+      case 'enrage': {
+        // Boss 半血狂怒：红色脉冲环
+        ctx.lineWidth = 5;
+        ctx.globalAlpha = t * 0.8;
+        ctx.beginPath(); ctx.arc(0, -12, e.radius * (1 - t * 0.5), 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = t * 0.25;
+        ctx.beginPath(); ctx.arc(0, -12, e.radius * (1 - t * 0.5), 0, Math.PI * 2); ctx.fill();
+        break;
+      }
+      case 'portal': {
+        // 循环怪回到起点：紫色传送环
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(0, 0, e.radius * t, e.radius * 0.4 * t, 0, 0, Math.PI * 2); ctx.stroke();
+        break;
+      }
     }
     ctx.restore();
   }
+  // 粒子层（最后绘制，覆盖在特效之上）
+  for (const p of state.particles ?? []) {
+    const pos = project(p.x, p.y, w, h);
+    ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(pos.x - p.size / 2, pos.y - p.size / 2, p.size, p.size);
+  }
+  ctx.globalAlpha = 1;
 }
 
 /** 地面之上的直立对象 */

@@ -47,7 +47,7 @@ export interface EngineListener {
   onBagExpand?(unlockedTo: number, cost: number): void;
   onSealUnlocked?(cellIndex: number): void;
   onSkillCast?(unitName: string, skillName: string): void;
-  onVfx?(args: { x: number; y: number; radius: number; kind: 'ultimate' | 'support' | 'stun' | 'summon' | 'execute'; effect: string }): void;
+  onVfx?(args: { x: number; y: number; radius: number; kind: 'ultimate' | 'support' | 'stun' | 'summon' | 'execute' | 'quake' | 'enrage' | 'portal'; effect: string }): void;
   onBanner?(text: string): void;
   onUnitUnlock?(configId: string): void;
   /** 怪物绕完一圈回到起点（环形跑道演出，可选监听） */
@@ -123,6 +123,8 @@ export class GameEngine {
   private attackCooldowns = new Map<string, number>();
   /** v4.2：每个单位的普攻序号，用于 cadence（每第 N 次普攻触发） */
   private attackSeq = new Map<string, number>();
+  /** v4.5：已触发狂怒的 Boss（半血首次触发一次） */
+  private enragedBosses = new Set<string>();
   private skillCooldowns = new Map<string, number>();
   private sevenCooldowns = new Map<string, number>();
   private barrierUntil = 0;
@@ -296,6 +298,10 @@ export class GameEngine {
       }
       this.enemies.push(inst);
       this.emit('onEnemySpawn', inst);
+      // v4.5 Boss 降临演出：地裂 + 碎屑 + 地面抖动
+      if (inst.config.isBoss) {
+        this.emit('onVfx', { x: inst.x, y: inst.y, radius: inst.config.size * 2.4, kind: 'quake', effect: 'quake' });
+      }
     }
   }
 
@@ -307,7 +313,11 @@ export class GameEngine {
         if (amount > 0) e.lastHitBy = sourceId;
       });
       if (e.hp <= 0) { this.killEnemy(e); continue; }
-      if (looped) this.emit('onEnemyLoop', e);
+      this.checkBossEnrage(e); // 含 DOT 伤害路径（不经过弹道）
+      if (looped) {
+        this.emit('onEnemyLoop', e);
+        this.emit('onVfx', { x: e.x, y: e.y, radius: e.config.size * 1.2, kind: 'portal', effect: 'portal' });
+      }
     }
     this.enemies = this.enemies.filter(e => e.hp > 0);
     this.emit('onMonstersAliveChange', this.enemies.length);
@@ -536,6 +546,7 @@ export class GameEngine {
       });
       this.damageByUnit.set(h.projectile.owner, (this.damageByUnit.get(h.projectile.owner) ?? 0) + actual);
       h.enemy.lastHitBy = h.projectile.owner;
+      this.checkBossEnrage(h.enemy);
       if (meta?.execute) {
         this.emit('onVfx', { x: h.enemy.x, y: h.enemy.y, radius: 0, kind: 'execute', effect: 'execute' });
       }
@@ -610,6 +621,15 @@ export class GameEngine {
     this.projectiles = this.projectiles.filter(p => p.alive);
     this.enemies = this.enemies.filter(e => e.hp > 0);
     this.emit('onMonstersAliveChange', this.enemies.length);
+  }
+
+  /** v4.5 Boss 半血狂怒：首次跌破 50% 触发红色脉冲 + 碎屑 + 抖动 */
+  private checkBossEnrage(e: EnemyInstance) {
+    if (!e.config.isBoss || this.enragedBosses.has(e.id)) return;
+    if (e.hp > 0 && e.hp <= e.maxHp * 0.5) {
+      this.enragedBosses.add(e.id);
+      this.emit('onVfx', { x: e.x, y: e.y, radius: e.config.size * 2.0, kind: 'enrage', effect: 'enrage' });
+    }
   }
 
   private killEnemy(e: EnemyInstance) {
@@ -1216,6 +1236,8 @@ export class GameEngine {
     this.skillCooldowns.clear();
     this.sevenCooldowns.clear();
     this.triggeredEvents.clear();
+    this.enragedBosses.clear();
+    this.attackSeq.clear();
     this.damageByUnit.clear();
     this.barrierUntil = 0;
     this.teamKillXp = r.teamKillXp;

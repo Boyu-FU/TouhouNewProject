@@ -26,7 +26,7 @@ export const DifficultyModal: React.FC<Props> = ({ current, onConfirm }) => {
         <div className="text-center mb-1">
           <span className="chip bg-[#ffd93d] px-2 py-0.5 text-[10px] font-extrabold">难度选择</span>
         </div>
-        <div className="text-lg font-extrabold text-[#4a3525] text-center mb-1">选择你的挑战</div>
+        <div className="art-text-strong text-lg text-center mb-1">选择你的挑战</div>
         <div className="text-[10px] text-[#7a6651] text-center mb-4 leading-relaxed">
           场上怪物达到 40 只结界崩溃；怪物绕圈不会消失，杀不死的会一直跑。
         </div>

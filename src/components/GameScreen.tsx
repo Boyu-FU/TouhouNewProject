@@ -205,6 +205,11 @@ export const GameScreen: React.FC = () => {
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.setTransform(dpr * viewport.scale, 0, 0, dpr * viewport.scale,
           dpr * viewport.offsetX, dpr * viewport.offsetY);
+        // v4.5 Boss 降临/狂怒地面抖动：只抖战场不抖 UI（UI 是 DOM 层）
+        if (vfxRef.current.seismic > 0 && !lowQuality) {
+          const amp = vfxRef.current.seismic * 5 / viewport.scale;
+          ctx.translate((Math.random() - 0.5) * amp, (Math.random() - 0.5) * amp);
+        }
         clear(ctx, WORLD_WIDTH, WORLD_HEIGHT);
         drawTrack(ctx, WORLD_WIDTH, WORLD_HEIGHT);
         const state: RenderState = {
@@ -216,6 +221,7 @@ export const GameScreen: React.FC = () => {
           summons: engine.summons,
           floats: vfxRef.current.floats.all(),
           vfx: vfxRef.current.all(),
+          particles: vfxRef.current.particles.all(),
           hoveredGridIndex: hoveredRef.current,
           synergy: engine.synergy,
           portraits: portraitsRef.current,
@@ -437,7 +443,7 @@ export const GameScreen: React.FC = () => {
         <div className="absolute inset-0 z-[80] flex items-center justify-center bg-gradient-to-b from-[#4a3525]/85 to-[#2e2016]/90 backdrop-blur-[3px]">
           <div className="mx-5 w-full max-w-[440px] bg-[#fffdf6] border-4 border-[#4a3525] rounded-3xl p-7 text-center animate-pop" style={{ boxShadow: '0 10px 0 #4a3525' }}>
             <div className="text-5xl mb-3 animate-bob">🌸</div>
-            <div className="text-2xl font-extrabold text-[#4a3525] mb-1">幻想乡循环圈</div>
+            <div className="art-text-title text-2xl mb-1">幻想乡循环圈</div>
             <div className="text-[11px] text-[#7a6651] mb-5 leading-relaxed">十作核心阵眼塔防 · 环形跑道 · 自走棋商店</div>
             <button
               onClick={() => { setShowStart(false); setShowDifficulty(true); gameAudio.unlock(); }}
@@ -614,7 +620,7 @@ const BagBar: React.FC<BagBarProps> = ({ bag, unlocked, gold, onExpand, onSelect
                 {portrait && <img src={portrait} alt="" className="w-full h-full object-cover object-top" />}
               </div>
               <div className="absolute inset-x-0 bottom-0 h-1/2 flex flex-col items-center justify-end bg-gradient-to-t from-[#4a3525]/85 to-transparent pointer-events-none">
-                <span className="text-[9px] font-extrabold text-white leading-none drop-shadow">{u.config.name.slice(0, 3)}</span>
+                <span className="art-text-medium text-[9px] font-extrabold text-white leading-none drop-shadow">{u.config.name.slice(0, 3)}</span>
                 <span className="text-[9px] text-[#ffd93d] leading-none">
                   {u.config.rarity === 'R' || u.config.rarity === 'SR' ? '★'.repeat(u.level)
                     : u.config.rarity === 'N_STACK' ? `x${u.stacks ?? 1}` : `Lv${u.level}`}
@@ -676,7 +682,7 @@ const ShopBar: React.FC<ShopBarProps> = ({ engine, gold, refreshCost, onBuyUpgra
               <div className="absolute top-0 left-0 right-0 h-2" style={{ background: rarityRibbon[cfg.rarity] }} />
               {portrait && <img src={portrait} alt="" className="absolute left-0 top-2 h-[calc(100%-8px)] w-[58%] object-cover object-top" />}
               <div className="relative ml-[54%] h-full flex flex-col justify-center pr-1">
-                <div className="font-extrabold text-[10px] leading-tight truncate text-[#4a3525]">{cfg.name}</div>
+                <div className="art-text font-extrabold text-[10px] leading-tight truncate text-[#4a3525]">{cfg.name}</div>
                 <div className="text-[8px] text-[#7a6651] leading-tight truncate">
                   {cfg.rarity === 'R' || cfg.rarity === 'SR' ? FACTION_NAMES[cfg.faction] : isUpgrade ? '核心自机' : 'N 杂卡'}
                 </div>
