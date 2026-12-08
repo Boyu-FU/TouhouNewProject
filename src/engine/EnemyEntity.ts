@@ -130,10 +130,18 @@ export function updateEnemy(
 
   const speedPx = e.speed * e.slowFactor;
   e.progress += (speedPx / Math.max(1, TRACK_LENGTH_WORLD)) * dt;
+  // v4.7 环形跑道：怪物走完一圈回到起点继续循环，不会离场。
+  // 杀不死的怪一直跑，反复经过塔可被重复攻击；判负只看场上总数（见 GameEngine）。
+  let looped = false;
+  if (e.progress >= 1) {
+    e.progress = e.progress % 1;
+    looped = true;
+  }
   const pos = trackPosAt(e.progress);
   e.x = pos.x * WORLD_WIDTH;
   e.y = pos.y * WORLD_HEIGHT;
-  return e.progress >= 1;
+  // 返回值语义变更：true=本帧刚绕完一圈（供演出用），不再代表"离场/漏怪"。
+  return looped;
 }
 
 export type DamageKind = 'physical' | 'magic' | 'true';

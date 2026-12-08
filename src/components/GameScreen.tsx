@@ -7,7 +7,7 @@ import type { SynergySnapshot } from '@/engine/SynergyManager';
 import { portraitFor, chibiFor } from '@/data/portraits';
 import { ALL_CORE_UNITS } from '@/data/coreUnits';
 import { ALL_FACTION_RSRS } from '@/data/factionUnits';
-import { FACTION_NAMES, WORLD_WIDTH, WORLD_HEIGHT, type DeployedUnit, type UnitConfig, type FactionId } from '@/types';
+import { FACTION_NAMES, WORLD_WIDTH, WORLD_HEIGHT, DIFFICULTIES, type DeployedUnit, type UnitConfig, type FactionId, type Difficulty } from '@/types';
 import { SHOP_LEVEL_COST } from '@/engine/ShopSystem';
 import { canPierceWhenBagFull } from '@/engine/BoardAndBag';
 import { gridCenter } from '@/engine/TowerEntity';
@@ -23,6 +23,7 @@ import { ReplaceModal } from './ReplaceModal';
 import { UnitDetailModal } from './UnitDetailModal';
 import { GameOverModal } from './GameOverModal';
 import { TutorialModal } from './TutorialModal';
+import { DifficultyModal } from './DifficultyModal';
 import { useGameStore } from '@/store/useGameStore';
 import { tierBonusText } from '@/engine/SynergyManager';
 
@@ -59,7 +60,10 @@ export const GameScreen: React.FC = () => {
   const [engineReady, setEngineReady] = useState(false);
 
   const needTutorial = typeof window !== 'undefined' && !tutorialSeen();
-  const [showTutorial, setShowTutorial] = useState(needTutorial);
+  // v4.7 流程：标题 → 点开始游戏 → 难度弹窗 → 教程（首次）→ 开局
+  const [showStart, setShowStart] = useState(true);
+  const [showDifficulty, setShowDifficulty] = useState(false);
+  const [showTutorial, setShowTutorial] = useState(false);
   const [synergy, setSynergy] = useState<SynergySnapshot | null>(null);
   const [gold, setGold] = useState(300);
   const [showReplace, setShowReplace] = useState(false);
@@ -68,7 +72,8 @@ export const GameScreen: React.FC = () => {
   const [detailInstanceId, setDetailInstanceId] = useState<string | null>(null);
   const [detailLocation, setDetailLocation] = useState('');
   const [countdown, setCountdown] = useState(4);
-  const [paused, setPaused] = useState(needTutorial);
+  // v4.7：标题/难度/教程期间一律暂停，选完难度且教程结束后才开局
+  const [paused, setPaused] = useState(true);
   const [speed, setSpeed] = useState<1 | 2>(1);
   const [autoNext, setAutoNext] = useState(true);
   const [muted, setMuted] = useState(false);
@@ -310,6 +315,7 @@ export const GameScreen: React.FC = () => {
         wave={engine.wave}
         totalWaves={engine.totalWaves}
         monstersAlive={engine.enemies.length}
+        maxMonsters={engine.loseMonsterCap}
         gold={gold}
         paused={paused}
         speed={speed}
@@ -420,6 +426,42 @@ export const GameScreen: React.FC = () => {
         </div>
       )}
 
+      {showStart && (
+        <div className="absolute inset-0 z-[80] flex items-center justify-center bg-gradient-to-b from-[#4a3525]/85 to-[#2e2016]/90 backdrop-blur-[3px]">
+          <div className="mx-5 w-full max-w-[440px] bg-[#fffdf6] border-4 border-[#4a3525] rounded-3xl p-7 text-center animate-pop" style={{ boxShadow: '0 10px 0 #4a3525' }}>
+            <div className="text-5xl mb-3 animate-bob">🌸</div>
+            <div className="text-2xl font-extrabold text-[#4a3525] mb-1">幻想乡循环圈</div>
+            <div className="text-[11px] text-[#7a6651] mb-5 leading-relaxed">十作核心阵眼塔防 · 环形跑道 · 自走棋商店</div>
+            <button
+              onClick={() => { setShowStart(false); setShowDifficulty(true); gameAudio.unlock(); }}
+              className="cartoon-btn w-full py-3.5 bg-[#ffd93d] text-[#4a3525] text-[15px] font-extrabold"
+            >
+              ▶ 开始游戏
+            </button>
+            <div className="mt-4 text-[10px] text-[#a08b70]">
+              最高波次 {store.save.highestWave} · 通关 {store.save.totalWins} 次
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showDifficulty && (
+        <DifficultyModal
+          current={engine.difficulty}
+          onConfirm={(d: Difficulty) => {
+            engine.setDifficulty(d);
+            setShowDifficulty(false);
+            if (needTutorial) {
+              setShowTutorial(true);
+            } else {
+              setPaused(false);
+            }
+            showToast(`难度：${DIFFICULTIES[d].name}`);
+            rerender();
+          }}
+        />
+      )}
+
       {showTutorial && (
         <TutorialModal onClose={() => {
           markTutorialSeen();
@@ -445,7 +487,7 @@ export const GameScreen: React.FC = () => {
 
 // ---------- 顶部 ----------
 interface TopBarProps {
-  wave: number; totalWaves: number; monstersAlive: number; gold: number;
+  wave: number; totalWaves: number; monstersAlive: number; maxMonsters: number; gold: number;
   paused: boolean; speed: 1 | 2; autoNext: boolean; muted: boolean; countdown: number;
   lowQuality: boolean; onToggleQuality: () => void;
   onTogglePause: () => void; onCycleSpeed: () => void; onStartWave: () => void;
@@ -455,7 +497,7 @@ interface TopBarProps {
 }
 
 const TopBar: React.FC<TopBarProps> = ({
-  wave, totalWaves, monstersAlive, gold, paused, speed, autoNext, muted, countdown,
+  wave, totalWaves, monstersAlive, maxMonsters, gold, paused, speed, autoNext, muted, countdown,
   lowQuality, onToggleQuality,
   onTogglePause, onCycleSpeed, onStartWave, onToggleAuto, onToggleMute, waveActive, badges,
 }) => (
@@ -484,10 +526,10 @@ const TopBar: React.FC<TopBarProps> = ({
     <div className="flex items-center gap-1.5">
       <div className="flex flex-col leading-none">
         <span className="text-[#4a3525] font-extrabold text-[12px]">WAVE {wave}/{totalWaves}</span>
-        <span className="text-[9px] text-[#7a6651]">结界 {monstersAlive}/30 · 固定战场 480×360</span>
+        <span className="text-[9px] text-[#7a6651]">结界 {monstersAlive}/{maxMonsters} · 固定战场 480×360</span>
       </div>
       <div className="flex-1 h-2 rounded-full bg-[#e8e0cf] border-2 border-[#4a3525] overflow-hidden">
-        <div className="h-full bg-[#ff6b6b] transition-all" style={{ width: `${Math.min(100, monstersAlive / 30 * 100)}%` }} />
+        <div className="h-full bg-[#ff6b6b] transition-all" style={{ width: `${Math.min(100, monstersAlive / maxMonsters * 100)}%` }} />
       </div>
       <span className="chip bg-[#ffd93d] px-1.5 py-0.5 font-extrabold whitespace-nowrap">💰 {gold.toLocaleString()}</span>
       {!waveActive && (

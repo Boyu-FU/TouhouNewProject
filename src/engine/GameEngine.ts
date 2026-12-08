@@ -5,7 +5,11 @@
 import type {
   DeployedUnit, DotChannel, EnemyInstance, GridCell, Projectile, SummonInstance, UnitConfig, SkillDef, FactionId,
 } from '@/types';
-import { MAX_MONSTERS_ALIVE, CORE_INDEX, WORLD_WIDTH, WORLD_HEIGHT } from '@/types';
+import {
+  LOSE_MONSTER_CAP, DEFAULT_DIFFICULTY, DIFFICULTIES,
+  CORE_INDEX, WORLD_WIDTH, WORLD_HEIGHT,
+} from '@/types';
+import type { Difficulty } from '@/types';
 import { ENEMY_CONFIGS, ALL_WAVES, waveScale } from '@/data/waves';
 import {
   createEnemy, updateEnemy, damageEnemy, applyDot, applySlow, applyStun, applyKnockback,
@@ -44,6 +48,8 @@ export interface EngineListener {
   onVfx?(args: { x: number; y: number; radius: number; kind: 'ultimate' | 'support' | 'stun' | 'summon' | 'execute'; effect: string }): void;
   onBanner?(text: string): void;
   onUnitUnlock?(configId: string): void;
+  /** 怪物绕完一圈回到起点（环形跑道演出，可选监听） */
+  onEnemyLoop?(e: EnemyInstance): void;
 }
 
 interface ShotOptions {
@@ -83,6 +89,15 @@ export class GameEngine {
   gameOver = false;
   victory = false;
   upgradeLockedForever = false;
+
+  // ---- v4.7 难度 / 环形跑道 ----
+  difficulty: Difficulty = DEFAULT_DIFFICULTY;
+  /** 场上怪物总数达此值即判负（无"漏怪"概念） */
+  loseMonsterCap = LOSE_MONSTER_CAP;
+  /** 出怪队列清空后到下一波的固定间隔（秒） */
+  interWaveGap = DIFFICULTIES[DEFAULT_DIFFICULTY].gap;
+  /** 第 50 波出完进入清场态：必须杀光场上怪才通关 */
+  waveClearing = false;
 
   /** 商店刷新费：50G 起，每次 +25G，过波重置 */
   refreshCost = 50;
@@ -155,6 +170,38 @@ export class GameEngine {
     return this.profile;
   }
 
+  /** v4.7：应用难度档位（gap + cap），在开局前调用 */
+  setDifficulty(key: Difficulty): void {
+    const cfg = DIFFICULTIES[key] ?? DIFFICULTIES[DEFAULT_DIFFICULTY];
+    this.difficulty = cfg.key;
+    this.interWaveGap = cfg.gap;
+    this.loseMonsterCap = cfg.cap;
+  }
+
+  /** 供 UI 消费的只读快照（含难度/清场/倒计时） */
+  getSnapshot() {
+    return {
+      wave: this.wave,
+      totalWaves: this.totalWaves,
+      gold: this.gold,
+      monstersAlive: this.enemies.length,
+      maxMonsters: this.loseMonsterCap,
+      difficulty: this.difficulty,
+      waveClearing: this.waveClearing,
+      countdown: Math.max(0, this.nextWaveCountdown),
+      bagUnlocked: this.bag.unlocked,
+      bagMax: 8,
+      bagItems: this.bag.items,
+      board: this.grid.map(c => c.unit),
+      boardUnlocked: this.grid.map(c => c.unlocked),
+      synergies: this.synergy.counts,
+      gameOver: this.gameOver,
+      paused: this.paused,
+      speed: this.speed,
+      upgradeLockedForever: this.upgradeLockedForever,
+    };
+  }
+
   private addGold(amount: number) {
     this.gold += amount;
     this.profileDirty = true;
@@ -198,7 +245,7 @@ export class GameEngine {
 
   setAutoNextWave(v: boolean) {
     this.autoNextWave = v;
-    this.nextWaveCountdown = v && !this.waveActive ? 4 : 0;
+    this.nextWaveCountdown = v && !this.waveActive ? this.interWaveGap : 0;
   }
 
   // ---------- 主循环 tick ----------
@@ -210,6 +257,7 @@ export class GameEngine {
 
     this.updateSpawning(scaledDt);
     this.updateEnemies(scaledDt);
+    if (this.gameOver) return;
     this.updateTowers(scaledDt);
     this.updateSummons(scaledDt);
     this.updateAutoSkills(scaledDt);
@@ -218,7 +266,7 @@ export class GameEngine {
     this.checkWaveEnd();
 
     if (this.autoNextWave && !this.waveActive && !this.gameOver && this.wave < this.totalWaves) {
-      // 4 秒按现实时间计，2x 不压缩玩家决策时间
+      // v4.7：间隔由难度决定（interWaveGap）；按现实时间计，2x 不压缩决策时间
       this.nextWaveCountdown -= dt;
       if (this.nextWaveCountdown <= 0) this.startNextWave();
     }
@@ -230,7 +278,8 @@ export class GameEngine {
     const profile = this.getProfile();
     while (this.spawnQueue.length > 0 && this.spawnQueue[0].at <= this.waveStartAt) {
       const s = this.spawnQueue.shift()!;
-      if (this.enemies.length >= MAX_MONSTERS_ALIVE) {
+      // v4.7：场上总数达阈值即判负（难度可调），无漏怪概念
+      if (this.enemies.length >= this.loseMonsterCap) {
         this.triggerGameOver(false);
         return;
       }
@@ -248,18 +297,20 @@ export class GameEngine {
 
   private updateEnemies(dt: number) {
     for (const e of this.enemies) {
-      const finished = updateEnemy(e, dt, this.elapsed, (sourceId, amount) => {
+      // v4.7：looped=true 仅表示本帧绕完一圈回到起点，不再判负/离场
+      const looped = updateEnemy(e, dt, this.elapsed, (sourceId, amount) => {
         this.damageByUnit.set(sourceId, (this.damageByUnit.get(sourceId) ?? 0) + amount);
         if (amount > 0) e.lastHitBy = sourceId;
       });
       if (e.hp <= 0) { this.killEnemy(e); continue; }
-      if (finished) {
-        this.triggerGameOver(false);
-        return;
-      }
+      if (looped) this.emit('onEnemyLoop', e);
     }
     this.enemies = this.enemies.filter(e => e.hp > 0);
     this.emit('onMonstersAliveChange', this.enemies.length);
+    // v4.7：场上怪物总数达阈值即判负（含清场阶段）
+    if (this.enemies.length >= this.loseMonsterCap) {
+      this.triggerGameOver(false);
+    }
   }
 
   private updateTowers(dt: number) {
@@ -792,25 +843,42 @@ export class GameEngine {
     }
   }
 
+  /** 波次结算检查（公开以便回归脚本直接驱动） */
+  checkWaveEndForTest() { this.checkWaveEnd(); }
+
   private checkWaveEnd() {
     if (!this.waveActive) return;
-    if (this.spawnQueue.length === 0 && this.enemies.length === 0) {
-      this.waveActive = false;
-      this.refreshCost = 50;
-      this.triggeredEvents.clear();
-      if (this.wave % 10 === 0) {
-        const idx = bossBreakSeal(this.grid);
-        if (idx !== null) this.emit('onSealUnlocked', idx);
+    // v4.7：出怪队列清空即结算本波，不等场上怪物清空（怪物会循环跑到被杀）
+    if (this.spawnQueue.length > 0) return;
+
+    // 最后一波：进入清场态，必须杀光场上所有怪才通关
+    if (this.wave >= this.totalWaves) {
+      if (this.enemies.length === 0) {
+        this.waveActive = false;
+        this.waveClearing = false;
+        this.triggerGameOver(true);
+      } else {
+        this.waveClearing = true;
       }
-      // v3.8 §7：波末奖励 150+32×波次；经济技能每波上限 60+5×波次；利息只按结算前快照算一次
-      const snapshot = this.gold;
-      const interest = Math.min(200, Math.floor(snapshot * 0.05));
-      const skillGold = Math.min(this.getProfile().goldPerWave, 60 + 5 * this.wave);
-      const bonus = 150 + 32 * this.wave + interest + skillGold;
-      this.addGold(bonus);
-      if (this.autoNextWave && this.wave < this.totalWaves) this.nextWaveCountdown = 4;
-      if (this.wave >= this.totalWaves) this.triggerGameOver(true);
+      return;
     }
+
+    // 连续出怪：队列空后进入固定间隔倒计时，不等场上清空
+    this.waveActive = false;
+    this.waveClearing = false;
+    this.refreshCost = 50;
+    this.triggeredEvents.clear();
+    if (this.wave % 10 === 0) {
+      const idx = bossBreakSeal(this.grid);
+      if (idx !== null) this.emit('onSealUnlocked', idx);
+    }
+    // v3.8 §7：波末奖励 150+32×波次；经济技能每波上限 60+5×波次；利息只按结算前快照算一次
+    const snapshot = this.gold;
+    const interest = Math.min(200, Math.floor(snapshot * 0.05));
+    const skillGold = Math.min(this.getProfile().goldPerWave, 60 + 5 * this.wave);
+    const bonus = 150 + 32 * this.wave + interest + skillGold;
+    this.addGold(bonus);
+    this.nextWaveCountdown = this.interWaveGap;
   }
 
   private triggerGameOver(victory: boolean) {

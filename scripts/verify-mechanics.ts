@@ -250,8 +250,94 @@ function forceBuy(engine: GameEngine, id: string) {
   tickEngine.autoNextWave = true;
   tickEngine.nextWaveCountdown = 4;
   tickEngine.tick(0.5);
-  assert.equal(tickEngine.nextWaveCountdown, 3.5, '2x 不压缩 4 秒决策时间');
+  assert.equal(tickEngine.nextWaveCountdown, 3.5, '2x 不压缩决策间隔');
   console.log('✓ 商店保底 / 真实时间自动开波');
+}
+
+// ===== v4.7 环形跑道 / 难度（master 对齐） =====
+
+// 15. 怪物绕满一圈回到起点继续循环，不判负
+{
+  const enemy = createEnemy(ENEMY_CONFIGS.slime_s, 1);
+  let loops = 0;
+  for (let i = 0; i < 2000; i++) {
+    if (updateEnemy(enemy, 0.05, i * 0.05)) loops++;
+  }
+  assert.ok(loops >= 1, '怪物应至少绕完一圈');
+  assert.ok(enemy.progress >= 0 && enemy.progress < 1, '绕圈后 progress 归零继续');
+  assert.ok(enemy.hp > 0, '循环不应导致怪物自行消失');
+  console.log('✓ v4.7 怪物循环跑圈不消失');
+}
+
+// 16. 场上总数达 cap 判负（非漏怪）
+{
+  const e = new GameEngine();
+  e.setDifficulty('normal');
+  assert.equal(e.loseMonsterCap, 40, '四档难度 cap 均为 40');
+  // 灌入 cap-1 只怪不判负
+  for (let i = 0; i < e.loseMonsterCap - 1; i++) {
+    e.enemies.push(createEnemy(ENEMY_CONFIGS.slime_s, 1));
+  }
+  e.tick(1 / 30);
+  assert.equal(e.gameOver, false, 'cap-1 不判负');
+  e.enemies.push(createEnemy(ENEMY_CONFIGS.slime_s, 1));
+  e.tick(1 / 30);
+  assert.equal(e.gameOver, true, '达到 cap 立即判负');
+  assert.equal(e.victory, false);
+  console.log('✓ v4.7 场上总数判负（取消漏怪）');
+}
+
+// 17. 出怪队列清空即结算，不等场上清空；间隔=难度 gap
+{
+  const e = new GameEngine();
+  e.setDifficulty('hard');
+  assert.equal(e.interWaveGap, 7, '困难 gap=7');
+  e.startNextWave();
+  // 清空出怪队列，但保留一只怪在场上
+  e.spawnQueue = [];
+  e.enemies.push(createEnemy(ENEMY_CONFIGS.slime_s, 1));
+  const goldBefore = e.gold;
+  e.checkWaveEndForTest();
+  assert.equal(e.waveActive, false, '队列空即结束本波，不等场上清空');
+  assert.ok(e.gold > goldBefore, '应结算波次奖励');
+  assert.ok(e.enemies.length > 0, '场上怪仍然存活');
+  assert.ok(e.nextWaveCountdown >= 7 - 0.01, '倒计时设为难度 gap');
+  console.log('✓ v4.7 连续出怪：队列清空即结算 + 难度间隔');
+}
+
+// 18. 四档难度参数 + 快照
+{
+  const e = new GameEngine();
+  const expect: Record<string, number> = { easy: 12, normal: 9, hard: 7, expert: 5 };
+  for (const key of Object.keys(expect) as Array<keyof typeof expect>) {
+    e.setDifficulty(key);
+    assert.equal(e.difficulty, key);
+    assert.equal(e.interWaveGap, expect[key], `${key} gap`);
+    assert.equal(e.loseMonsterCap, 40, `${key} cap`);
+  }
+  const snap = e.getSnapshot();
+  assert.equal(snap.difficulty, 'expert');
+  assert.equal(snap.maxMonsters, 40);
+  assert.equal(snap.waveClearing, false);
+  console.log('✓ v4.7 四档难度参数 / 快照');
+}
+
+// 19. 第 50 波清场通关
+{
+  const e = new GameEngine();
+  e.wave = e.totalWaves - 1;
+  e.startNextWave(); // 进入第 50 波
+  assert.equal(e.wave, e.totalWaves);
+  e.spawnQueue = [];
+  e.enemies.push(createEnemy(ENEMY_CONFIGS.slime_s, 1));
+  e.checkWaveEndForTest();
+  assert.equal(e.waveClearing, true, '末波有残怪进入清场态');
+  assert.equal(e.gameOver, false, '清场未完成不通关');
+  e.enemies = [];
+  e.checkWaveEndForTest();
+  assert.equal(e.gameOver, true, '杀光场上怪才通关');
+  assert.equal(e.victory, true);
+  console.log('✓ v4.7 第 50 波清场通关');
 }
 
 console.log('\n全部关键机制验证通过 ✅');

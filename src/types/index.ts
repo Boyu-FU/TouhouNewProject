@@ -273,6 +273,10 @@ export interface GameSnapshot {
   gold: number;
   monstersAlive: number;
   maxMonsters: number;
+  difficulty: Difficulty;
+  /** 最后一波出完后清场中：必须杀光场上怪才通关 */
+  waveClearing: boolean;
+  countdown: number;
   bagUnlocked: number;
   bagMax: number;
   bagItems: DeployedUnit[];
@@ -289,9 +293,38 @@ export const SHOP_UPGRADE_COST = [0, 300, 600, 1000, 1500];
 export const SHOP_REFRESH_COST = 50;
 export const BAG_EXPAND_COSTS = [0, 0, 3000, 6000]; // 第 n 格的解锁价格（n 从 0 开始）
 export const SEAL_UNLOCK_COSTS = [1500, 3000, 5000, 8000];
-export const MAX_MONSTERS_ALIVE = 30;
+/**
+ * v4.7 环形跑道：场上怪物总数达到该阈值即判负（不再有"漏怪"概念）。
+ * 四档难度共用 cap=40；保留旧名别名，避免破坏历史调用方。
+ */
+export const LOSE_MONSTER_CAP = 40;
+export const MAX_MONSTERS_ALIVE = LOSE_MONSTER_CAP;
 export const GRID_SIZE = 9;
 export const CORE_INDEX = 4;
 /** v3.8：固定逻辑世界，射程/速度/AOE/碰撞均在此坐标系计算 */
 export const WORLD_WIDTH = 480;
 export const WORLD_HEIGHT = 360;
+
+// ============================================================
+// v4.7 难度档位（master DIFFICULTIES 对齐）
+// gap = 出怪队列清空后到下一波的固定间隔（秒）；cap = 判负阈值
+// ============================================================
+export type Difficulty = 'easy' | 'normal' | 'hard' | 'expert';
+
+export interface DifficultyConfig {
+  key: Difficulty;
+  name: string;
+  gap: number;
+  cap: number;
+  /** 展示给玩家的通关率（master 30 组种子实测） */
+  clearRate: string;
+}
+
+export const DIFFICULTIES: Record<Difficulty, DifficultyConfig> = {
+  easy:   { key: 'easy',   name: '轻松', gap: 12, cap: 40, clearRate: '100%' },
+  normal: { key: 'normal', name: '普通', gap: 9,  cap: 40, clearRate: '93%' },
+  hard:   { key: 'hard',   name: '困难', gap: 7,  cap: 40, clearRate: '80%' },
+  expert: { key: 'expert', name: '极限', gap: 5,  cap: 40, clearRate: '47%' },
+};
+
+export const DEFAULT_DIFFICULTY: Difficulty = 'normal';
