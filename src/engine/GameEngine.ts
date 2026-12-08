@@ -121,6 +121,8 @@ export class GameEngine {
   private triggeredEvents = new Set<string>();
 
   private attackCooldowns = new Map<string, number>();
+  /** v4.2：每个单位的普攻序号，用于 cadence（每第 N 次普攻触发） */
+  private attackSeq = new Map<string, number>();
   private skillCooldowns = new Map<string, number>();
   private sevenCooldowns = new Map<string, number>();
   private barrierUntil = 0;
@@ -327,6 +329,7 @@ export class GameEngine {
 
       const target = pickTarget(u, center.x, center.y, this.enemies, u.targetPriority);
       if (!target) continue;
+      this.attackSeq.set(u.instanceId, (this.attackSeq.get(u.instanceId) ?? 0) + 1);
       this.fireShot(u, center.x, center.y, target);
       u.mp = Math.min(u.maxMp ?? 100, (u.mp ?? 0) + 12);
       // v3.8：总攻速上限 3.5 次/秒
@@ -407,10 +410,31 @@ export class GameEngine {
     let chain = 0;
 
     const stacks = u.stacks ?? 1;
+    const seq = this.attackSeq.get(u.instanceId) ?? 0;
     for (const s of skills) {
       const q = s.params;
       if (!q) continue;
+      // v4.2 cadence：每第 N 次普攻才触发该技能（普攻本身照常结算）
+      if (s.trigger === 'attack') {
+        const cadence = Math.max(1, q.cadence ?? 1);
+        if (cadence > 1 && seq % cadence !== 0) continue;
+      }
       switch (q.effect) {
+        case 'extra_shot':
+          extraTargets = Math.max(extraTargets, (q.count ?? 1) + Math.floor(stacks / 2));
+          break;
+        case 'splash_hit':
+          opts.splash = Math.max(opts.splash ?? 0, q.radius ?? 30);
+          break;
+        case 'empower':
+        case 'atk_aura':
+        case 'spell_aura':
+        case 'speed_aura':
+        case 'global_slow':
+        case 'cd_reduce':
+          // 光环/辅助机制已在 buildCombatProfile 或 handleOnKill 中结算；
+          // 普攻触发分支仅保留字段消费，避免重复计算。
+          break;
         case 'chain':
           chain = Math.max(chain, (q.count ?? 1) + Math.floor(stacks / 2));
           break;

@@ -44,7 +44,16 @@ export type SkillEffect =
   | 'attack_enhance' | 'chain' | 'multi_shot' | 'money_chance' | 'dot'
   | 'slow' | 'stun' | 'armor_shred' | 'pierce' | 'splash' | 'summon'
   | 'mana' | 'gold' | 'gold_damage' | 'percent_hp' | 'knockback'
-  | 'area' | 'ultimate_area' | 'barrier' | 'buff' | 'passive';
+  | 'area' | 'ultimate_area' | 'barrier' | 'buff' | 'passive'
+  // v4.1 拆分的新 effect（master 84 个 attack_enhance 拆分产物）
+  | 'splash_hit' | 'extra_shot' | 'empower' | 'atk_aura' | 'spell_aura'
+  | 'speed_aura' | 'global_slow' | 'cd_reduce' | 'mr_shred' | 'execute';
+
+/** v4.2 TD 命中形状（master td-skill-system.md 对齐） */
+export type SkillShape = 'single' | 'circle' | 'fan' | 'line' | 'ring' | 'chain';
+/** v4.2 TD 索敌策略 */
+export type SkillSelector =
+  | 'target' | 'nearest' | 'front' | 'strongest' | 'lowestHp' | 'densest' | 'slowed';
 
 export interface SkillParams {
   /** 引擎唯一消费的效果类型，不从 description 文本推导 */
@@ -63,6 +72,29 @@ export interface SkillParams {
   channel?: DotChannel;
   slow?: number;
   slowPerStack?: number;
+  // ---- v4.2 TD 字段（master td-skill-system.md） ----
+  /** 每第 N 次普攻触发；1=每次 */
+  cadence?: number;
+  /** 命中形状 */
+  shape?: SkillShape;
+  /** 索敌策略 */
+  selector?: SkillSelector;
+  /** 形状内最多命中数 */
+  maxTargets?: number;
+  /** 该技能每波收益上限（金币类） */
+  capPerWave?: number;
+  /** 对精英/Boss 额外倍率 */
+  bonusVsBoss?: number;
+  /** 对低血目标（≤35%）额外倍率 */
+  bonusLowHp?: number;
+  /** 独立 CD（秒） */
+  cooldown?: number;
+  /** 扇形夹角（度） */
+  angle?: number;
+  /** 覆盖单位索敌偏好 */
+  priority?: SkillSelector;
+  /** 本次普攻被技能替代 */
+  replaceAttack?: boolean;
 }
 
 export interface SkillDef {

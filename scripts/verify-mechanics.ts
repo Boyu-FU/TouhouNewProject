@@ -14,6 +14,8 @@ import '../src/data/skillEffects';
 import { N_STACK_UNITS, N_UPGRADE_UNITS } from '../src/data/coreUnits';
 import { FACTION_RSRS } from '../src/data/factionUnits';
 import { buildSaveData, parseSaveData, restoreRun, packUnit, unpackUnit, writeRun, readRun, hasRun, deleteRun } from '../src/engine/RunSave';
+import { selectBySelector, shapeHits } from '../src/engine/TDSkill';
+import { TD_SKILL_FIELDS } from '../src/data/tdSkillFields';
 
 function forceBuy(engine: GameEngine, id: string) {
   const cfg = [...N_STACK_UNITS, ...N_UPGRADE_UNITS, ...Object.values(FACTION_RSRS).flat()]
@@ -404,6 +406,45 @@ function forceBuy(engine: GameEngine, id: string) {
   deleteRun(storage);
   assert.equal(hasRun(storage), false);
   console.log('✓ v4.7 存档读写/删除端到端（内存 Storage）');
+}
+
+// 22. v4.2 TD 字段覆盖 + shape/selector 结算
+{
+  // master 提取的 TD 字段应覆盖关键技能
+  assert.ok(Object.keys(TD_SKILL_FIELDS).length >= 100, 'TD 字段覆盖 ≥100 技能');
+  const sakuya = TD_SKILL_FIELDS['knife_barrage']!;
+  assert.equal(sakuya.shape, 'line', '飞刀弹幕为 line 形状');
+  assert.equal(sakuya.selector, 'front');
+  assert.equal(sakuya.maxTargets, 3);
+  assert.ok(TD_SKILL_FIELDS['money_grab']!.capPerWave, '经济技能带 capPerWave');
+
+  // 造几个敌人测 selector
+  const mk = (id: string, prog: number, hp: number, slow = 1) => {
+    const e = createEnemy(ENEMY_CONFIGS.slime_s, 1);
+    e.id = id; e.progress = prog; e.hp = hp; e.maxHp = 100; e.slowFactor = slow;
+    e.x = prog * 400; e.y = 100;
+    return e;
+  };
+  const cands = [mk('a', 0.2, 90), mk('b', 0.8, 30), mk('c', 0.5, 60, 0.7)];
+  const origin = { x: 0, y: 100 };
+  assert.equal(selectBySelector(cands, 'front', origin, 1)[0].id, 'b', 'front 选进度最大');
+  assert.equal(selectBySelector(cands, 'strongest', origin, 1)[0].id, 'a', 'strongest 选血最高');
+  assert.equal(selectBySelector(cands, 'lowestHp', origin, 1)[0].id, 'b', 'lowestHp 选血比例最低');
+  assert.equal(selectBySelector(cands, 'slowed', origin, 1)[0].id, 'c', 'slowed 选减速目标');
+
+  // shape：circle 以目标为圆心
+  const target = cands[1];
+  const circle = shapeHits('circle', origin, target, cands, 50, 90, 24, 3);
+  assert.ok(circle.includes(target), 'circle 必含目标');
+  assert.ok(circle.length <= 3, 'maxTargets 上限');
+  // fan：扇形命中数受 maxTargets 限制
+  const fan = shapeHits('fan', origin, target, cands, 200, 120, 24, 2);
+  assert.ok(fan.length <= 2, 'fan maxTargets 硬上限');
+  // single 只命中目标
+  const single = shapeHits('single', origin, target, cands, 50);
+  assert.equal(single.length, 1);
+  assert.equal(single[0].id, target.id);
+  console.log('✓ v4.2 TD 字段覆盖 / shape / selector 结算');
 }
 
 console.log('\n全部关键机制验证通过 ✅');

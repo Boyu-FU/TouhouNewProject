@@ -5,6 +5,7 @@
 import type { DotChannel, SkillDef, SkillParams, UnitConfig } from '@/types';
 import { ALL_CORE_UNITS } from './coreUnits';
 import { ALL_FACTION_RSRS } from './factionUnits';
+import { TD_SKILL_FIELDS } from './tdSkillFields';
 
 type Table = Record<string, SkillParams>;
 
@@ -79,11 +80,16 @@ function factionSkillParams(skill: SkillDef, rarity: UnitConfig['rarity']): Skil
   });
 }
 
-/** 把显式参数贴回技能定义，供引擎消费 */
+/** 把显式参数贴回技能定义，供引擎消费
+ *  v4.7：合并 master 提取的 TD 字段覆盖（cadence/shape/selector/maxTargets/cap 等）
+ *  合并顺序：默认契约 < SKILL_PARAMS < TD 覆盖（TD 字段最终生效）
+ */
 export function attachSkillParams(units: UnitConfig[]): UnitConfig[] {
   for (const u of units) {
     for (const s of u.skills) {
-      s.params = SKILL_PARAMS[s.id] ?? factionSkillParams(s, u.rarity);
+      const base = SKILL_PARAMS[s.id] ?? factionSkillParams(s, u.rarity);
+      const td = TD_SKILL_FIELDS[s.id];
+      s.params = td ? { ...base, ...td } : base;
     }
   }
   return units;
