@@ -2,8 +2,8 @@
 // 运行：npm run simulate
 import { GameEngine } from '../src/engine/GameEngine';
 import { canPlaceAt } from '../src/engine/BoardAndBag';
-import { FACTION_NAMES } from '../src/types';
-import type { UnitConfig, FactionId } from '../src/types';
+import { FACTION_NAMES, DIFFICULTIES } from '../src/types';
+import type { UnitConfig, FactionId, Difficulty } from '../src/types';
 
 const verbose = process.env.VERBOSE === '1';
 let seed = 1;
@@ -16,11 +16,18 @@ const nativeRandom = Math.random;
 function setSeed(s: number) { seed = s; Math.random = seededRandom; }
 function restoreRandom() { Math.random = nativeRandom; }
 
+const DIFFICULTY = (process.env.DIFFICULTY ?? 'normal') as Difficulty;
+
 function run(seedLabel: string, replaceCore: boolean) {
   let pendingReplace: UnitConfig | null = null;
   const engine = new GameEngine([{
     onCoreReplaceRequested: cfg => { pendingReplace = cfg; },
   }]);
+  engine.setDifficulty(DIFFICULTY in DIFFICULTIES ? DIFFICULTY : 'normal');
+  // v4.7：连续出怪后 waveActive 会在队列清空时变 false，但场上仍有残怪。
+  // 模拟器的开波循环改为「本波已开且队列/场上均处理完」才推进，
+  // 等间隔倒计时到点即开下一波，与真实 autoNextWave 行为一致。
+  engine.autoNextWave = false;
   const focus = engine.shop.activeFactions.find(f => f !== 'sukima_neutral') as FactionId;
 
   const log = (...args: unknown[]) => { if (verbose) console.log(...args); };
@@ -82,6 +89,15 @@ function run(seedLabel: string, replaceCore: boolean) {
   let soldTooMany = 0;
   while (!engine.gameOver && engine.wave < 50) {
     shopPhase();
+    // v4.7：出怪队列清空后进入难度间隔倒计时；期间循环怪仍在场上被塔攻击
+    if (engine.wave > 0) {
+      const gapTicks = Math.ceil(engine.interWaveGap * 30);
+      for (let g = 0; g < gapTicks && !engine.gameOver; g++) {
+        engine.tick(1 / 30);
+        ticks++;
+      }
+    }
+    if (engine.gameOver) break;
     const tickBefore = engine.wave;
     engine.startNextWave();
     while (engine.waveActive && !engine.gameOver && ticks < 200000) {
