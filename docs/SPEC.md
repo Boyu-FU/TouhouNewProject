@@ -1,121 +1,117 @@
-# 项目技术规格说明书 · 总索引
+# 规格总索引 · v4.6-godot
 
-**版本**：v3.8（v3.8 权威修订版为基准确认）
-**项目定位**：纯前端静态 H5 塔防游戏，托管 GitHub Pages，手机竖屏单手操作。
-**AI 开发说明**：本索引是入口。**按右侧"最常修改"表格查找需要的文档**。所有子文档均标注"v3.8 对齐"或"待代码修订"。
+**状态**：设计文档基线 + v4.1 P0 整改 + v4.2 TD 技能体系 + v4.2.1 docs 收尾 +
+v4.3 字体艺术化 + v4.4 存档/30 组种子 + v4.5 粒子池/Boss 演出 +
+**v4.6 Windows 脚本化设备测试已完成**。代码为 Godot 4.7.2 独立版。
+**下一步**：见 `dev/improvement-roadmap.md`（如何进一步完善本项目的想法与排序）。
+**运行真值**：`data/game_data.json` + `src/core/GameEngine.gd`。角色文档是目标设计，二者差异在 `design/skill-framework.md` 的“数值对齐”一节集中说明。
 
----
+## 1. 项目定义
 
-## 📖 阅读顺序
+- 单机、离线、横屏 16:9 的东方主题塔防；Windows / Android 直接分发，不经商店。
+- 环形跑道 + 自走棋商店 + 3×3 阵眼 + 三合一 + 买一锁全 + 3/4/6/7 羁绊。
+- 10 个编队阵营（9 正作主题 + 中立）。阵营是玩法归属，不等同原作登场作品。
 
-```
-第一次读 → README → SPEC（本文件） → design/optimization-v3.8（权威基准）
-开发时查 → 按"最常修改"表格定位子文档
-修订旧规则 → 看每个子文档开头的"v3.8 对齐"标记 + 末尾的"待代码修订项"
-```
+## 2. 当前规模
 
----
-
-## 🎯 最常修改的文档
-
-| 想改什么 | 打开文件 |
-|---|---|
-| **角色技能数值** | `docs/characters/factions/<faction>.md`（如 `koumakyou.md`） |
-| **R/SR/SSR/N 成长系数** | `docs/mechanics/rarity-growth.md` |
-| **伤害公式 / 暴击 / 护甲** | `docs/mechanics/damage-contract.md` |
-| **DOT / 控制上限 / 召唤物** | `docs/mechanics/status-systems.md` |
-| **商店刷新费 / 保底 / 买一锁全** | `docs/mechanics/shop-ng-upgrade.md` |
-| **经济预算 / 扩容价格 / 封印** | `docs/mechanics/economy-bag.md` |
-| **羁绊数值（CombatProfile）** | `docs/mechanics/combat-profile.md` |
-| **10 档羁绊加成** | `docs/synergies/tiers-table.md` |
-| **美术资源规范** | `docs/design/portraits.md` |
-| **特效视觉语法** | `docs/design/vfx-grammar.md` |
-| **UI 比例 / Modal 规则** | `docs/ui/mobile-screen.md` |
-| **验收 checklist** | `docs/dev/acceptance-checklist.md` |
-
----
-
-## 📂 完整文档目录
-
-### 🔧 设计总则
-| 文件 | 内容 | v3.8 对齐 |
+| 项 | 数量 | 位置 |
 |---|---|---|
-| [design/optimization-v3.8.md](design/optimization-v3.8.md) | **权威修订基准**（P0 审计清单、伤害契约、世界坐标、美术规范、验收标准） | ✅ 基准 |
-| [design/architecture.md](design/architecture.md) | 技术栈、目录结构、三层解耦契约、新增模块清单 | ✅ 已补 CombatSystem/AudioManager/portraits/TutorialModal |
-| [design/doc_gap_analysis.md](design/doc_gap_analysis.md) | 本轮差异审计报告（P0/P1/P2 分级） | ✅ 新建 |
-| [design/audio-manager.md](design/audio-manager.md) | 背景音乐规范（只做 BGM，不做音效） | ✅ 新建 |
-| [design/portraits.md](design/portraits.md) | 角色立绘规范（禁止取模复用）+ 交付清单模板 | ✅ 新建 |
-| [design/vfx-grammar.md](design/vfx-grammar.md) | 特效语法表 + 画质预算 | ✅ 新建 |
+| 单位 | 75 | `game_data.json.units` |
+| 技能 | 176 | 同上，均带 `params`；v4.1 已从 84 个 `attack_enhance` 拆为 42 splash_hit / 9 extra_shot / 13 empower / 20 真实机制 |
+| 敌人 | 13 | `game_data.json.enemies` |
+| 波次 | 50 | `game_data.json.waves` |
+| 羁绊 | 10 组 | `game_data.json.synergies` |
 
-### ⚙️ 核心玩法机制
-| 文件 | 内容 | v3.8 对齐 |
+## 3. 文档优先级
+
+1. `design/architecture.md`：代码怎么组织，改哪里。
+2. `design/skill-framework.md`：技能怎么定义、怎么落地、先改哪批。
+   `design/td-skill-system.md`：**v4.2 TD 机制字段契约**（cadence/shape/selector/cap），按 docs 迭代的实施依据。
+3. `mechanics/damage-contract.md`、`mechanics/status-systems.md`：一切数值的上位契约。
+4. `design/character-expansion.md`、`design/vfx-catalog.md`：扩容与表现。
+5. `dev/improvement-roadmap.md`：**下一步完善提案**（缺口、方案、优先级、验收）。
+6. 其余角色/波次/UI 文档：具体内容与验收。
+
+冲突处理：机制冲突以 `mechanics/` 契约为准；角色冲突以 `game_data.json` 为运行真值，文档标注“目标值”。
+
+## 4. 本轮新增/重写
+
+| 文件 | 性质 | 说明 |
 |---|---|---|
-| [mechanics/world-coordinate.md](mechanics/world-coordinate.md) | **固定 480×360 世界坐标**（P0）+ 索敌 + 技能目标 | ✅ 新建（旧版缺失） |
-| [mechanics/damage-contract.md](mechanics/damage-contract.md) | **伤害公式完整契约**：物理/法术/真实/暴击/增益分组 | ✅ 新建（旧版缺失） |
-| [mechanics/status-systems.md](mechanics/status-systems.md) | **DOT 三通道** + 控制上限 + 免疫帧 + 召唤物 | ✅ 新建（旧版缺失） |
-| [mechanics/rarity-growth.md](mechanics/rarity-growth.md) | R/SR/N/SSR 攻击系数（**v3.8 修正为 2.1/4.6**）+ 升级阈值 | ✅ 已修正系数 |
-| [mechanics/shop-ng-upgrade.md](mechanics/shop-ng-upgrade.md) | 商店升级 + **刷新费 50G+25G** + 保底机制 + 买一锁全 | ✅ 已修正刷新费 + 补保底 |
-| [mechanics/economy-bag.md](mechanics/economy-bag.md) | 扩容背包 + 三合一 + 波末奖励 + **经济技能上限** | ✅ 已补经济约束 |
-| [mechanics/combat-profile.md](mechanics/combat-profile.md) | **CombatSystem 单一映射点**（羁绊→战斗属性） | ✅ 新建 |
-| [mechanics/map-and-board.md](mechanics/map-and-board.md) | 3×3 网格 + 四角封印 + 核心阵眼 | ✅ 无变化 |
+| `README.md` | 重写 | Godot 现状、五条优化主线、文档地图 |
+| `design/architecture.md` | 重写 | 场景树、自动加载、数据流、绘制顺序、输入与存档 |
+| `design/skill-framework.md` | 新增 | 技能 schema、20 种 effect 现状、新增技能/角色步骤、整改批次 |
+| `design/character-expansion.md` | 新增 | 外来客阵营 6 人、3 种敌人、2 个 Boss、精英词缀 |
+| `design/vfx-catalog.md` | 新增 | 特效目录、Godot 实现方式、预算与优先级 |
+| `waves/design.md` | 重写 | 实际敌人表、波次曲线、难度旋钮、验证矩阵 |
+| `mechanics/rarity-growth.md` | 重写 | 实际成长系数、卖出公式、升级阈值 |
+| `mechanics/economy-bag.md` | 重写 | 金币来源、利息、经济上限、背包 |
+| `mechanics/shop-ng-upgrade.md` | 重写 | 实际概率、保底、买一锁全流程 |
+| `mechanics/map-and-board.md` | 重写 | 480×360 世界、路径、阵眼、解封 |
+| `ui/godot-ui.md` | 新增 | 1280×720 布局、热区、弹窗、触控 |
+| `dev/milestones.md` | 重写 | M0–M6 路线与验收清单 |
 
-### 🃏 角色配置
-| 文件 | 内容 |
-|---|---|
-| [characters/ssr-reimu.md](characters/ssr-reimu.md) | 唯一 SSR 博丽灵梦（技能解锁表 + 羁绊认证） |
-| [characters/n-stack.md](characters/n-stack.md) | 5 张 N-杂卡（10 层叠层） |
-| [characters/n-upgrade.md](characters/n-upgrade.md) | 9 张 N-可升级自机（归属势力 + 价格） |
-| [characters/factions/](characters/factions/) | **10 大势力各一个文件**（羁绊加成 + 7 机制 + 3R + 3SR 详细技能） |
+## 5. 三条不可违反的约定
 
-### ⚡ 羁绊体系
-| 文件 | 内容 | v3.8 对齐 |
+1. 引擎不引用表现层；只通过信号与只读数据交互。
+2. 技能效果必须由 `params.effect` 显式声明，不解析中文描述。
+3. 任何全屏/百分比/斩杀/硬控效果，必须先满足 `mechanics/` 中的上限与 Boss 保护。
+
+## 6. 历史文档
+
+- `design/optimization-v3.8.md`：网页原型时期的总案，数值契约仍有效，Web/GitHub Pages 章节已过时。
+- `design/doc_gap_analysis.md`：网页原型时期的差距审计，仅作历史记录。
+- `design/audio-manager.md`、`design/portraits.md`：素材与音频说明，仍有效。
+
+## 6.5 v4.2 TD 技能体系（已落地）
+
+- 设计文档：`design/td-skill-system.md`（docs 先行，再改数据与引擎）。
+- B1 引擎：`attack_seq`/`cadence`/`selector`/`shape`(fan/line/ring/circle)/`maxTargets`/
+  `bonusVsBoss`/`bonusLowHp`/`capPerWave`；新增 `_select_by()`/`_shape_hits()`/`_conditional_damage()`。
+- B2 数据：59 单位面板按角色文档重写（R 攻 18–42、SR 37–90、攻速 0.65–1.4）；
+  112 技能注入字段（cadence 59 / shape 105 / selector 105 / maxTargets 105）。
+- B3 特效：`fan`/`laser`/`ring` 三种形状 VFX。
+- B4 验证：`--verify` 46/46；`--balance` 增强策略 50 波通关（改动前同策略第 40 波失败）。
+  注意：基础策略仍在第 30 波失败，属策略上限而非数值回退。
+
+## 7. v4.1 已落地整改（2026-12-04）
+
+| 批次 | 内容 | 证据 |
 |---|---|---|
-| [synergies/rules.md](synergies/rules.md) | 认证规则 + 中立衔接 + 7 羁绊条件 | ✅ |
-| [synergies/tiers-table.md](synergies/tiers-table.md) | 十大势力 3/4/6/7 档加成 + 7 终极机制 | ✅ |
+| P0-1 契约 | `percent_hp` ≤3A+Boss减半、`buff` 限时≤50%、`gold` 每波≤60+5×波、`gold_damage` ≤6A、`knockback` Boss不位移+4sCD、法抗数据补齐 13/13、`auto_cd` 按技能独立、`stun` Boss 0.45s+3s免疫 | `--verify` 39/39 |
+| P0-2 技能 | 84 个 `attack_enhance` 全拆：42 splash_hit、9 extra_shot、13 empower、8 onKill、12 passive 光环；passive 真正生效（atk_aura/speed_aura/spell_aura/global_slow） | `--verify` skill 段 |
+| P0-3 7羁绊 | 永夜抄真时停+真伤、风神录金币增伤≤1.5、地灵殿弹道 1.8x、辉针城 Boss 处决 25% 生效、绀珠传 5% 粉碎伤害生效 | `--verify` seven 段 |
+| 音频 | 3 首 BGM 从 Opus 转 MP3，Godot 4 可加载 | `--verify` 音频段 |
+| 美术 | v4.1/v4.2 特效分层+飘字、立体棋子单位+头顶名称 | 截图 `godot-token-final.png` |
 
-### 🌊 波次设计
-| 文件 | 内容 |
-|---|---|
-| [waves/design.md](waves/design.md) | 50 波曲线 + Boss 震碎封印 + 经济预算参考 |
+运行验证：`Godot_v4.7.2 --headless --path . --verify` → 39 通过 / 0 失败。
 
-### 📱 UI 规范
-| 文件 | 内容 | v3.8 对齐 |
+## 8. v4.2.1 docs 收尾（2026-12-06）
+
+扫描 docs 全部"未实现/待办"标记后分三批落地，每批完成即回写文档：
+
+| 批次 | 内容 | 验证 |
 |---|---|---|
-| [ui/mobile-screen.md](ui/mobile-screen.md) | 四段式布局 + **自动开波** + **教程** + **结算扩展** | ✅ 已补自动开波/教程/结算 |
+| 1 准确性 | 修正 skill-framework/vfx-grammar/combat-profile/damage-contract/status-systems/README 中已实现却仍标未实现的条目 | docs 扫描复核 |
+| 2 触发器 | `onCast`/`onHit` 接入、`ult_mode` 三态 + UI 手动释放大招 | `--verify` 51/51 |
+| 3 画质/UI | `Settings.low_quality` 持久化 + 开关；补 5 处 UI 信息缺口（定位标签/下一星/保底/波次预览/卖出确认） | `--verify` 55/55 |
 
-### 🚀 开发指引
-| 文件 | 内容 | v3.8 对齐 |
+仍未完成：物理机 Android 安装/听感、Boss"龙威封印"演出。分辨率/触摸命中/帧率已由 Windows 脚本化实测覆盖。
+v4.4/v4.5 已完成：30 组种子平衡（17/30=57%）、本局存档、粒子池、Boss 降临/狂怒演出。
+
+
+## 9. v4.3~v4.6 迭代汇总（2026-12-07）
+
+| 版本 | 内容 | 验证 |
 |---|---|---|
-| [dev/milestones.md](dev/milestones.md) | M1→M4 里程碑 | ✅ |
-| [dev/acceptance-checklist.md](dev/acceptance-checklist.md) | **验收 Checklist**（可玩性/构建/跨浏览器/Pages 部署） | ✅ 新建（旧版缺失） |
+| v4.3 字体艺术化 | `ArtText` 5 档样式；场上名牌/商店卡/顶栏/飘字统一艺术字；深色底按反馈改白底深字 | `--verify` 55/55 |
+| v4.4 存档 + 平衡 | `user://run.save` 存/读档；`--balance-multi` 30 组种子通关 17/30（57%） | `--verify` 60/60 |
+| v4.5 粒子 + Boss | 自绘粒子池上限 180；Boss 降临 quake / 半血狂怒 enrage；修 10 个角色文档过时标注 | `--verify` 64/64 |
+| v4.6 设备测试 | 五档分辨率 + 20:9 触摸映射误差<0.5px；满场 60 怪逻辑帧 0.119ms；修右侧面板文字重叠 | `--verify` 72/72 |
 
----
+当前验证命令：
+- `Godot --headless --path . --verify` → 72 通过 / 0 失败
+- `Godot --headless --path . --balance-multi` → 30 组种子分布
+- `Godot --path . --shot=<路径>` → 窗口截图回归
 
-## 🔴 P0 级历史清单（v3.8 前，已全部解决）
-
-> 下表为 v3.8 前的审计清单，旧代码均已修订落地，保留条目仅供追溯，勿作当前待办。
-
-| # | 位置 | 问题 | 打开文档 |
-|---|---|---|---|
-| 1 | TowerEntity.ts | R/SR 系数 1.12/1.25 → 2.1/4.6 | rarity-growth.md |
-| 2 | TowerEntity.ts | N_UPGRADE 核心额外 ×3 废弃 | rarity-growth.md |
-| 3 | TowerEntity.ts | 世界坐标用 arenaW/arenaH → 固定 480×360 | world-coordinate.md |
-| 4 | EnemyEntity.ts | 只有 poisonDps → 三通道 burn/poison/bleed | status-systems.md |
-| 5 | EnemyEntity.ts | 减速/硬控无上限无免疫 | status-systems.md |
-| 6 | EnemyInstance | 无 magicResist 字段 | damage-contract.md |
-| 7 | GameEngine | 共享击杀 vs 归属击杀分离 | damage-contract.md |
-| 8 | 伤害结算 | 无暴击管道、无上限 clamp | damage-contract.md |
-| 9 | CombatSystem | 输出无 clamp，主循环未消费 | combat-profile.md |
-| 10 | GameScreen | 详情绑数组索引 → instanceId | ui/mobile-screen.md |
-| 11 | TutorialModal | localStorage 无异常保护 | ui/mobile-screen.md |
-| 12 | portraits.ts | 取模复用 → 每人独立立绘 | portraits.md |
-| 13 | GameScreen | 无自动 4 秒开波 | ui/mobile-screen.md |
-
-**以上条目均为 v3.8 前审计清单，旧代码中已全部修订落地（TowerEntity 成长 2.1/4.6、0.16/0.14/0.10；EnemyEntity 三通道 DOT 与分级控制；types 有 magicResist；GameEngine 消费 CombatProfile）。保留条目仅供追溯，勿作当前待办。**
-
----
-
-## 版本历史
-
-- v3.4：物理拆分 docs 为 26 个文件（2026-12-03）
-- **v3.8**：对齐 `design/optimization-v3.8.md` 权威修订，修正 7 类数值冲突、补充 12 个新章节、建立 P0/P1/P2 审计清单（2026-12-03）
+**下一步完善想法集中在 `dev/improvement-roadmap.md`**，含缺口分析、13 项方案、优先级矩阵与实施节奏。

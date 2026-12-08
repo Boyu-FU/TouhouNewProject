@@ -6,7 +6,7 @@ const WORLD_W: float = 480.0
 const WORLD_H: float = 360.0
 const TRACK_LENGTH: float = 1478.4 # 1.76 * (480 + 360)
 const CORE_INDEX: int = 4
-const MAX_MONSTERS: int = 30
+const MAX_MONSTERS: int = 30 # 场上怪物上限（v4.7：达到即判负，怪物循环不再离场）
 const TOTAL_WAVES: int = 50
 
 const FACTION_ORDER: Array[String] = [

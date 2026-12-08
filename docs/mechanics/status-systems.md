@@ -89,12 +89,19 @@
 
 ---
 
-## 与当前实现的差异（待代码修订）
+## 与当前实现的差异（Godot v4.0）
 
-| 位置 | 当前 | 目标 |
+| 位置 | 当前 | 目标 / 备注 |
 |---|---|---|
-| EnemyInstance | 只有 `poisonDps / poisonTime` | 加 `burnDps/burnTime / bleedDps/bleedTime / controlImmuneUntil` |
-| EnemyEntity.ts applyPoison | `slowFactor = Math.min(..., 0.1)` floor 0.1 但无上限 | 加普通 40% / 精英 25% / Boss 15% 上限 clamp |
-| EnemyEntity.ts applyStun | 直接 `Math.max(e.stunTime, seconds)` | 按时长上限裁剪 + 免疫检测 |
-| 无召唤物类型 | — | 加 SummonInstance 类型 + 引擎层管理 |
-| CombatSystem.ts | 有 executePct / bossExecutePct ✅ | 后续接入主循环结算 |
+| `_make_enemy` | 三通道 `dots {burn, poison, bleed}`，0.5s 结算 | ✅ 已对齐 |
+| `_apply_dot` | 同来源刷新、每通道最多 2 源 | ✅ 已对齐 |
+| `_apply_slow` | 普通 ≥0.6、精英 ≥0.75、Boss ≥0.85 | ✅ 已对齐（Boss 15%） |
+| `_apply_stun` | Boss 0.45s + 3s 免疫 | ✅ v4.1 按本文建议口径实现 |
+| `_apply_stun` | 普通 1.5s / 精英 0.9s 上限 | ✅ 已对齐 |
+| 免疫 | 结束硬控后 1/2/3 秒 | ✅ 已对齐 |
+| 击退 | Boss 不位移改短顿，4 秒 CD | ✅ v4.1 已接 |
+| 召唤 | `summons` 环绕主人，全场上限 20 | ✅ 上限有；缺单主人上限与主人出售清理 |
+| 斩杀 | 普通 12/20/32%，Boss 专属 25% | ✅ v4.1 已接 |
+| 百分比生命 | 无 3A 上限 | **P0**：见伤害契约 |
+
+**建议**：硬控统一为“Boss 可吃 0.45 秒，但免疫 3 秒”，比“完全免疫”更能体现控制流价值，也不会锁死 Boss。若坚持完全免疫，需在 Boss 面板与教程明确写出。

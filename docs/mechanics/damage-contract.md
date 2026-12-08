@@ -82,13 +82,18 @@
 
 ---
 
-## 与当前实现的差异（待代码修订）
+## 与当前实现的差异（Godot v4.0）
 
-| 位置 | 当前 | 目标 |
+| 位置 | 当前 | 目标 / 备注 |
 |---|---|---|
-| `types/index.ts` EnemyInstance | 无 `magicResist` 字段 | 加 `magicResist: number` |
-| `EnemyEntity.ts` damageEnemy | 无法术分支 | 按公式加 |
-| `EnemyEntity.ts` damageEnemy | 溢出伤害未截断 | `min(actual, e.hp)` |
-| `TowerEntity.ts` 攻击逻辑 | 无暴击计算 | 完整暴击管道 |
-| `GameEngine.ts` 事件触发 | 多弹/连锁重复触发 onKill/onSkillCast | 加事件 ID 防重 |
-| CombatProfile | critChance/Damage 无上限 clamp | 上限 65% / 2.5 |
+| `GameEngine._damage` | 物理 `120/(120+armor)`、法术 `1-mr`、真伤已实现 | ✅ 已对齐 |
+| `GameEngine._damage` | 溢出截断为剩余生命 | ✅ 已对齐 |
+| `_make_enemy` | 读 `baseMagicResist` | ✅ v4.1 已补数据，13/13 敌人都有法抗字段 |
+| `_build_profile` | 暴击率 ≤0.65、暴伤 ≤1.5（即 2.5×） | ✅ 已对齐 |
+| `_update_towers` | 斩杀对 Boss 只读 25% 阈值 | ✅ v4.1 已接；普通怪 12/20/32%，Boss 专属 25% |
+| `_apply_effect("percent_hp")` | 3A 上限 + Boss 减半 | ✅ v4.1 已接（`--verify` 断言） |
+| `_apply_effect("buff")` | 限时 ≤50%、同名取最高 | ✅ v4.1 已接 |
+| `_fire_projectile` | `projectile_mult` 把伤害除以弹数 | 视觉变多、总伤不变；需决定“多弹是否该加总伤” |
+| 事件去重 | `triggered_events` 按 `event_id + skill_id` | ✅ 攻击技能不重复；但 `crit_reset` 可把 CD 置 0，需加上限 |
+
+**结论**：伤害公式本身已落地，风险集中在“百分比、永久增益、法抗数据、多弹语义”四处。

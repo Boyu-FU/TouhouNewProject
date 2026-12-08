@@ -1,110 +1,125 @@
-[← 返回总索引](../SPEC.md) · [v3.8 对齐](../design/optimization-v3.8.md)
+[返回总索引](../SPEC.md) · [技能框架](./skill-framework.md)
 
-# 架构设计（含新增模块）
+# Godot 架构（v4.0）
 
-> 已补齐 CombatSystem / AudioManager / portraits / TutorialModal 四个 v3.8 新增模块。
+> 当前实现：Godot 4.7.2，GL Compatibility，1280×720 设计分辨率，480×360 逻辑世界。
+> 旧网页架构见 `web-design` 分支，不在本文范围。
 
----
-
-## 技术栈
-
-| 层 | 技术 |
-|---|---|
-| 构建 | Vite 8 |
-| 前端框架 | React 19 + TypeScript 7（Strict Mode） |
-| 样式 | Tailwind CSS 4 |
-| 状态管理 | Zustand 5 |
-| 渲染 | HTML5 Canvas 2D |
-| 静态托管 | GitHub Pages |
-| 存档 | localStorage（键 `th_core_td_save_v3`） |
-
-## 固定世界坐标（v3.8 新增）
-
-- **逻辑世界 480×360 像素**
-- 所有射程/速度/AOE/碰撞在此计算
-- Canvas 等比缩放 + letterbox，不改变难度
-
----
-
-## 目录结构（含新增）
+## 1. 场景树
 
 ```
-src/
-├── types/                  # 全局类型（Rarity/FactionId/所有 Entity/CombatProfile）
-│   └── index.ts
-├── data/                   # 纯静态配置
-│   ├── coreUnits.ts          # SSR + 5 杂卡 + 9 自机
-│   ├── factionUnits.ts       # 10 势力 × (3R+3SR) = 60 张
-│   ├── synergies.ts          # 羁绊档位配置
-│   ├── waves.ts              # 50 波怪物
-│   └── portraits.ts          # ⭐ v3.8 新增角色立绘映射（禁止取模复用）
-├── engine/                 # 纯 TS，严禁 DOM/React/Canvas API
-│   ├── GameEngine.ts         # 主循环 + 事件监听
-│   ├── BoardAndBag.ts        # 3×3 网格 + 背包 + 合成 + 阵眼替换
-│   ├── ShopSystem.ts         # 商店等级 + 势力池 + 买一锁全
-│   ├── SynergyManager.ts     # 羁绊实时统计 + 7 羁绊检测
-│   ├── CombatSystem.ts       # ⭐ v3.8 新增：羁绊数值 → 战斗属性单一映射
-│   ├── TowerEntity.ts        # 攻击系数/索敌/基础攻击
-│   ├── EnemyEntity.ts        # 环形跑道 + 伤害公式 + 状态系统
-│   └── ProjectilePool.ts     # 对象池复用
-├── canvas/                 # Canvas 2D 表现层
-│   ├── ArenaRenderer.ts     # 环形跑道 + 3×3 网格 + 单位 + 子弹
-│   └── VfxSystem.ts         # 飘字 + 闪光 + 极光 + 特效语法表实现
-├── audio/                  # ⭐ v3.8 新增：只做 BGM，不做音效
-│   └── AudioManager.ts       # menu/battle/boss 三首 + 手势解锁
-├── components/             # 移动端竖屏 UI
-│   ├── Layout.tsx            # max-width: 480px 居中手机容器
-│   ├── GameScreen.tsx        # 四段式整合（顶栏/Canvas/背包/商店）
-│   ├── ReplaceModal.tsx      # 生死二选一弹窗
-│   ├── UnitDetailModal.tsx   # 单位详情 + 出售
-│   ├── GameOverModal.tsx     # 胜负结算
-│   └── TutorialModal.tsx     # ⭐ v3.8 新增：3 页新手教程
-└── store/
-    └── useGameStore.ts       # Zustand（历史最高/胜场/图鉴 + UI 弹窗开关）
+Main.tscn (Node2D, src/Main.gd)
+├── GameEngine      (Node, 纯逻辑，运行时 new)
+├── BattleView      (Node2D, 战场绘制，运行时 new)
+├── BGM             (AudioStreamPlayer)
+└── UILayer         (CanvasLayer)
+    └── GameUI      (Control, 全屏自绘 + 热区命中)
 ```
 
----
+自动加载（`project.godot`）：
 
-## 三层解耦契约
+| 名称 | 脚本 | 职责 |
+|---|---|---|
+| `GameData` | `src/core/GameData.gd` | 读 `data/game_data.json`，提供单位/敌人/波次/路径/颜色查询 |
+| `Settings` | `src/core/Settings.gd` | 分辨率、窗口模式、语言、音乐、教程标记，写 `user://settings.cfg` |
+
+`Main.gd` 不持有游戏规则，只做装配：`new` 三个节点、连线信号、切 BGM、转发键盘快捷键（空格暂停、回车开波、Esc 关弹窗）。
+
+## 2. 数据流
 
 ```
-┌─────────────────────────────────────────────────────────┐
-│ UI / Canvas Layer（React + Canvas 2D）                  │
-│ 消费 GameEngine 事件，持有 React 状态                    │
-│ ✅ 可以调用 DOM / Canvas API / React                    │
-└──────────────────────────┬──────────────────────────────┘
-                           │ EventListener 接口
-┌──────────────────────────▼──────────────────────────────┐
-│ GameEngine（纯 TS）                                       │
-│ 主循环 / 经济 / 刷怪 / 技能结算                           │
-│ ⛔ 严禁 DOM / React / Canvas API                         │
-│ 依赖 CombatSystem 做羁绊→战斗属性映射                     │
-└──────────────────────────┬──────────────────────────────┘
-                           │
-┌──────────────────────────▼──────────────────────────────┐
-│ Pure Data Layer（纯 TS）                                 │
-│ types/ + data/：所有静态配置和类型定义                    │
-│ ⛔ 不能 import engine（无运行时依赖）                      │
-└─────────────────────────────────────────────────────────┘
+data/game_data.json
+        │  FileAccess + JSON.parse_string
+        ▼
+GameData (只读字典/数组)
+        │  unit() / enemy_cfg() / wave_config() / track_pos() / grid_center()
+        ▼
+GameEngine (Dictionary 状态，信号驱动)
+        │  changed / toast / banner / game_over / core_replace_requested
+        ├──────────────► BattleView._draw()   每帧读 engine 状态
+        └──────────────► GameUI._draw()       每帧读 engine 状态 + 画热区
 ```
 
----
+要点：
 
-## 架构关键约束（v3.8 补充）
+- 引擎状态全部是 `Dictionary`/`Array`，没有自定义 Resource 类；因此**字段名就是契约**，改字段必须同步文档与所有读取点。
+- 表现层只读，不反向修改引擎；交互统一走 `GameEngine` 的公开方法（`deploy`、`buy_card`、`refresh_shop` 等）。
+- 每帧 `queue_redraw()` 全量重绘，没有节点级缓存；当前规模可接受，扩容前需评估。
 
-1. **所有战斗数值从 CombatProfile 取**，不直接读 SynergySnapshot
-2. **伤害公式独立三类**（物理 / 法术 / 真实），法抗字段真实存在
-3. **DOT 三通道**（燃烧 / 毒 / 流血）独立结算
-4. **控制上限 + 免疫**（v3.8 明确定值）
-5. **世界坐标固定 480×360**
-6. **事件 ID 防多弹/连锁重复触发**
-7. **N-可升级卡核心额外 ×3 已废弃**
-8. **刷新费 50G +25G/次 + 过波重置**
-9. **详情绑定 instanceId，不绑数组索引**
-10. **localStorage 异常回退内存模式**
+## 3. 主循环顺序
 
----
+`Main._process` → `GameEngine.tick(dt)`：
 
-## 与当前实现的差异（待代码修订总表）
+1. `time_stop` 计时（仅横幅与特效）
+2. `_update_spawning`：按 `spawn_queue` 出怪，超过 30 只判负
+3. `_update_enemies`：DOT 结算 → 免疫/眩晕 → 减速到期 → 沿路径推进 → 漏怪判负
+4. `_update_towers`：冷却 → 索敌 → 暴击/斩杀 → 发射弹体 → `_apply_skills(attack)` → 回蓝
+5. `_update_summons`：环绕主人、自动索敌
+6. `_update_projectiles`：追踪、命中、溅射、穿透
+7. `_update_auto_skills`：`auto` / `ultimate`
+8. `_update_seven`：7 羁绊周期效果
+9. `_update_vfx`：生命周期
+10. `_check_wave_end`：结算金币、重置刷新费、Boss 震碎封印、胜利判定
+11. 自动开波倒计时（**现实时间**，不乘倍速）
 
-详见 `docs/design/doc_gap_analysis.md` 的 P0 / P1 / P2 分级清单。
+顺序不能随意换：DOT 必须在移动前结算，否则本帧死亡敌人仍会前进；`_check_wave_end` 必须在所有伤害之后，否则清场判定早一帧。
+
+## 4. 坐标系与缩放
+
+| 概念 | 数值 | 说明 |
+|---|---|---|
+| 逻辑世界 | 480×360 | 所有射程、速度、半径、路径长度都用它 |
+| 战场矩形 | `RECT(24, 80, 800, 600)` | 1280×720 设计坐标 |
+| 世界→战场 | `SCALE = 800/480 ≈ 1.667` | `to_screen()` / `to_world()` |
+| 设计→视口 | `viewport / 1280×720` | `_view_scale()`，`canvas_items` + `expand` |
+| 路径长度 | 1478.4 | `1.76 × (480+360)`，速度换算用 |
+
+点击链路：`InputEvent` → `GameUI._local_pos()`（除以视图缩放）→ `BattleView.cell_at()`（再 `to_world`）→ 32 世界单位命中半径。
+
+**不要**把射程写成屏幕像素，也不要在 `BattleView` 里直接改引擎坐标。
+
+## 5. 绘制分层
+
+`BattleView._draw()` 固定顺序：
+
+```
+背景天空 → 草地浮岛 → 跑道 → 装饰 → 阵眼 → 敌人 → 召唤物 → 塔 → 弹道 → 特效 → 遮罩
+```
+
+- 塔与敌人都用“足底锚点 + 向上绘制”，因此**不需要 y-sort** 也能大致正确；若要严格前后遮挡，应拆成 `YSort` 容器或按 `pos.y` 排序后绘制。
+- 单位目前是程序化小人 + 22×24 立绘小像 + 稀有度方框；这是**临时表现**，不是最终美术。
+- 特效全部走 `engine.vfx` 数组，`_draw_vfx` 用 `match kind` 分支，上限 220 条、固定 0.55s。扩展方式见 `vfx-catalog.md`。
+
+## 6. UI 与输入
+
+- `GameUI` 是单个 `Control`，全部 `_draw()` 自绘；每次绘制时把可点击区域追加到 `hot` 数组，`_gui_input` 用 `_local_pos` 命中。
+- 优点：没有几十个节点，改布局只改一处；缺点：无焦点、无无障碍、文本排版要手写换行（`_wrapped`）。
+- 弹窗用 `modal` 字符串状态机：`tutorial` / `replace` / `gameover` / `global_settings` / `game_settings`。
+- 当前**只有鼠标/触摸点击**，没有手柄与键盘导航；横屏手机需检查 16:9 之外的 20:9 安全区。
+
+## 7. 设置与存档
+
+- `Settings`：分辨率 5 档、窗口/全屏/最大化、音乐开关与音量、教程已读。写 `user://settings.cfg`（`ConfigFile`）。
+- **本局进度没有存档**：阵容、金币、波次、保底计数都在内存，退出即丢。要做“继续游戏”，需新增 `user://run.save` 并把 `GameEngine` 的可序列化字段集中到一个 `to_dict()/from_dict()`。
+- 不要直接序列化整个 `Dictionary`：`cfg` 是只读配置引用，恢复时应按 `id` 重新查表，避免配置升级后旧存档带旧数值。
+
+## 8. 音频
+
+- `Main.gd` 用 `AudioStreamPlayer` 循环 BGM，按波次切 `menu/stage1/stage3boss`。
+- 资源仍是 `.opus`，Godot 4 不导入 → `ResourceLoader.exists()` 失败 → 当前实际静音。转 `.ogg`/`.mp3` 后改三处路径即可。
+- 音量：`linear_to_db(volume × 0.25)`，静音用 `-60dB`；建议改为独立 Audio Bus，避免每帧重复计算。
+
+## 9. 当前架构风险
+
+| 风险 | 位置 | 影响 |
+|---|---|---|
+| 技能效果集中在 `_apply_effect` 的 `match` | `GameEngine.gd` | 新增机制要改核心文件，易回归 |
+| `attack_enhance` 打的是“另一个敌人” | 同上 | 84 个技能名不副实 |
+| 所有 `auto` 共用一个 `auto_cd` | `_update_auto_skills` | 多自动技能同帧齐发、冷却不可配 |
+| `percent_hp` 无上限、Boss 不豁免 | `_apply_effect` | 后期 Boss 可被百分比删血 |
+| `buff` 永久叠 `bonus_atk` 无上限 | 同上 | 辅助角色可无限养大哥 |
+| `projectile_mult` 伤害除以弹数 | `_fire_projectile` | 地灵殿 7 羁绊只是视觉变多 |
+| 7 羁绊只有雷场真正结算 | `_update_seven` | 其余 8 个终极机制名存实亡 |
+| 立绘按 `id` 查 manifest，71 张 pending | `GameData.portrait_path` | 角色辨识度不足 |
+
+修复顺序与验收见 `dev/milestones.md`；技能层改造方案见 `skill-framework.md`。

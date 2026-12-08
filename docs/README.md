@@ -1,140 +1,85 @@
-# 幻想乡循环圈 · 十作核心阵眼 TD
+# 幻想乡循环圈 · 独立版（Godot 4.7.2）
 
-> **当前项目根目录为 Godot 4 独立版（Windows / Android）**，运行与导出方式见仓库根 `README.md`。
-> 本页记录的是旧网页原型（Vite + React + TS + Tailwind + Zustand + Canvas 2D）。该原型在 `master` 上被 git 忽略，但已独立提交到 `web-design` 分支且以 `legacy_web/` 内容为分支根目录；以下内容仅作玩法与需求追溯，不再代表当前代码结构。
+> 现状：Godot 4 独立客户端，横屏 16:9，纯离线，Windows / Android，不经商店分发。
+> 旧网页原型已移到 `web-design` 分支，仅作玩法追溯，不再代表当前代码。
+> 当前代码为 Godot 4.7.2 独立版 v4.6；`dev/improvement-roadmap.md` 汇总了下一步完善想法。
 
-## Godot 独立版实现状态（与代码同步，需持续维护）
+## 一分钟了解
 
-| 项目 | 状态 | 说明 / 代码位置 |
-|---|---|---|
-| v3.8 数值基线：75 单位 / 50 波 / 13 敌人 / 羁绊档位 | [已完成] | `data/game_data.json`、`src/core/GameEngine.gd` |
-| 环形跑道、3×3 阵眼、三合一、买一锁全 | [已完成] | `src/core/GameEngine.gd` |
-| 明亮白天战场：蓝天草地、沙色跑道、区分普通/封印/阵眼地块 | [已完成] | `src/art/BattleView.gd` |
-| 主视觉图用作开始界面，战场不再使用该图 | [已完成] | `assets/art/key_visual.webp`、`src/ui/GameUI.gd` |
-| 标题页「总设置」：语言（仅简体中文）、分辨率、窗口模式、回看引导 | [已完成] | `src/core/Settings.gd`、`src/ui/GameUI.gd` |
-| 游戏内「游戏设置」：背景音乐开关/音量、速度 1x/2x、自动开波 | [已完成] | `src/ui/GameUI.gd`、`src/Main.gd` |
-| 新手引导仅在进入关卡后首次触发，总设置可再次查看 | [已完成] | `src/ui/GameUI.gd`、`Settings.tutorial_seen` |
-| 商店/背包/详情立绘按目标框居中裁剪 | [已完成] | `src/ui/GameUI.gd::_centered_crop` |
-| `web-design` 分支仅含网页代码，且 `legacy_web/` 为分支根目录 | [已完成] | git 分支 `web-design` |
-| 存档闭环（历史最高波次、胜场、图鉴解锁） | [未完成] | Godot 版尚未实现；旧网页版为 `localStorage` |
-| BGM 实际播放 | [未完成] | Godot 4 不导入 Opus，需转 Ogg Vorbis/MP3 后改路径 |
-| Android 打包与真机验证、签名 | [未完成] | `export_presets.cfg` 已配置，但未实机验证 |
-| 音效 | [不适用/按 v3.8 不做] | 基线只保留 BGM |
-| 高低画质预算的画质开关 | [未完成] | 8 种特效已实现，画质开关未接入设置面板 |
-| 75 人立绘身份审核与半身/全身分离 | [未完成] | 71 张仍为 pending，场上暂用半身图 |
-| 50 波平衡实测与帧率验收 | [未完成] | 仅有引擎冒烟测试，未做完整通关/性能验收 |
-| 旧网页竖屏四段式 UI 规格 | [已被 Godot 横屏布局替代] | 见 `docs/ui/mobile-screen.md` 顶部说明 |
+- **75 个单位**：1 SSR 灵梦 + 5 张 N 杂卡 + 9 张 N 可升级核心 + 30 R + 30 SR。
+- **176 个技能**，全部带 `params`；v4.2 起支持 cadence/shape/selector/maxTargets，84 个通用模板已全部拆分。
+- **13 种敌人、50 波**，波次血量 `1 + 0.03w + w^1.25 × 0.002`。
+- 环形跑道 30 只上限、3×3 阵眼、三合一、买一锁全、3/4/6/7 羁绊、50G 递增刷新。
+- 数据驱动：运行真值是 `data/game_data.json`；逻辑在 `src/core/GameEngine.gd`；表现分 `BattleView.gd`（战场）与 `GameUI.gd`（界面）。
 
----
-
-## 🎮 玩法概述
-
-取材《魔兽争霸3》循环圈 + 自走棋机制：
-
-- **环形跑道** 上怪物顺时针循环奔跑，场上怪物超过 **30 只** 即结界崩溃
-- **3×3 十字阵眼** 中央免费部署 SSR 博丽灵梦，四角封印格花金币解封
-- **8格扩容背包**（初始6格，3k/6k金币扩至8格），自动三合一升星
-- **商店 3 卡刷新**，局内从 10 大势力中随机激活 4 个 + 中立隙间之里
-- **"买一锁全" 生死抉择**：9 张 N-可升级自机，买任意 1 张后全池永久锁定，并弹窗选择是否替换中路灵梦
-- **3 / 4 / 6 / 7 星级羁绊体系**：常规 R/SR 需升 3 星方可参与羁绊；7 羁绊终极机制需 **6 张同名势力 3 星 + 同势力 N-自机坐镇中路**
-
-## 📦 旧网页原型技术栈（已迁出）
-
-| 层 | 技术 |
-|---|---|
-| 构建 | Vite 8 |
-| 前端框架 | React 19 + TypeScript 7 |
-| 样式 | Tailwind CSS 4 |
-| 状态 | Zustand 5 |
-| 渲染 | HTML5 Canvas 2D |
-| 部署 | GitHub Pages |
-| 存储 | localStorage (`th_core_td_save_v3`) |
-
-## 📂 旧网页原型目录结构（现位于 `legacy_web/`）
-
-```
-legacy_web/src/
-├── types/           # 全局类型定义 (Rarity, FactionId, 所有 Entity 接口)
-├── data/            # 纯静态游戏配置表（SSR / 5杂卡 / 9自机 / 60张R/SR / 羁绊 / 50波怪物）
-├── engine/          # 纯 TS 模拟核心（严禁引入 React/Window/DOM/Canvas API）
-│   ├── GameEngine.ts       # 主循环、经济、刷怪、场上怪物上限
-│   ├── BoardAndBag.ts      # 3×3网格、8格扩容背包、三合一合成、阵眼替换
-│   ├── ShopSystem.ts       # 商店等级概率、局内势力池、买一锁全
-│   ├── SynergyManager.ts   # 3星羁绊统计、中立灵梦衔接、7羁绊检测
-│   ├── TowerEntity.ts      # 防御塔实体
-│   ├── EnemyEntity.ts      # 怪物实体
-│   └── ProjectilePool.ts   # 子弹对象池
-├── canvas/          # Canvas 2D 表现层（环形跑道渲染、弹道、飘字特效）
-├── components/      # 移动端竖屏 UI 组件
-└── store/           # Zustand 全局状态
-```
-
-## 🚀 旧网页原型本地开发（仅作历史记录）
+## 运行与导出
 
 ```bash
-npm install
-npm run dev      # 启动 dev server (默认 http://localhost:5173)
-npm run build    # 生产构建
-npm run preview  # 预览生产构建
+# 编辑器
+godot --path .
+
+# 直接跑主场景
+godot --path . res://scenes/Main.tscn
+
+# 无头回归断言（72 条）
+godot --headless --path . --verify
+
+# 30 组种子平衡快测
+godot --headless --path . --balance-multi
+
+# 窗口截图回归
+godot --path . "--shot=<输出路径>" --shot-delay=1.5
 ```
 
-## 🌐 GitHub Pages 部署
+- 设计分辨率 **1280×720**，逻辑世界 **480×360**，战场矩形 `RECT(24, 80, 800, 600)`，缩放 `800/480`。
+- 导出 Windows：Godot 导出模板 → `export_presets.cfg`；Android：需 Android SDK/JDK，Godot 4.7 使用 GABE 构建环境。
+- **音频现状**：3 首 BGM 已转 MP3 并由 Godot 正常加载（`--verify` 断言）；暂无 SFX。
 
-1. 将项目推到 GitHub 仓库
-2. 仓库 Settings → Pages → Source: GitHub Actions 或 `main` branch `/root`
-3. 已配置 `vite.config.ts` 中 `base: './'`，确保任意仓库名均可正确托管
+## 当前状态（与代码同步）
 
-## 🎯 开发里程碑
+| 项目 | 状态 | 证据 / 位置 |
+|---|---|---|
+| 环形跑道、阵眼、三合一、买一锁全、羁绊 | 已完成 | `GameEngine.gd` |
+| 固定 480×360 世界与点击反投影 | 已完成 | `GameData.gd`、`BattleView.gd` |
+| 物理/法术/真伤、独立法抗、暴击与削甲上限 | 已完成 | `_damage`、`_build_profile` |
+| 三通道 DOT、分级减速/硬控、免疫 | 已完成 | `_apply_dot`、`_control_limits` |
+| 标题页、总设置、游戏内设置、教程 | 已完成 | `Settings.gd`、`GameUI.gd` |
+| 技能差异化 | ✅ v4.2 完成 | 84 个通用模板已拆；cadence/shape/selector 真实结算 |
+| 7 羁绊终极机制 | ✅ v4.1 完成 | 真时停/金币增伤/弹道增伤/Boss 处决/粉碎伤害均已接入 |
+| 立绘身份 | **未完成** | 4 张 approved，71 张 pending |
+| 本局存档 | ✅ v4.4 完成 | `user://run.save` 存阵容/金币/波次/商店，标题页"继续游戏"+设置弹窗存/读档 |
+| BGM | ✅ 已完成 | 3 首 Opus 转 MP3，Godot 可加载（`--verify` 断言） |
+| 50 波平衡、帧率 | ✅ 已验证 | 30 组种子通关 17/30；满场 60 怪逻辑帧 0.119ms |
 
-| 阶段 | 内容 |
+## 下一步优化方向
+
+五条早期主线（技能差异化 / 战斗可读性 / 角色扩容 / 成长经济 / 交付能力）已在 v4.1~v4.6 陆续落地。
+**进一步完善请见 `dev/improvement-roadmap.md`**，其中按缺口列出了 13 项方案与优先级：
+
+1. 内容完成度：立绘身份（71/75 待审核）、招牌技能打磨、敌人词缀扩展。
+2. 玩法深度：遗物系统、波次随机事件、难度与成就。
+3. 工程质量：数据校验工具、测试拆分与 CI、存档迁移、战斗统计。
+4. 表现体验：音效体系、打击感、无障碍。
+5. 交付：Windows 打包脚本、变更日志。
+
+## 文档地图
+
+| 主题 | 文件 |
 |---|---|
-| M1 | 引擎核心：3×3 网格 + 8格背包 + 买一锁全 + 阵眼替换 + 羁绊检测 |
-| M2 | UI 壳：Canvas 环形战场 + 四段式竖屏 UI + Modal |
-| M3 | 数据填充：全量角色 / 羁绊 / 波次配置 |
-| M4 | 打磨：7羁绊终极特效 + 出售回收 + 存档闭环 |
+| 版本与总索引 | [SPEC.md](./SPEC.md) |
+| Godot 架构、场景树、数据流 | [design/architecture.md](./design/architecture.md) |
+| 技能框架、实现步骤、整改批次 | [design/skill-framework.md](./design/skill-framework.md) |
+| 新角色、新敌人、Boss 设计 | [design/character-expansion.md](./design/character-expansion.md) |
+| 特效目录与 Godot 实现方式 | [design/vfx-catalog.md](./design/vfx-catalog.md) |
+| 伤害、状态、成长、经济、商店、地图 | [mechanics/](./mechanics/) |
+| 50 波曲线与难度验证 | [waves/design.md](./waves/design.md) |
+| 界面布局与交互 | [ui/godot-ui.md](./ui/godot-ui.md) |
+| 里程碑与验收 | [dev/milestones.md](./dev/milestones.md) |
+| **下一步完善提案** | [dev/improvement-roadmap.md](./dev/improvement-roadmap.md) |
+| 美术与立绘交付 | [design/portraits.md](./design/portraits.md) |
 
-## ✅ 实现状态（v3.6 网页原型基线，已迁出）
+## 三条硬约定
 
-以下为旧网页原型（已迁至 `legacy_web/`，被 git 忽略）的历史实现记录；当前在根目录重建 **Godot 4 独立项目**，下列条目仅作需求追溯，不代表当前实现：
-
-- **技能系统**：R/SR 的 1/3 星技能、N 杂卡专属机制、自机/灵梦击杀解锁技能均由引擎真实结算（弹射、齐射、毒、眩晕、护甲削减、全屏技能等）。
-- **羁绊战斗化**：3 星认证的 3/4/6 档加成与 9 大势力 7 羁绊终极机制写入 `CombatSystem.ts`，不再只是文案。
-- **难度曲线**：v3.8 已取消每波 +22% 结界共鸣；难度改由温和的波次血量曲线与出怪节奏（配合敌人抗性、成长/经济预算）承担。
-- **自动下一波**：默认开启，清场后 4 秒倒计时自动开波；可手动提前开波。
-- **保卫萝卜式 2.5D 美术**：道路与 3×3 建造平台保持横平竖直，不做水平斜切；立体感来自地块厚度、直立绘制的单位/怪物、四肢高光与地面投影，并加入小树、蘑菇、胡萝卜等场景装饰。
-- **存档闭环**：历史最高波次、胜场、图鉴解锁写入 `localStorage`。
-- **视听素材**：角色立绘、BGM、音效已接入，来源与授权见 `public/assets/CREDITS.md`。
-- **验证脚本**：`npm run verify`（关键机制）与 `npm run simulate`（50 波通关模拟）。
-
-## 📜 完整规格
-
-详见 [SPEC.md](./SPEC.md)。
-
-## 📌 v3.6 UI 需求修正
-
-- 羁绊徽章仅在 3/4/6/7 档激活时显示，不再常驻列出所有势力人数。
-- 商店卡显示图片；N-可升级卡隐藏价格与技能，买一锁全由新手教程解释。
-- 点击场上/背包单位均显示详情，出售按星级返还 60% 基础价值。
-- 音频当前仅保留背景音乐，移除攻击命中等音效。
-
-## 🎨 v3.7 美术与经济修正
-
-- 商店与背包全部使用角色自身立绘；背包立绘外圈按稀有度显示彩色方框。
-- 商店刷新费 50G 起、每次 +25G、过波重置。
-- 场上单位使用带底座投影与高光的伪 3D 人物立绘。
-
-## 🧭 v3.8 代码对齐进度
-
-已按 `design/optimization-v3.8.md` 与 `design/doc_gap_analysis.md` 的 P0 清单落地：
-
-- 固定 480×360 逻辑世界，渲染层独立等比缩放与点击反投影。
-- 成长系数改为 R/SR ×2.1/×4.6、N 杂卡 0.16/层、N 核心 0.14/级、SSR 0.10/级；核心 ×3 废弃。
-- 物理/法术/真伤三类伤害、独立法抗、暴击/攻速/削甲/斩杀上限；取消每波 +22% 共鸣。
-- 燃烧/毒/流血三通道 DOT、分级减速与硬控上限及免疫、召唤物数量与主人快照约束。
-- 归属击杀与队伍经验分离、事件 ID 去重、连锁最大距离、经济技能上限、商店追求保底、真实时间 4 秒开波。
-- 详情按 `instanceId` 绑定；先详情后部署；教程与存档异常保护；结算展示有效伤害/控场/辅助/额外金币。
-- 技能改为显式参数表 `src/data/skillEffects.ts`，不再解析中文说明；75 个 ID 唯一。
-- 立绘一人一图并标注审核状态；特效语法池与高/低画质预算；GitHub Pages Actions 工作流。
-
-尚未达标：`npm run simulate` 中替换自机路线 0/2（脚本策略偏弱）；75 人中 71 人立绘仍为待审核生成图，
-场上全身精灵暂用本人半身图替代；跨浏览器与真机 Pages 发布尚未实测。按 v3.8 说明，不宣称平衡或帧率目标已验证。
+1. **逻辑与表现分离**：`GameEngine` 不引用 `BattleView` / `GameUI`，只发信号。
+2. **数值单一真值**：运行时读 `data/game_data.json`；角色文档描述目标设计，差异必须显式标注，不能各写一套。
+3. **技能必须显式**：禁止通过中文 `description` 关键词推导效果，一律走 `params.effect`。

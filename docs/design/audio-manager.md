@@ -19,9 +19,9 @@
 
 | 场景 | Key | 相对路径 |
 |---|---|---|
-| 菜单 | `menu` | `assets/audio/menu.opus` |
-| 战斗 | `battle` | `assets/audio/stage1.opus` |
-| Boss 波 | `boss` | `assets/audio/stage3boss.opus` |
+| 菜单 | `menu` | `assets/audio/menu.mp3` |
+| 战斗 | `battle` | `assets/audio/stage1.mp3` |
+| Boss 波 | `boss` | `assets/audio/stage3boss.mp3` |
 
 ---
 
@@ -41,7 +41,7 @@ gameAudio.isMuted()
 - 当前只用 **Opus** 格式
 - 生产需准备 **MP3 fallback** 以兼容 iOS Safari 旧版本（旧网页原型待办，尚未完成，保留追溯）
 - 播放失败 catch 静默，不阻塞游戏
-- **Godot 移植**：改用 Godot `AudioStreamPlayer`。实测 Godot 4.7 不导入 Opus（以 `.ogg` 重命名也会触发 “Ogg Vorbis decoding failed”），因此旧 `.opus` 原档仅作保留，必须转为 Ogg Vorbis / MP3 / WAV 后才能在 Godot 播放；iOS MP3 fallback 待办作废，改为在 Godot 端重新验证格式兼容与播放失败降级
+- **Godot 移植**：改用 Godot `AudioStreamPlayer`。实测 Godot 4.7 不导入 Opus；v4.1 已用 `scripts/convert_audio.py` 把三首 BGM 转为 MP3，`--verify` 断言三首均可被 Godot 加载。旧 `.opus` 原档保留作源。
 
 ---
 

@@ -46,16 +46,24 @@ func _view_scale() -> Vector2:
 func _draw() -> void:
 	if engine == null:
 		return
-	draw_set_transform(Vector2.ZERO, 0.0, _view_scale())
+	# Boss 降临/狂怒地面抖动：低画质关闭，且只抖战场不抖 UI（UI 是独立 CanvasItem）
+	var shake: Vector2 = Vector2.ZERO
+	if engine.seismic > 0.0 and not Settings.low_quality:
+		var amp: float = engine.seismic * 5.0
+		shake = Vector2(sin(t * 47.0) * amp, cos(t * 39.0) * amp * 0.6)
+	draw_set_transform(shake, 0.0, _view_scale())
 	_draw_background()
 	_draw_track()
+	_draw_vfx(0) # L0 地面特效：领域/传送门，压在单位下方
 	_draw_decorations()
 	_draw_grid()
 	_draw_enemies()
 	_draw_summons()
 	_draw_towers()
 	_draw_projectiles()
-	_draw_vfx()
+	_draw_vfx(2) # L1/L2 空中特效：命中、爆发、弹道
+	_draw_particles() # 粒子池：死亡/命中碎屑，压在文本之下
+	_draw_vfx(3) # L3 文本：伤害数字、金币
 	_draw_overlay()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
@@ -65,26 +73,36 @@ func _draw_background() -> void:
 	for i in range(bands):
 		var c: Color = Color("#b9eaff").lerp(Color("#7cc9ee"), float(i) / float(bands))
 		draw_rect(Rect2(RECT.position.x, RECT.position.y + float(i) * RECT.size.y / bands, RECT.size.x, RECT.size.y / bands + 2.0), c)
-	for i in range(3):
-		var cx: float = RECT.position.x + fmod(t * 16.0 + float(i) * 310.0, 900.0) - 60.0
-		var cy: float = RECT.position.y + 22.0 + float(i) * 20.0
-		draw_circle(Vector2(cx, cy), 12.0, Color(1, 1, 1, 0.8))
-		draw_circle(Vector2(cx + 16, cy - 6), 17.0, Color(1, 1, 1, 0.8))
-		draw_circle(Vector2(cx + 34, cy), 11.0, Color(1, 1, 1, 0.8))
-	# 草地浮岛：侧面 + 顶面
+	# 注：浮岛几乎占满战场矩形，天空/远山/云朵会被完全遮住，故不绘制。
+	# 赛道外围的浅蓝缝隙由上方色带提供。
+	# 草地浮岛：侧面土层 + 顶面
 	var pad: float = 8.0
-	var depth: float = 16.0
+	var depth: float = 18.0
 	var island := Rect2(RECT.position.x + pad, RECT.position.y + pad, RECT.size.x - pad * 2.0, RECT.size.y - pad * 2.0 - depth)
-	_draw_shadow(island.position + Vector2(island.size.x * 0.5, island.size.y + depth), island.size.x * 0.48, 10.0, Color(0, 0, 0, 0.16))
-	draw_style_box(_panel_style(Color("#5aa84a"), Color("#4a3525"), 22), Rect2(island.position.x, island.position.y + depth, island.size.x, island.size.y))
+	_draw_shadow(island.position + Vector2(island.size.x * 0.5, island.size.y + depth), island.size.x * 0.48, 12.0, Color(0, 0, 0, 0.18))
+	# 侧面土层：深棕底 + 中层土 + 草皮边缘
+	draw_style_box(_panel_style(Color("#6b4a2f"), Color("#4a3525"), 22), Rect2(island.position.x, island.position.y + depth, island.size.x, island.size.y))
+	draw_style_box(_panel_style(Color("#8a5e3b"), Color("#4a3525"), 22), Rect2(island.position.x, island.position.y + depth - 4, island.size.x, island.size.y - 4))
+	# 土层中的碎石斑点
+	for i in range(26):
+		var rx: float = island.position.x + 18.0 + fmod(float(i) * 97.0, island.size.x - 36.0)
+		var ry: float = island.position.y + depth + 6.0 + fmod(float(i) * 41.0, 12.0)
+		draw_circle(Vector2(rx, ry), 2.0 + float(i % 3), Color("#5c3d26", 0.35))
 	draw_style_box(_panel_style(Color("#9fdf72"), Color("#4a3525"), 22), island)
+	# 顶面草地渐变（上浅下深）
+	for i in range(6):
+		var gy0: float = island.position.y + float(i) * island.size.y / 6.0
+		var gc: Color = Color("#a8e878").lerp(Color("#8fd35f"), float(i) / 6.0)
+		draw_rect(Rect2(island.position.x + 3, gy0, island.size.x - 6, island.size.y / 6.0 + 1), gc)
+	# 顶面草皮描边回到统一卡通描边
+	draw_style_box(_panel_style(Color(0, 0, 0, 0), Color("#4a3525"), 22), island)
 	var tile: float = 26.0
 	var row: int = 0
 	var gy: float = island.position.y + 8.0
 	while gy < island.end.y - 10.0:
 		var gx: float = island.position.x + 8.0 + (float(row % 2) * tile * 0.5)
 		while gx < island.end.x - 12.0:
-			draw_rect(Rect2(gx, gy, tile * 0.5, tile * 0.5), Color(1, 1, 1, 0.09))
+			draw_rect(Rect2(gx, gy, tile * 0.5, tile * 0.5), Color(1, 1, 1, 0.07))
 			gx += tile
 		gy += tile
 		row += 1
@@ -102,6 +120,35 @@ func _shifted_points(pts: PackedVector2Array, offset: Vector2) -> PackedVector2A
 	for p in pts:
 		out.append(p + offset)
 	return out
+
+func _draw_spawn_gate(c: Vector2) -> void:
+	# 山洞底座石台
+	_draw_shadow(c + Vector2(0, 20), 34.0, 9.0, Color(0, 0, 0, 0.22))
+	draw_style_box(_panel_style(Color("#7d8a94"), Color("#4a3525"), 10), Rect2(c.x - 32, c.y + 6, 64, 14))
+	# 拱门两侧石柱（带高光）
+	for sx in [-1.0, 1.0]:
+		var px: float = c.x + sx * 24.0
+		draw_style_box(_panel_style(Color("#8d99a6"), Color("#4a3525"), 6), Rect2(px - 8, c.y - 20, 16, 32))
+		draw_rect(Rect2(px - 5, c.y - 18, 3, 26), Color(1, 1, 1, 0.28))
+	# 拱顶石
+	var arch := PackedVector2Array()
+	for i in range(9):
+		var ang: float = PI - PI * float(i) / 8.0
+		arch.append(c + Vector2(cos(ang) * 24.0, -20.0 + sin(ang) * 20.0))
+	draw_polyline(arch, Color("#4a3525"), 15.0, true)
+	draw_polyline(arch, Color("#9aa7b3"), 11.0, true)
+	# 幽深洞口（径向渐变的多层椭圆）
+	for i in range(5):
+		var s: float = 1.0 - float(i) * 0.17
+		draw_circle(c + Vector2(0, -2), 18.0 * s, Color("#2b1f3a").lerp(Color("#120b20"), float(i) / 5.0))
+	# 传送脉动光环
+	var pulse: float = 0.5 + 0.5 * sin(t * 2.4)
+	_draw_ring(c + Vector2(0, -2), 15.0 + 2.0 * pulse, Color("#c084fc", 0.35 + 0.3 * pulse), 2.5)
+	_draw_ring(c + Vector2(0, -2), 9.0 + 1.5 * (1.0 - pulse), Color("#7dd3fc", 0.5 * pulse), 2.0)
+	# 洞口悬浮符文点
+	for i in range(4):
+		var a: float = t * 1.2 + TAU * float(i) / 4.0
+		draw_circle(c + Vector2(cos(a) * 13.0, -2.0 + sin(a) * 13.0), 2.2, Color("#fde68a", 0.85))
 
 func _draw_track() -> void:
 	# 明亮沙质传送带（对齐旧网页版）
@@ -135,10 +182,9 @@ func _draw_track() -> void:
 		draw_colored_polygon(PackedVector2Array([
 			p2 + dir * 7.0, p2 - dir * 4.0 + n * 4.5, p2 - dir * 4.0 - n * 4.5,
 		]), Color("#c87832", 0.85))
-	# 入口魔法阵
+	# 出怪口：卡通岩石山洞传送门（位于赛道顶端中央）
 	var entry: Vector2 = to_screen(GameData.track_pos(0.0))
-	_draw_ring(entry, 24.0, Color("#f5c842", 0.75), 3.0)
-	_draw_ring(entry, 16.0 + 2.0 * sin(t * 2.0), Color("#ff9f1c", 0.6), 2.0)
+	_draw_spawn_gate(entry)
 
 func _draw_decorations() -> void:
 	var decor_t: Array[float] = [0.06, 0.13, 0.26, 0.34, 0.42, 0.55, 0.63, 0.75, 0.83, 0.92]
@@ -212,24 +258,48 @@ func _draw_grid() -> void:
 		draw_style_box(_panel_style(front_col, ink, 10), Rect2(r.position.x, r.position.y + depth, size, size - depth))
 		draw_style_box(_panel_style(top_col, ink, 10), r)
 		draw_rect(Rect2(r.position.x + 4, r.position.y + 4, size - 8, (size - 8) * 0.45), Color(1, 1, 1, 0.18))
+		# 四角铆钉
+		for ox in [-1.0, 1.0]:
+			for oy in [-1.0, 1.0]:
+				draw_circle(center + Vector2(ox * (size * 0.5 - 7), oy * (size * 0.5 - 7)), 2.0, Color(1, 1, 1, 0.5))
 		if unlocked:
 			if i == 4:
 				var pulse: float = 0.5 + 0.5 * sin(t * 2.5)
+				# 核心光柱
+				var beam := PackedVector2Array([
+					center + Vector2(-14, -size * 0.5 - 2), center + Vector2(14, -size * 0.5 - 2),
+					center + Vector2(9, -size * 0.5 - 48), center + Vector2(-9, -size * 0.5 - 48),
+				])
+				draw_colored_polygon(beam, Color(1, 0.9, 0.45, 0.10 + 0.05 * pulse))
 				_draw_ring(center, 48.0 + 3.0 * pulse, Color(1, 0.85, 0.24, 0.45 + 0.25 * pulse), 3.0)
+				# 旋转符文点
+				for k in range(6):
+					var a: float = t * 0.9 + TAU * float(k) / 6.0
+					draw_circle(center + Vector2(cos(a), sin(a)) * 44.0, 2.6, Color("#fff3b0", 0.85))
+				# 鸟居
 				draw_rect(Rect2(center.x - 15, center.y - size * 0.5 - 3, 5, size * 0.5 + 9), Color("#e8563f"))
 				draw_rect(Rect2(center.x + 10, center.y - size * 0.5 - 3, 5, size * 0.5 + 9), Color("#e8563f"))
 				draw_rect(Rect2(center.x - 20, center.y - size * 0.5 - 6, 40, 6), Color("#e8563f"))
+				draw_rect(Rect2(center.x - 17, center.y - size * 0.5 + 6, 34, 4), Color("#c2412f"))
+				draw_rect(Rect2(center.x - 3, center.y - size * 0.5 - 3, 6, 14), Color("#ffd93d"))
 			elif cell["unit"] == null:
-				draw_line(center + Vector2(0, 8), center + Vector2(0, -2), ink, 2.0)
-				draw_circle(center + Vector2(-5, -4), 5.0, Color("#4fa34a"))
-				draw_circle(center + Vector2(5, -7), 5.0, Color("#78cf5f"))
-				_text_center(center + Vector2(0, 13), "+", 14, Color(0.3, 0.2, 0.15, 0.5))
+				# 松软土堆 + 生长小苗（呼吸动画）
+				var sprout: float = 1.0 + 0.10 * sin(t * 2.0 + float(i))
+				draw_circle(center + Vector2(0, 7), 12.0, Color("#6b4a2f", 0.5))
+				draw_line(center + Vector2(0, 8), center + Vector2(0, -4 * sprout), ink, 2.0)
+				draw_circle(center + Vector2(-5, -4 * sprout), 5.0, Color("#4fa34a"))
+				draw_circle(center + Vector2(5, -7 * sprout), 5.0, Color("#78cf5f"))
+				draw_circle(center + Vector2(0, -9 * sprout), 4.0, Color("#9be86f"))
+				_text_center(center + Vector2(0, 14), "+", 14, Color(0.3, 0.2, 0.15, 0.5))
 		else:
+			# 封印礼盒 + 锁链
 			draw_line(r.position + Vector2(6, 6), r.end - Vector2(6, 6), Color("#ff6b81"), 5.0)
 			draw_line(Vector2(r.end.x - 6, r.position.y + 6), Vector2(r.position.x + 6, r.end.y - 6), Color("#ff6b81"), 5.0)
 			draw_style_box(_panel_style(Color("#ffd93d"), ink, 5), Rect2(center.x - 11, center.y - 11, 22, 20))
+			draw_rect(Rect2(center.x - 2, center.y - 11, 4, 20), Color("#c87832", 0.8))
 			draw_arc(center + Vector2(0, -10), 6.0, PI, TAU, 12, ink, 2.0)
-			_text_center(center + Vector2(0, size * 0.5 - 2), "%dG" % int(cell.get("cost", 0)), 11, ink)
+			draw_circle(center + Vector2(0, -2), 2.2, Color("#fff3b0"))
+			_text_center(center + Vector2(0, size * 0.5 + 2), "%dG" % int(cell.get("cost", 0)), 11, ink)
 		if i == selected_cell or i == hover_cell:
 			var col: Color = Color("#4ecdc4") if i == selected_cell else Color("#ffffff")
 			draw_rect(r.grow(3.0), col, false, 2.5)
@@ -252,8 +322,7 @@ func _draw_shadow(center: Vector2, rx: float, ry: float, color: Color) -> void:
 	draw_colored_polygon(pts, color)
 
 func _text_center(pos: Vector2, text: String, size: int, color: Color) -> void:
-	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	draw_string(font, Vector2(pos.x - w * 0.5, pos.y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+	ArtText.draw_center(self, font, pos.x, pos.y, text, size, color, ArtText.Style.LIGHT)
 
 func _draw_ring(center: Vector2, radius: float, color: Color, width: float) -> void:
 	var pts := PackedVector2Array()
@@ -280,6 +349,8 @@ func _portrait(id: String) -> Texture2D:
 	portrait_cache[id] = tex
 	return tex
 
+## 场上单位：伪 3D 人形小雕像（脚底锚点，约 96px 高），带骨骼关节与三面明暗
+## 场上单位：Godot 风格立体棋子（StyleBox 圆角基座 + 立绘 + 头顶名称）
 func _draw_towers() -> void:
 	for i in range(9):
 		var u: Variant = engine.grid[i]["unit"]
@@ -289,66 +360,66 @@ func _draw_towers() -> void:
 		var cfg: Dictionary = u["cfg"]
 		var faction: Color = GameData.color_for_faction(String(cfg.get("faction", "")))
 		var rarity: Color = GameData.color_for_rarity(String(cfg.get("rarity", "")))
-		var bob: float = sin(t * 2.0 + float(i)) * 2.0
-		_draw_shadow(center + Vector2(0, 18), 18.0, 6.0, Color(0, 0, 0, 0.3))
-		# 身体 / 披风
-		var body: PackedVector2Array = PackedVector2Array([
-			center + Vector2(-12, 14 + bob), center + Vector2(12, 14 + bob),
-			center + Vector2(8, -8 + bob), center + Vector2(-8, -8 + bob),
-		])
-		draw_colored_polygon(body, faction.lerp(Color("#202442"), 0.35))
-		# 头部
-		draw_circle(center + Vector2(0, -14 + bob), 9.5, Color("#ffe0c2"))
-		# 头发
-		var hair: PackedVector2Array = PackedVector2Array([
-			center + Vector2(-11, -16 + bob), center + Vector2(-6, -27 + bob),
-			center + Vector2(6, -27 + bob), center + Vector2(11, -16 + bob),
-			center + Vector2(7, -20 + bob), center + Vector2(-7, -20 + bob),
-		])
-		draw_colored_polygon(hair, faction.darkened(0.35))
-		_draw_silhouette(center, cfg, faction, bob)
-		# 本人立绘小像（强化角色辨识度）
+		var lvl: int = clampi(int(u["level"]), 1, 3)
+		var phase: float = t * 2.0 + float(i) * 0.8
+		var bob: float = sin(phase) * 2.0
+		var name_text: String = String(cfg.get("name", ""))
+		# 脚下投影
+		_draw_shadow(center + Vector2(2, 22), 26.0, 8.0, Color(0, 0, 0, 0.32))
+		# 三星金色光环
+		if lvl >= 3:
+			_draw_ring(center + Vector2(0, 16), 27.0 + 2.0 * sin(t * 3.0), Color("#ffd93d", 0.8), 2.5)
+		# ---- 立体底座（Godot StyleBoxFlat：圆角 + 阴影 + 内高光）----
+		var base_rect := Rect2(center.x - 26, center.y + 6 + bob, 52, 16)
+		draw_style_box(_panel_style(faction.darkened(0.55), Color("#4a3525"), 8), base_rect)
+		draw_style_box(_panel_style(faction.darkened(0.25), Color("#4a3525"), 8), Rect2(base_rect.position.x, base_rect.position.y - 3, base_rect.size.x, base_rect.size.y))
+		draw_rect(Rect2(base_rect.position.x + 4, base_rect.position.y + 1, base_rect.size.x - 8, 3), Color(1, 1, 1, 0.25))
+		# ---- 立绘主体：放大圆角卡片（Godot StyleBoxFlat 圆角 + 描边）----
+		var card_w: float = 54.0
+		var card_h: float = 62.0
+		var card := Rect2(center.x - card_w * 0.5, center.y - card_h + 10 + bob, card_w, card_h)
+		draw_style_box(_panel_style(Color("#ffffff"), Color("#4a3525"), 10), card)
 		var tex: Texture2D = _portrait(String(cfg.get("id", "")))
 		if tex != null:
-			var dst := Rect2(center.x - 11, center.y - 38, 22, 24)
-			draw_texture_rect_region(tex, dst, _centered_crop(tex, dst.size), Color(1, 1, 1, 0.95))
-			draw_rect(dst, rarity, false, 1.5)
-		# 稀有度角标 / 星级
-		draw_rect(Rect2(center.x - 28, center.y - 34, 56, 56), rarity, false, 2.0)
+			var inner := Rect2(card.position.x + 3, card.position.y + 3, card.size.x - 6, card.size.y - 6)
+			draw_texture_rect_region(tex, inner, _centered_crop(tex, inner.size), Color(1, 1, 1, 1))
+		else:
+			# 缺图兜底：势力色水晶
+			draw_circle(center + Vector2(0, -22 + bob), 18.0, faction)
+			draw_circle(center + Vector2(-6, -26 + bob), 6.0, Color(1, 1, 1, 0.4))
+		# 稀有度外框
+		draw_rect(card.grow(2.0), rarity, false, 2.5)
+		draw_rect(Rect2(card.position.x + 3, card.position.y + 3, card.size.x - 6, 5), Color(1, 1, 1, 0.35))
+		# ---- 头顶名称：深色木牌 + 金色强艺术字（草地上高对比、可远读）----
+		var label_y: float = card.position.y - 10.0
+		var label_size: int = 16 if name_text.length() <= 4 else 14
+		var label_w: float = ArtText.width(font, name_text, label_size)
+		var lx: float = center.x - label_w * 0.5
+		var plate := Rect2(lx - 7, label_y - label_size - 2, label_w + 14, label_size + 10)
+		# 名牌：米白底 + 稀有度色描边 + 深棕艺术字（对比强、不刺眼）
+		draw_style_box(_panel_style(Color("#fffdf6", 0.96), rarity, 6), plate)
+		draw_style_box(_panel_style(Color("#fff6e0", 0.92), Color("#c9b79a"), 5), plate.grow(-2.0))
+		draw_rect(Rect2(plate.position.x + 3, plate.position.y + 2, plate.size.x - 6, 2), Color(1, 1, 1, 0.75))
+		ArtText.draw_center(self, font, center.x, label_y, name_text, label_size,
+			Color("#2e2016"), ArtText.Style.STRONG, Color("#fff8e8"))
+		# 星级 / 层数：金色描边小标
+		var tag: String = ""
 		if String(cfg.get("rarity", "")) == "R" or String(cfg.get("rarity", "")) == "SR":
-			var stars_text: String = "★".repeat(clampi(int(u["level"]), 1, 3))
-			draw_string(font, center + Vector2(-18, -40), stars_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#f5c842"))
+			tag = "★".repeat(lvl)
 		elif int(u["level"]) > 1:
-			draw_string(font, center + Vector2(-16, -40), "Lv.%d" % int(u["level"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#f5c842"))
+			tag = "Lv.%d" % int(u["level"])
 		if int(u["stacks"]) > 1:
-			draw_string(font, center + Vector2(16, -40), "x%d" % int(u["stacks"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#a7f3d0"))
+			tag += " x%d" % int(u["stacks"])
+		if not tag.is_empty():
+			ArtText.draw_center(self, font, center.x, label_y - label_size - 12, tag, 13,
+				Color("#ffd93d"), ArtText.Style.MEDIUM)
+		# 技能就绪星标
+		if float(u["mp"]) >= 99.0:
+			draw_circle(card.end + Vector2(-4, -8), 3.6, Color("#69b7ff", 0.95))
+			draw_circle(card.end + Vector2(-4, -8), 7.0, Color("#69b7ff", 0.3))
 		# 血/蓝条
-		_draw_bar(center + Vector2(-24, 34), 48, 4, 1.0, faction, 0.0)
-		_draw_bar(center + Vector2(-24, 40), 48, 3, float(u["mp"]) / 100.0, Color("#69b7ff"), 0.0)
-
-func _draw_silhouette(center: Vector2, cfg: Dictionary, col: Color, bob: float) -> void:
-	var id: String = String(cfg.get("id", ""))
-	var rarity: String = String(cfg.get("rarity", ""))
-	if rarity == "SSR" or id == "ssr_reimu":
-		draw_rect(Rect2(center.x - 13, center.y - 32 + bob, 26, 5), Color("#ef476f"))
-		draw_rect(Rect2(center.x - 7, center.y - 38 + bob, 14, 7), Color("#ef476f"))
-		draw_circle(center + Vector2(0, -42 + bob), 4, Color("#fff3b0"))
-	elif id.contains("fairy") or id.contains("youmu") or id.contains("tengu"):
-		draw_colored_polygon(PackedVector2Array([
-			center + Vector2(-7, -14 + bob), center + Vector2(-24, -26 + bob), center + Vector2(-16, -4 + bob),
-		]), Color("#9be7ff", 0.65))
-		draw_colored_polygon(PackedVector2Array([
-			center + Vector2(7, -14 + bob), center + Vector2(24, -26 + bob), center + Vector2(16, -4 + bob),
-		]), Color("#9be7ff", 0.65))
-	elif id.contains("oni") or id.contains("devil") or rarity == "SR":
-		draw_colored_polygon(PackedVector2Array([
-			center + Vector2(-9, -24 + bob), center + Vector2(-14, -36 + bob), center + Vector2(-3, -28 + bob),
-		]), col.lightened(0.25))
-		draw_colored_polygon(PackedVector2Array([
-			center + Vector2(9, -24 + bob), center + Vector2(14, -36 + bob), center + Vector2(3, -28 + bob),
-		]), col.lightened(0.25))
-	else:
-		draw_circle(center + Vector2(11, -2 + bob), 4, col.lightened(0.4))
+		_draw_bar(center + Vector2(-26, 25), 52, 4, 1.0, faction, 0.0)
+		_draw_bar(center + Vector2(-26, 31), 52, 3, float(u["mp"]) / 100.0, Color("#69b7ff"), 0.0)
 
 func _draw_bar(pos: Vector2, width: float, height: float, ratio: float, col: Color, _unused: float) -> void:
 	draw_rect(Rect2(pos.x, pos.y, width, height), Color("#0b0d1a"))
@@ -374,9 +445,12 @@ func _draw_enemies() -> void:
 		match id:
 			"slime_s", "slime_m":
 				draw_circle(p + Vector2(0, bob * 0.4), size, col)
-				draw_circle(p + Vector2(-size * 0.35, -size * 0.2), size * 0.35, Color(1, 1, 1, 0.35))
-				draw_circle(p + Vector2(-size * 0.3, -size * 0.15), 2.2, Color("#1b1b2a"))
-				draw_circle(p + Vector2(size * 0.3, -size * 0.15), 2.2, Color("#1b1b2a"))
+				draw_arc(p + Vector2(0, bob * 0.4), size, PI * 1.05, PI * 1.75, 12, col.darkened(0.25), 3.0)
+				draw_circle(p + Vector2(-size * 0.35, -size * 0.2), size * 0.35, Color(1, 1, 1, 0.4))
+				draw_circle(p + Vector2(-size * 0.3, -size * 0.15), 2.6, Color("#1b1b2a"))
+				draw_circle(p + Vector2(size * 0.3, -size * 0.15), 2.6, Color("#1b1b2a"))
+				draw_circle(p + Vector2(-size * 0.3 - 0.8, -size * 0.15 - 0.8), 0.9, Color(1, 1, 1, 0.9))
+				draw_circle(p + Vector2(size * 0.3 - 0.8, -size * 0.15 - 0.8), 0.9, Color(1, 1, 1, 0.9))
 			"fairy_s", "fairy_fast":
 				draw_colored_polygon(PackedVector2Array([
 					p + Vector2(-3, -4), p + Vector2(-size * 1.5, -size), p + Vector2(-size * 0.5, size * 0.4),
@@ -385,6 +459,9 @@ func _draw_enemies() -> void:
 					p + Vector2(3, -4), p + Vector2(size * 1.5, -size), p + Vector2(size * 0.5, size * 0.4),
 				]), Color("#a8e6ff", 0.75))
 				draw_circle(p + Vector2(0, bob * 0.3), size * 0.65, col)
+				draw_circle(p + Vector2(-size * 0.2, -size * 0.2 - bob * 0.3), size * 0.22, Color(1, 1, 1, 0.4))
+				draw_circle(p + Vector2(-size * 0.18, -size * 0.05), 1.8, Color("#1b1b2a"))
+				draw_circle(p + Vector2(size * 0.18, -size * 0.05), 1.8, Color("#1b1b2a"))
 			"ghost":
 				draw_circle(p + Vector2(0, -size * 0.2), size * 0.9, Color(col.r, col.g, col.b, 0.72))
 				draw_colored_polygon(PackedVector2Array([
@@ -412,10 +489,17 @@ func _draw_enemies() -> void:
 					var a: float = TAU * float(k) / 6.0 + t * 0.3
 					draw_line(p + Vector2(cos(a), sin(a)) * size * 0.3, p + Vector2(cos(a), sin(a)) * size, Color("#e0f7ff", 0.85), 2.5)
 				draw_circle(p + Vector2(0, bob * 0.2), size * 0.55, col)
+				draw_circle(p + Vector2(-size * 0.16, -size * 0.18), size * 0.16, Color(1, 1, 1, 0.45))
+				draw_circle(p + Vector2(-size * 0.16, -size * 0.05), 1.8, Color("#1b1b2a"))
+				draw_circle(p + Vector2(size * 0.16, -size * 0.05), 1.8, Color("#1b1b2a"))
 			_:
 				draw_circle(p + Vector2(0, bob * 0.3), size, col)
-				draw_circle(p + Vector2(-size * 0.3, -size * 0.2), 2.0, Color("#1b1b2a"))
-				draw_circle(p + Vector2(size * 0.3, -size * 0.2), 2.0, Color("#1b1b2a"))
+				draw_arc(p + Vector2(0, bob * 0.3), size, PI * 1.05, PI * 1.75, 12, col.darkened(0.22), 2.5)
+				draw_circle(p + Vector2(-size * 0.32, -size * 0.28), size * 0.3, Color(1, 1, 1, 0.38))
+				draw_circle(p + Vector2(-size * 0.3, -size * 0.15), 2.4, Color("#1b1b2a"))
+				draw_circle(p + Vector2(size * 0.3, -size * 0.15), 2.4, Color("#1b1b2a"))
+				draw_circle(p + Vector2(-size * 0.3 - 0.8, -size * 0.15 - 0.8), 0.9, Color(1, 1, 1, 0.9))
+				draw_circle(p + Vector2(size * 0.3 - 0.8, -size * 0.15 - 0.8), 0.9, Color(1, 1, 1, 0.9))
 		# DOT 状态色环
 		var dot_col: Color = Color.BLACK
 		if not e["dots"]["burn"].is_empty():
@@ -427,7 +511,7 @@ func _draw_enemies() -> void:
 		if dot_col != Color.BLACK:
 			_draw_ring(p, size + 4.0, dot_col, 2.0)
 		if float(e["stun"]) > 0.0:
-			draw_string(font, p + Vector2(-6, -size - 18), "✦", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#8be9fd"))
+			ArtText.draw(self, font, p + Vector2(-6, -size - 18), "✦", 16, Color("#8be9fd"), ArtText.Style.LIGHT)
 		var bar_w: float = maxf(24.0, size * 2.0)
 		var ratio: float = clampf(float(e["hp"]) / maxf(1.0, float(e["max_hp"])), 0.0, 1.0)
 		_draw_bar(p + Vector2(-bar_w * 0.5, -size - 14), bar_w, 4, ratio, Color("#4ade80") if ratio > 0.35 else Color("#ef476f"), 0.0)
@@ -447,59 +531,215 @@ func _draw_projectiles() -> void:
 		draw_circle(p, 4.0, col)
 		draw_circle(p, 7.0, Color(col.r, col.g, col.b, 0.22))
 
-func _draw_vfx() -> void:
+func _vfx_layer(kind: String) -> int:
+	if kind == "field" or kind == "timestop" or kind == "portal":
+		return 0
+	if kind == "damage" or kind == "coin" or kind == "levelup":
+		return 3
+	return 2
+
+## 粒子池绘制：批量圆点，低画质跳过（引擎已通过 amount 减半）
+func _draw_particles() -> void:
+	if Settings.low_quality or engine.particles.is_empty():
+		return
+	for p in engine.particles:
+		var life: float = float(p.get("life", 0.0))
+		var max_life: float = float(p.get("max", 1.0))
+		if life <= 0.0 or max_life <= 0.0:
+			continue
+		var a: float = clampf(life / max_life, 0.0, 1.0)
+		var col: Color = Color(p.get("color", Color.WHITE))
+		col.a = a * 0.85
+		var sp: Vector2 = to_screen(Vector2(p.get("pos", Vector2.ZERO)))
+		draw_circle(sp, float(p.get("size", 2.0)) * (0.5 + a * 0.5), col)
+
+func _draw_vfx(layer: int) -> void:
+	var lowq: bool = Settings.low_quality
 	for v in engine.vfx:
+		var kind: String = String(v.get("kind", ""))
+		if _vfx_layer(kind) != layer:
+			continue
+		# 低画质：跳过纯装饰特效，保留伤害飘字/状态/领域边界
+		if lowq and kind in ["hit", "death", "ultimate", "levelup", "fan", "laser", "ring"]:
+			continue
 		var a: float = clampf(float(v["life"]) / maxf(0.01, float(v["max"])), 0.0, 1.0)
 		var p: Vector2 = to_screen(v["pos"])
 		var col: Color = v["color"]
 		var r: float = float(v["radius"])
-		col.a *= a
-		match String(v["kind"]):
+		match kind:
 			"hit":
-				draw_circle(p, 3.0 + 4.0 * (1.0 - a), col)
+				col.a *= a
+				draw_circle(p, 2.5 + 5.0 * (1.0 - a), col)
+				draw_circle(p, 1.5, Color(1, 1, 1, a))
 			"burst":
+				col.a *= a
 				_draw_ring(p, r * (1.4 - a), col, 3.0)
+				_draw_ring(p, r * (0.6 - a * 0.3), Color(1, 1, 1, 0.4 * a), 1.5)
+			"fan":
+				# 扇形气浪：以 seed 存朝向，画 120 度扇面 + 冲击弧
+				col.a *= a
+				var base_ang: float = float(v.get("seed", 0.0))
+				var spread: float = deg_to_rad(60.0)
+				var pts := PackedVector2Array([p])
+				for k in range(13):
+					var ang: float = base_ang - spread + 2.0 * spread * float(k) / 12.0
+					pts.append(p + Vector2(cos(ang), sin(ang)) * r * (1.1 - a * 0.2))
+				pts.append(p)
+				draw_colored_polygon(pts, Color(col.r, col.g, col.b, 0.25 * a))
+				draw_polyline(pts, col, 2.5)
+			"laser":
+				# 贯穿光束：中心亮线 + 外发光，两端收束
+				col.a *= a
+				var axis: Vector2 = Vector2(cos(float(v.get("seed", 0.0))), sin(float(v.get("seed", 0.0))))
+				var a1: Vector2 = p - axis * r * 0.8
+				var b1: Vector2 = p + axis * r * 0.8
+				draw_line(a1, b1, Color(col.r, col.g, col.b, 0.25 * a), 10.0)
+				draw_line(a1, b1, col, 3.5)
+				draw_line(a1, b1, Color(1, 1, 1, 0.75 * a), 1.2)
+			"ring":
+				# 环形冲击波
+				col.a *= a
+				_draw_ring(p, r * (1.2 - a * 0.3), col, 5.0)
+				_draw_ring(p, r * (0.85 - a * 0.2), Color(1, 1, 1, 0.5 * a), 2.0)
 			"death":
+				col.a *= a
 				_draw_ring(p, r * (1.5 - a), col, 3.0)
 				for k in range(6):
 					var ang: float = TAU * float(k) / 6.0
 					draw_line(p + Vector2(cos(ang), sin(ang)) * r * 0.3, p + Vector2(cos(ang), sin(ang)) * r * (1.2 - a), col, 2.0)
 			"shot":
+				col.a *= a
 				_draw_ring(p, r * (1.2 - a) * 0.5, col, 2.0)
 			"chain":
-				for k in range(3):
-					var ang: float = randf() * TAU
-					draw_line(p + Vector2(cos(ang), sin(ang)) * r * 0.2, p + Vector2(cos(ang + 1.2), sin(ang + 1.2)) * r, col, 2.5)
+				# 固定折线：seed 在创建时定一次，避免每帧 randf 造成抖动
+				col.a *= a
+				var seed: float = float(v.get("seed", 0.0))
+				var prev: Vector2 = p
+				for k in range(1, 5):
+					var frac: float = float(k) / 4.0
+					var wobble: float = sin(seed + float(k) * 2.7) * r * 0.5
+					var q: Vector2 = p + Vector2.UP * (-r + frac * r * 2.0) + Vector2(wobble, 0.0)
+					draw_line(prev, q, col, 3.0 - 0.35 * float(k))
+					draw_line(prev, q, Color(1, 1, 1, 0.55 * a), 1.0)
+					prev = q
 			"ice":
+				col.a *= a
 				for k in range(6):
 					var ang: float = TAU * float(k) / 6.0
-					draw_line(p, p + Vector2(cos(ang), sin(ang)) * r, col, 2.0)
+					var tip: Vector2 = p + Vector2(cos(ang), sin(ang)) * r
+					draw_line(p, tip, col, 2.0)
+					draw_line(tip, tip + Vector2(cos(ang + 1.2), sin(ang + 1.2)) * r * 0.2, col, 1.5)
+				_draw_ring(p, r * 0.6, Color(1, 1, 1, 0.5 * a), 1.5)
 			"ultimate":
+				col.a *= a
 				_draw_ring(p, r * (1.3 - a), col, 5.0)
-				_draw_ring(p, r * (0.8 - a * 0.4), Color(col.r, col.g, col.b, 0.6), 3.0)
+				_draw_ring(p, r * (0.8 - a * 0.4), Color(1, 1, 1, 0.6 * a), 3.0)
 				for k in range(10):
 					var ang: float = TAU * float(k) / 10.0 + t
 					draw_line(p + Vector2(cos(ang), sin(ang)) * r * 0.4, p + Vector2(cos(ang), sin(ang)) * r * 1.4, col, 2.0)
 			"coin":
-				draw_circle(p, 7.0 * (1.4 - a), col)
-				draw_string(font, p + Vector2(-5, 4), "G", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#3b2a00"))
+				col.a *= a
+				var rise: Vector2 = p + Vector2.UP * (1.0 - a) * 26.0
+				draw_circle(rise, 8.0 * (0.6 + 0.4 * a), col)
+				_draw_ring(rise, 8.0 * (0.6 + 0.4 * a), Color("#b8860b", a), 1.5)
+				draw_string(font, rise + Vector2(-5, 4), "G", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#3b2a00"))
 			"execute":
+				col.a *= a
 				draw_line(p + Vector2(-r, -r), p + Vector2(r, r), col, 3.0)
 				draw_line(p + Vector2(r, -r), p + Vector2(-r, r), col, 3.0)
-			"field", "timestop":
-				draw_rect(RECT, Color(col.r, col.g, col.b, 0.06 * a))
-				_draw_ring(Vector2(240, 180) * SCALE + RECT.position, 180.0 * (1.2 - a), col, 4.0)
+			"field":
+				# 持续领域：淡入淡出的地面网格 + 旋转符文环
+				var fade: float = mini(1.0, (1.0 - a) * 6.0) * a
+				if not lowq:
+					draw_rect(RECT, Color(col.r, col.g, col.b, 0.045 * fade))
+				var center_f: Vector2 = Vector2(240, 180) * SCALE + RECT.position
+				_draw_ring(center_f, 180.0 * (0.9 + 0.1 * sin(t * 1.6)), Color(col.r, col.g, col.b, 0.5 * a), 4.0)
+				for k in range(8):
+					var ang: float = TAU * float(k) / 8.0 + t * 0.6
+					var q: Vector2 = center_f + Vector2(cos(ang), sin(ang)) * 150.0
+					draw_circle(q, 3.0, Color(col.r, col.g, col.b, 0.6 * a))
+			"timestop":
+				var fade_t: float = mini(1.0, (1.0 - a) * 6.0) * a
+				if not lowq:
+					draw_rect(RECT, Color(col.r, col.g, col.b, 0.10 * fade_t))
+				var center_t: Vector2 = Vector2(240, 180) * SCALE + RECT.position
+				_draw_ring(center_t, 190.0, Color(col.r, col.g, col.b, 0.65 * a), 5.0)
+				_draw_ring(center_t, 150.0 * (1.0 + 0.05 * sin(t * 3.0)), Color(1, 1, 1, 0.4 * a), 3.0)
+				for k in range(12):
+					var ang: float = TAU * float(k) / 12.0 - t * 0.35
+					var q: Vector2 = center_t + Vector2(cos(ang), sin(ang)) * 170.0
+					draw_line(q, q + Vector2(cos(ang), sin(ang)) * 12.0, Color(col.r, col.g, col.b, 0.7 * a), 2.0)
+			"damage":
+				# 伤害飘字：上浮 + 强描边艺术字，缩放随生命周期轻微回弹
+				var rise_p: Vector2 = p + Vector2.UP * (1.0 - a) * 30.0
+				var txt: String = String(v.get("text", ""))
+				var size: int = 17 if txt.length() <= 4 else 14
+				var scale_pop: float = 1.0 + 0.25 * pow(1.0 - a, 3.0)
+				var half: float = ArtText.width(font, txt, size) * 0.5 * scale_pop
+				var base: Vector2 = rise_p - Vector2(half, 0.0)
+				ArtText.draw(self, font, base, txt, size, col, ArtText.Style.STRONG, Color("#24160e"), a)
 			"levelup":
-				draw_string(font, p + Vector2(-30, -40 * (1.0 - a)), "LEVEL UP", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, col)
+				ArtText.draw(self, font, p + Vector2(-30, -40 * (1.0 - a)), "LEVEL UP", 17, col, ArtText.Style.STRONG)
+			"shield":
+				col.a *= a
+				_draw_hex(p, r, col, 2.0)
+			"heal":
+				col.a *= a
+				var hp: Vector2 = p + Vector2.UP * (1.0 - a) * 20.0
+				draw_rect(Rect2(hp.x - 2, hp.y - 7, 4, 14), col)
+				draw_rect(Rect2(hp.x - 7, hp.y - 2, 14, 4), col)
+			"portal":
+				col.a *= a
+				_draw_ring(p, r * (1.2 - a * 0.2), col, 3.0)
+				draw_circle(p, r * (0.5 - a * 0.3), Color(col.r, col.g, col.b, 0.35 * a))
+			"quake":
+				# Boss 降临：地裂放射线 + 扩散冲击环
+				col.a *= a * 0.85
+				var qr: float = r * (1.5 - a * 0.5)
+				_draw_ring(p, qr, col, 3.5)
+				for k in range(8):
+					var qa: float = TAU * float(k) / 8.0 + 0.2
+					var q0: Vector2 = p + Vector2(cos(qa), sin(qa)) * qr * 0.35
+					var q1: Vector2 = p + Vector2(cos(qa), sin(qa)) * qr
+					draw_line(q0, q1, Color(col.r, col.g, col.b, col.a * 0.7), 2.5)
+			"enrage":
+				# Boss 狂怒：红色双层脉冲环
+				var er: float = r * (0.7 + (1.0 - a) * 0.9)
+				_draw_ring(p, er, Color(col.r, col.g, col.b, 0.85 * a), 4.0)
+				_draw_ring(p, er * 0.62, Color(1, 0.85, 0.6, 0.5 * a), 2.0)
 			_:
+				col.a *= a
 				draw_circle(p, r * (1.0 - a * 0.4), col)
+
+func _draw_hex(center: Vector2, radius: float, col: Color, width: float) -> void:
+	var pts := PackedVector2Array()
+	for i in range(6):
+		var ang: float = TAU * float(i) / 6.0 + PI / 6.0
+		pts.append(center + Vector2(cos(ang), sin(ang)) * radius)
+	draw_polyline(pts, col, width, true)
 
 func _draw_overlay() -> void:
 	if not engine.wave_active and not engine.ended and engine.wave < GameData.TOTAL_WAVES:
 		var msg: String = "第 %d 波  ·  %s 秒后自动开战" % [engine.wave + 1, str(maxi(0, ceili(engine.countdown)))]
 		var pos: Vector2 = Vector2(RECT.position.x + RECT.size.x * 0.5 - 155, RECT.position.y + 70)
-		draw_style_box(_panel_style(Color(1, 0.97, 0.88, 0.94), Color("#c89100"), 10), Rect2(pos.x - 14, pos.y - 6, 338, 38))
-		draw_string(font, pos + Vector2(0, 24), msg, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color("#4a3525"))
+		draw_style_box(_panel_style(Color(1, 0.97, 0.88, 0.94), Color("#c89100"), 10), Rect2(pos.x - 14, pos.y - 6, 338, 55))
+		ArtText.draw(self, font, pos + Vector2(0, 16), msg, 20, Color("#3b2a1d"), ArtText.Style.MEDIUM)
+		# 下一波敌人预览（docs/ui/godot-ui.md §4 缺口5）
+		var ncfg: Dictionary = GameData.wave_config(engine.wave + 1)
+		var names: Array[String] = []
+		for entry in ncfg.get("enemies", []):
+			var ecfg: Dictionary = GameData.enemy_cfg(String(entry.get("configId", "")))
+			var nm: String = String(ecfg.get("name", ""))
+			if not nm.is_empty() and not names.has(nm):
+				names.append(nm)
+			if names.size() >= 2:
+				break
+		var boss_id: String = String(ncfg.get("bossConfigId", ""))
+		var preview: String = "来袭：" + " / ".join(names)
+		if not boss_id.is_empty():
+			var bcfg: Dictionary = GameData.enemy_cfg(boss_id)
+			preview += "  ⚠" + String(bcfg.get("name", "BOSS"))
+		ArtText.draw(self, font, pos + Vector2(0, 38), preview, 14, Color("#b5456b"), ArtText.Style.MEDIUM)
 	if engine.paused:
 		draw_rect(RECT, Color(0, 0, 0, 0.4))
-		draw_string(font, RECT.position + Vector2(RECT.size.x * 0.5 - 42, RECT.size.y * 0.5), "已暂停", HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color.WHITE)
+		ArtText.draw_center(self, font, RECT.position.x + RECT.size.x * 0.5, RECT.position.y + RECT.size.y * 0.5, "已暂停", 32, Color("#fff0bc"), ArtText.Style.TITLE)

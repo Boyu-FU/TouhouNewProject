@@ -1,3 +1,6 @@
+> **历史文档（网页原型时期，2026-12-03）。** 文中 `src/*.ts`、`npm run simulate`、GitHub Pages 等结论已不适用于当前 Godot 工程。
+> Godot 版差距与优先级见 `design/skill-framework.md` §1/§4/§12 与 `dev/milestones.md`。
+
 # 文档差异分析报告（2026-12-03）
 
 **基线**：`docs/design/optimization-v3.8.md`（权威修订版）

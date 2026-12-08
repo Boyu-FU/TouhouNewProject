@@ -1,5 +1,9 @@
 [返回规格索引](../SPEC.md)
 
+> **历史文档（网页原型时期）。** 战斗数值契约（伤害、控制、成长、经济上限）仍有效；
+> 但 Web/GitHub Pages/首屏体积/`src/*.ts` 相关章节已过时。
+> Godot 版现状与落地顺序以 `design/architecture.md`、`design/skill-framework.md`、`dev/milestones.md` 为准。
+
 # v3.8 塔防玩法、全角色技能与美术优化设计
 
 **状态：仅设计文档，未实现、未执行新测试、未发布。**

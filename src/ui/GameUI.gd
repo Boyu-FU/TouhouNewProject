@@ -107,11 +107,18 @@ func _button(id: String, r: Rect2, text: String, enabled: bool = true, accent: C
 	if hover:
 		bg = bg.lightened(0.18)
 	draw_style_box(_style(bg, accent if enabled else Color("#c9bba2"), 7), r)
-	var col: Color = Color("#fff6d8") if enabled else Color("#6b5a48")
-	draw_string(font, Vector2(r.position.x + 10, r.position.y + r.size.y * 0.5 + 6), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, col)
+	var col: Color = Color("#fff6d8") if enabled else Color("#b6a68c")
+	# 按钮文字用轻量描边，深色按钮底上清晰
+	ArtText.draw(self, font, Vector2(r.position.x + 10, r.position.y + r.size.y * 0.5 + 6), text, 16, col, ArtText.Style.LIGHT)
 
+## 普通文字：轻量描边保证任何底色可读
 func _text(pos: Vector2, text: String, size: int = 16, col: Color = Color.WHITE) -> void:
-	draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+	ArtText.draw(self, font, pos, text, size, col, ArtText.Style.LIGHT)
+
+## 艺术字（大标题 / 名称 / 价格）：强描边 + 顶部高光
+func _art(pos: Vector2, text: String, size: int, col: Color,
+		style: int = ArtText.Style.STRONG, alpha: float = 1.0) -> void:
+	ArtText.draw(self, font, pos, text, size, col, style, ArtText.EDGE, alpha)
 
 func _wrapped(pos: Vector2, text: String, width: float, size: int, col: Color, max_lines: int = 4) -> void:
 	var line: String = ""
@@ -176,12 +183,16 @@ func _draw_title() -> void:
 		draw_rect(Rect2(0, y, 1280, 22), Color(0.03, 0.04, 0.10, 0.035 * float(i)))
 	draw_rect(Rect2(60, 150, 560, 230), Color(0.05, 0.06, 0.13, 0.72))
 	draw_rect(Rect2(60, 150, 560, 230), Color("#ffd93d"), false, 2.0)
-	_text(Vector2(90, 210), "幻想乡循环圈", 62, Color("#ffd93d"))
-	_text(Vector2(96, 268), "TOUHOU LOOP TD  ·  GODOT EDITION", 20, Color("#ffe9a8"))
+	_art(Vector2(90, 204), "幻想乡循环圈", 64, Color("#ffe36b"), ArtText.Style.TITLE)
+	_art(Vector2(96, 266), "TOUHOU LOOP TD  ·  GODOT EDITION", 21, Color("#fff0bc"), ArtText.Style.MEDIUM)
 	_text(Vector2(96, 312), "环形跑道 · 自走棋商店 · 3×3 阵眼", 19, Color("#ffe9a8"))
 	_text(Vector2(96, 344), "50 波结界 · 75 位角色 · Windows / Android", 16, Color("#dfe4ff"))
 	_button("start_game", Rect2(90, 560, 250, 58), "开始游戏", true, Color("#ef476f"))
-	_button("global_settings", Rect2(360, 560, 200, 58), "总设置", true, Color("#8be9fd"))
+	if engine.has_save():
+		_button("continue_run", Rect2(360, 560, 200, 58), "继续游戏", true, Color("#65d6ad"))
+		_button("global_settings", Rect2(576, 560, 200, 58), "总设置", true, Color("#8be9fd"))
+	else:
+		_button("global_settings", Rect2(360, 560, 200, 58), "总设置", true, Color("#8be9fd"))
 	_text(Vector2(92, 646), "非商业同人练习作品 · 原作版权归 ZUN", 14, Color("#ffe9a8"))
 
 # ------------------------------------------------------------------
@@ -191,7 +202,7 @@ func _draw_top_bar() -> void:
 	var bar := Rect2(0, 0, 1280, 70)
 	draw_rect(bar, Color("#fffaf0"))
 	draw_rect(Rect2(0, 68, 1280, 2), PINK)
-	_text(Vector2(22, 30), "幻想乡循环圈", 27, GOLD)
+	_art(Vector2(22, 26), "幻想乡循环圈", 28, Color("#ffd76b"), ArtText.Style.TITLE)
 	_text(Vector2(24, 55), "独立版 · Windows / Android", 12, Color("#6b5a48"))
 	var stats: Array[String] = [
 		"波次  %d / %d" % [engine.wave, GameData.TOTAL_WAVES],
@@ -201,7 +212,10 @@ func _draw_top_bar() -> void:
 	]
 	for i in range(stats.size()):
 		var x: float = 300.0 + float(i) * 170.0
-		_text(Vector2(x, 32), stats[i], 18, Color("#3b2a20"))
+		_art(Vector2(x, 30), stats[i], 19, Color("#3b2a20"), ArtText.Style.MEDIUM)
+	# 保底进度（docs/ui/godot-ui.md §4 缺口4）
+	if not engine.pity_target.is_empty():
+		_text(Vector2(810, 55), "保底 %d/7 · 追 %s" % [int(engine.pity_fail), GameData.unit(engine.pity_target).get("name", engine.pity_target)], 11, Color("#b5456b"))
 	_button("pause", Rect2(1018, 16, 80, 38), "暂停" if not engine.paused else "继续", true, Color("#ff9f1c"))
 	_button("help", Rect2(1108, 16, 60, 38), "?", true, Color("#8be9fd"))
 	_button("game_settings", Rect2(1178, 16, 86, 38), "游戏设置", true, Color("#65d6ad"))
@@ -217,43 +231,63 @@ func _draw_battle_frame() -> void:
 func _draw_shop() -> void:
 	var panel := Rect2(842, 74, 420, 612)
 	_panel(panel)
-	_text(Vector2(856, 99), "商店  Lv.%d" % engine.shop_level, 20, GOLD)
-	_text(Vector2(1050, 99), "刷新 %dG" % engine.refresh_cost, 14, Color("#b5456b"))
+	_art(Vector2(856, 97), "商店  Lv.%d" % engine.shop_level, 22, Color("#ffe08a"))
+	_art(Vector2(1050, 99), "刷新 %dG" % engine.refresh_cost, 15, Color("#ff9ec0"), ArtText.Style.MEDIUM)
 	for i in range(3):
-		var r := Rect2(854 + float(i) * 134, 112, 128, 164)
+		var r := Rect2(854 + float(i) * 134, 110, 128, 164)
 		var cfg: Variant = engine.shop_slots[i] if i < engine.shop_slots.size() else null
 		var rarity: String = String(cfg.get("rarity", "")) if cfg != null else ""
 		var border: Color = GameData.color_for_rarity(rarity) if cfg != null else Color("#d8c9ad")
 		draw_style_box(_style(Color("#fffdf6"), border, 8), r)
 		if cfg == null:
-			_text(r.position + Vector2(34, 86), "已售出", 15, Color("#8a7a68"))
+			_art(r.position + Vector2(34, 86), "已售出", 15, Color("#b6a68c"), ArtText.Style.MEDIUM)
 			continue
 		hot.append({"id": "buy_%d" % i, "rect": r, "enabled": true})
 		var id: String = String(cfg.get("id", ""))
-		_draw_portrait(id, Rect2(r.position.x + 4, r.position.y + 4, 120, 92), border)
-		_text(Vector2(r.position.x + 6, r.position.y + 108), String(cfg.get("name", "")), 13, Color("#3b2a20"))
+		_draw_portrait(id, Rect2(r.position.x + 4, r.position.y + 4, 120, 88), border)
+		# 人物名称：白底条 + 深棕艺术字（沿用面板白底风格，高对比）
+		var nm: String = String(cfg.get("name", ""))
+		var max_w: float = r.size.x - 18.0
+		var nm_size: int = 15
+		while nm_size > 11 and ArtText.width(font, nm, nm_size) > max_w:
+			nm_size -= 1
+		if ArtText.width(font, nm, nm_size) > max_w:
+			var cut: String = ""
+			for ch in nm:
+				if ArtText.width(font, cut + String(ch) + "…", nm_size) > max_w:
+					break
+				cut += String(ch)
+			nm = cut + "…"
+		var nm_w: float = ArtText.width(font, nm, nm_size)
+		var nm_x: float = r.position.x + (r.size.x - nm_w) * 0.5
+		draw_style_box(_style(Color("#fffdf6"), border, 4),
+			Rect2(nm_x - 5, r.position.y + 90, nm_w + 10, nm_size + 8))
+		ArtText.draw(self, font, Vector2(nm_x, r.position.y + 90 + nm_size + 4), nm, nm_size,
+			Color("#2e2016"), ArtText.Style.MEDIUM, Color("#fff8e8"))
+		# 稀有度 · 势力：单行紧贴名称下方
 		var faction: String = GameData.faction_name(String(cfg.get("faction", "")))
-		_text(Vector2(r.position.x + 6, r.position.y + 127), "%s · %s" % [rarity, faction], 11, border)
-		_text(Vector2(r.position.x + 6, r.position.y + 146), "%d G" % int(cfg.get("basePrice", 0)), 15, GOLD)
+		_art(Vector2(r.position.x + 6, r.position.y + 126), "%s · %s" % [rarity, faction], 11, border, ArtText.Style.LIGHT)
+		# 价格 + 定位标签：金色强调
+		_art(Vector2(r.position.x + 6, r.position.y + 151), "%d G · %s" % [int(cfg.get("basePrice", 0)), _role_tag(cfg)], 14, Color("#ffd766"), ArtText.Style.MEDIUM)
 		if hover_id == "buy_%d" % i:
 			draw_rect(r, Color(1, 1, 1, 0.08))
-	_button("refresh", Rect2(854, 284, 126, 34), "刷新 %dG" % engine.refresh_cost, engine.gold >= engine.refresh_cost, Color("#65d6ad"))
+	_button("refresh", Rect2(854, 278, 126, 34), "刷新 %dG" % engine.refresh_cost, engine.gold >= engine.refresh_cost, Color("#65d6ad"))
 	var up_cost: int = 0
 	if engine.shop_level < 5:
 		up_cost = [0, 300, 600, 1000, 1500][engine.shop_level]
-	_button("upgrade_shop", Rect2(988, 284, 126, 34), "升级 %dG" % up_cost if engine.shop_level < 5 else "已满级", engine.shop_level < 5 and engine.gold >= up_cost, Color("#9b5de5"))
-	_button("pity", Rect2(1122, 284, 116, 34), "追求", not engine.pity_target.is_empty(), Color("#ff9f1c"))
+	_button("upgrade_shop", Rect2(988, 278, 126, 34), "升级 %dG" % up_cost if engine.shop_level < 5 else "已满级", engine.shop_level < 5 and engine.gold >= up_cost, Color("#9b5de5"))
+	_button("pity", Rect2(1122, 278, 116, 34), "追求", not engine.pity_target.is_empty(), Color("#ff9f1c"))
 
 # ------------------------------------------------------------------
 # 背包
 # ------------------------------------------------------------------
 func _draw_bag() -> void:
-	_text(Vector2(856, 336), "背包", 20, GOLD)
+	_art(Vector2(856, 340), "背包", 22, Color("#ffe08a"))
 	_text(Vector2(1080, 338), "点击选中 → 点击阵眼部署", 11, Color("#6b5a48"))
 	for i in range(8):
 		var col: int = i % 4
 		var row: int = i / 4
-		var r := Rect2(854 + float(col) * 102, 356 + float(row) * 70, 96, 62)
+		var r := Rect2(854 + float(col) * 102, 360 + float(row) * 70, 96, 62)
 		var unlocked: bool = i < engine.bag_unlocked
 		var item: Dictionary = {}
 		if unlocked and i < engine.bag_items.size():
@@ -271,21 +305,21 @@ func _draw_bag() -> void:
 			draw_rect(r, GOLD, false, 3.0)
 		var cfg: Dictionary = item["cfg"]
 		_draw_portrait(String(cfg.get("id", "")), Rect2(r.position.x + 3, r.position.y + 3, 34, 56), border)
-		_text(Vector2(r.position.x + 42, r.position.y + 20), String(cfg.get("name", "")).substr(0, 5), 12, Color("#3b2a20"))
+		_art(Vector2(r.position.x + 42, r.position.y + 18), String(cfg.get("name", "")).substr(0, 5), 14, Color("#3b2a20"), ArtText.Style.STRONG)
 		var lv: String = ""
 		if rarity == "N_STACK":
 			lv = "x%d" % int(item["stacks"])
 		else:
 			lv = "%d★" % int(item["level"]) if rarity == "R" or rarity == "SR" else "Lv.%d" % int(item["level"])
 		_text(Vector2(r.position.x + 42, r.position.y + 42), lv, 13, border)
-	_button("expand_bag", Rect2(854, 502, 192, 34), "扩容" if engine.bag_unlocked < 8 else "已满", engine.bag_unlocked < 8, Color("#ff9f1c"))
-	_button("start_wave", Rect2(1054, 502, 184, 34), "立即开波", not engine.wave_active and not engine.ended, Color("#4ade80"))
+	_button("expand_bag", Rect2(854, 500, 192, 34), "扩容" if engine.bag_unlocked < 8 else "已满", engine.bag_unlocked < 8, Color("#ff9f1c"))
+	_button("start_wave", Rect2(1054, 500, 184, 34), "立即开波", not engine.wave_active and not engine.ended, Color("#4ade80"))
 
 # ------------------------------------------------------------------
 # 羁绊
 # ------------------------------------------------------------------
 func _draw_synergies() -> void:
-	_text(Vector2(856, 554), "羁绊", 20, GOLD)
+	_art(Vector2(856, 566), "羁绊", 22, Color("#ffe08a"))
 	var shown: int = 0
 	for i in range(GameData.FACTION_ORDER.size()):
 		var f: String = GameData.FACTION_ORDER[i]
@@ -294,16 +328,16 @@ func _draw_synergies() -> void:
 			continue
 		var col: int = shown % 2
 		var row: int = shown / 2
-		var r := Rect2(854 + float(col) * 204, 576 + float(row) * 30, 198, 26)
+		var r := Rect2(854 + float(col) * 204, 584 + float(row) * 30, 198, 26)
 		var fc: Color = GameData.color_for_faction(f)
 		draw_style_box(_style(Color(fc.r * 0.22, fc.g * 0.22, fc.b * 0.22, 0.95), fc, 5), r)
-		_text(Vector2(r.position.x + 8, r.position.y + 18), "%s  %d档" % [GameData.faction_name(f), tier], 13, Color("#3b2a20"))
+		_art(Vector2(r.position.x + 8, r.position.y + 16), "%s  %d档" % [GameData.faction_name(f), tier], 14, Color("#3b2a20"), ArtText.Style.STRONG)
 		hot.append({"id": "pity_%s" % f, "rect": r, "enabled": true})
 		shown += 1
 		if shown >= 8:
 			break
 	if shown == 0:
-		_text(Vector2(856, 582), "尚无羁绊：部署 3 星同名角色", 13, Color("#7a6a58"))
+		_text(Vector2(856, 590), "尚无羁绊：部署 3 星同名角色", 13, Color("#7a6a58"))
 
 func _draw_footer() -> void:
 	draw_rect(Rect2(0, 690, 1280, 30), Color("#fffaf0"))
@@ -331,11 +365,54 @@ func _draw_modal() -> void:
 	_dim()
 	match modal:
 		"detail": _draw_detail()
+		"sell_confirm": _draw_sell_confirm()
 		"replace": _draw_replace()
 		"tutorial": _draw_tutorial()
 		"global_settings": _draw_global_settings()
 		"game_settings": _draw_game_settings()
 		"gameover": _draw_gameover()
+		"difficulty": _draw_difficulty()
+
+## 开局难度选择：点"开始游戏"后弹出（怪物循环跑圈 + 场上数量判负）
+func _draw_difficulty() -> void:
+	var r := Rect2(300, 130, 680, 460)
+	_panel(r, Color("#fffdf6"), Color("#65d6ad"))
+	_art(Vector2(340, 178), "选择难度", 30, Color("#ffd76b"), ArtText.Style.TITLE)
+	_text(Vector2(340, 216), "怪物会循环跑圈，不会离场；场上堆积过多即判负。", 15, Color("#6b5a48"))
+	_text(Vector2(340, 240), "波间隔越短，留给清场的时间越少。", 14, Color("#6b5a48"))
+	var keys: Array[String] = ["easy", "normal", "hard", "expert"]
+	var rates: Array[String] = ["通关约 100%", "通关约 93%", "通关约 80%", "通关约 47%"]
+	for i in range(keys.size()):
+		var k: String = keys[i]
+		var cfg: Dictionary = GameEngine.DIFFICULTIES[k]
+		var active: bool = engine.difficulty == k
+		var row := Rect2(340, 272 + float(i) * 60, 600, 50)
+		hot.append({"id": "diff_" + k, "rect": row, "enabled": true})
+		draw_style_box(_style(Color("#d8f0e2") if active else Color("#fffdf6"),
+			Color("#65d6ad") if active else Color("#c9b79a"), 8), row)
+		_art(Vector2(356, 294 + float(i) * 60), String(cfg.get("name", "")), 20,
+			Color("#2e2016"), ArtText.Style.MEDIUM)
+		_art(Vector2(480, 293 + float(i) * 60),
+			rates[i] + "  ·  波间隔 %.0f 秒" % float(cfg.get("gap", 0.0)),
+			14, Color("#4a3525"), ArtText.Style.LIGHT)
+		if active:
+			_text(Vector2(846, 295 + float(i) * 60), "✓", 20, Color("#2f7d5b"))
+	_button("diff_start", Rect2(640, 522, 280, 46), "确认并开始", true, Color("#ef476f"))
+
+## 高价值单位出售二次确认（docs/ui/godot-ui.md §4 缺口6）
+func _draw_sell_confirm() -> void:
+	var u: Dictionary = _find_selected_unit()
+	if u.is_empty():
+		modal = ""
+		return
+	var r := Rect2(420, 220, 440, 260)
+	_panel(r, Color("#fffdf6"), Color("#ef476f"))
+	_text(Vector2(450, 258), "确认出售？", 26, Color("#ef476f"))
+	var cfg: Dictionary = u["cfg"]
+	_text(Vector2(450, 300), "%s · %s" % [String(cfg.get("name", "")), String(cfg.get("rarity", ""))], 17, Color("#3b2a20"))
+	_text(Vector2(450, 332), "返还 %d G，出售后不可撤销" % engine.sell_value(u), 15, Color("#b5456b"))
+	_button("confirm_sell", Rect2(450, 380, 180, 42), "确认出售", true, Color("#ef476f"))
+	_button("cancel_sell", Rect2(650, 380, 180, 42), "取消", true, Color("#65d6ad"))
 
 func _draw_detail() -> void:
 	var r := Rect2(360, 110, 560, 500)
@@ -358,7 +435,7 @@ func _draw_detail() -> void:
 	var rarity: String = String(cfg.get("rarity", ""))
 	var border: Color = GameData.color_for_rarity(rarity)
 	_draw_portrait(String(cfg.get("id", "")), Rect2(380, 130, 150, 190), border)
-	_text(Vector2(548, 148), String(cfg.get("name", "")), 26, GOLD)
+	_art(Vector2(548, 143), String(cfg.get("name", "")), 30, Color("#ffd76b"), ArtText.Style.TITLE)
 	_text(Vector2(548, 180), "%s · %s" % [GameData.faction_name(String(cfg.get("faction", ""))), rarity], 16, border)
 	_text(Vector2(548, 208), "攻击 %d   射程 %d   攻速 %.1f" % [engine.current_attack(u), int(cfg.get("range", 0)), float(cfg.get("attackSpeed", 1))], 15, Color("#4a3525"))
 	var extra: String = ""
@@ -372,21 +449,54 @@ func _draw_detail() -> void:
 	_text(Vector2(548, 262), "技能", 18, GOLD)
 	var sy: float = 288.0
 	for skill in cfg.get("skills", []):
-		if sy > 372.0:
+		if sy > 360.0:
 			break
 		_text(Vector2(548, sy), String(skill.get("name", "")), 14, Color("#8be9fd"))
 		_wrapped(Vector2(620, sy), String(skill.get("description", "")), 270, 12, Color("#5b4a3c"), 2)
 		sy += 34.0
+	# 下一星预览（docs/ui/godot-ui.md §4 缺口3）
+	if rarity == "R" or rarity == "SR":
+		var lv: int = int(u.get("level", 1))
+		if lv < 3:
+			var mult_now: float = 1.0 if lv == 1 else 2.1
+			var mult_next: float = 2.1 if lv == 1 else 4.6
+			_text(Vector2(548, 376), "★%d→★%d 攻击 ×%.1f→×%.1f" % [lv, lv + 1, mult_now, mult_next], 11, Color("#b5456b"))
 	var cell_idx: int = int(u.get("grid", -1))
 	if cell_idx >= 0:
 		_button("priority", Rect2(380, 402, 160, 34), "索敌：" + _priority_name(String(u.get("priority", "front"))), true, Color("#8be9fd"))
-		_button("ultmode", Rect2(548, 402, 160, 34), "大招：" + ("自动" if String(u.get("ult_mode", "auto")) == "auto" else "保留"), true, Color("#c8b6ff"))
-		_button("sell", Rect2(716, 402, 180, 34), "出售 +%dG" % engine.sell_value(u), true, Color("#ff9f1c"))
+		var um: String = String(u.get("ult_mode", "auto"))
+		var um_name: String = "自动" if um == "auto" else ("保留" if um == "hold" else "手动")
+		_button("ultmode", Rect2(548, 402, 160, 34), "大招：" + um_name, true, Color("#c8b6ff"))
+		var need_confirm: bool = int(u.get("level", 1)) >= 3 or engine.sell_value(u) >= 1000
+		_button("sell" if not need_confirm else "ask_sell", Rect2(716, 402, 180, 34), "出售 +%dG" % engine.sell_value(u), true, Color("#ff9f1c"))
+		var mp_ready: bool = float(u.get("mp", 0.0)) >= 99.0
+		_button("cast_ult", Rect2(380, 442, 516, 34),
+			"释放大招（MP %d/100）" % int(float(u.get("mp", 0.0))),
+			mp_ready, Color("#ff6b9d"))
 	else:
 		_button("deploy", Rect2(380, 402, 160, 34), "部署到选中阵眼", selected_bag >= 0, Color("#4ade80"))
 		_button("sell_bag", Rect2(548, 402, 160, 34), "出售 +%dG" % engine.sell_value(u), true, Color("#ff9f1c"))
 	_text(Vector2(380, 462), "提示：R/SR 三张同名自动合成升星；N 杂卡按层叠加。", 13, Color("#6b5a48"))
 	_button("close_modal", Rect2(780, 510, 108, 36), "关闭", true, Color("#65d6ad"))
+
+## 商店卡定位标签（docs/ui/godot-ui.md §4 信息缺口2），保持 2 字以适配 128px 卡宽
+func _role_tag(cfg: Dictionary) -> String:
+	var effects: Array[String] = []
+	for s in cfg.get("skills", []):
+		effects.append(String(s.get("params", {}).get("effect", "")))
+	if effects.has("gold") or effects.has("money_chance") or effects.has("gold_damage"):
+		return "经济"
+	if effects.has("stun") or effects.has("slow") or effects.has("knockback"):
+		return "控制"
+	if effects.has("area") or effects.has("ultimate_area") or effects.has("splash_hit"):
+		return "范围"
+	if effects.has("summon") or effects.has("buff") or effects.has("atk_aura"):
+		return "辅助"
+	if effects.has("chain") or effects.has("multi_shot"):
+		return "连锁"
+	if effects.has("pierce") or effects.has("percent_hp"):
+		return "爆发"
+	return "单体"
 
 func _priority_name(p: String) -> String:
 	match p:
@@ -467,6 +577,12 @@ func _draw_game_settings() -> void:
 	_button("speed_2", Rect2(610, 320, 80, 38), "2x", true, Color("#65d6ad") if engine.speed == 2 else Color("#4a3525"))
 	_text(Vector2(390, 392), "波次节奏", 19, GOLD)
 	_button("auto_wave", Rect2(520, 374, 180, 38), "自动开波：" + ("开" if engine.auto_next else "关"), true, Color("#ff9f1c"))
+	_text(Vector2(390, 446), "画质", 19, GOLD)
+	_button("quality_toggle", Rect2(520, 428, 180, 38),
+		"画质：" + ("流畅" if Settings.low_quality else "精细"), true, Color("#8be9fd"))
+	_text(Vector2(390, 494), "本局存档", 19, GOLD)
+	_button("save_run", Rect2(520, 476, 140, 38), "保存进度", not engine.ended, Color("#65d6ad"))
+	_button("load_run", Rect2(672, 476, 140, 38), "读取进度", engine.has_save(), Color("#8be9fd"))
 	_button("close_modal", Rect2(760, 526, 120, 38), "返回", true, Color("#65d6ad"))
 
 func _draw_gameover() -> void:
@@ -475,7 +591,7 @@ func _draw_gameover() -> void:
 	if key_tex != null:
 		draw_texture_rect_region(key_tex, Rect2(356, 176, 568, 368), Rect2(352, 0, 2048, 1536), Color(1, 1, 1, 0.22))
 	var win: bool = bool(engine.stats.get("win", false))
-	_text(Vector2(380, 210), "50 波结界守住了！" if win else "结界崩溃", 30, Color("#4ade80") if win else Color("#ef476f"))
+	_art(Vector2(380, 204), "50 波结界守住了！" if win else "结界崩溃", 32, Color("#86efac") if win else Color("#ff8fa3"), ArtText.Style.TITLE)
 	_text(Vector2(380, 256), "到达波次  %d" % engine.wave, 19, Color("#3b2a20"))
 	_text(Vector2(380, 288), "击杀  %d    漏怪  %d" % [int(engine.stats["kills"]), int(engine.stats["leaks"])], 17, Color("#4a3525"))
 	_text(Vector2(380, 318), "有效伤害  %d    额外金币  %dG" % [int(engine.stats["effective_damage"]), int(engine.stats["extra_gold"])], 17, Color("#4a3525"))
@@ -554,10 +670,23 @@ func _handle_action(id: String) -> void:
 		"global_settings":
 			modal = "global_settings"
 		"start_game":
+			# 先选难度，确认后才真正开局
+			modal = "difficulty"
+		"diff_start":
 			title_active = false
+			modal = ""
 			if not skip_tutorial and not Settings.tutorial_seen:
 				modal = "tutorial"
 				tutorial_page = 0
+		"diff_easy", "diff_normal", "diff_hard", "diff_expert":
+			engine.set_difficulty(id.trim_prefix("diff_"))
+			show_toast("难度：" + String(GameEngine.DIFFICULTIES[engine.difficulty].get("name", "")))
+		"continue_run":
+			if engine.load_run():
+				title_active = false
+				show_banner("已读取存档 · 第 %d 波" % engine.wave)
+			else:
+				show_toast("读取失败")
 		"refresh":
 			engine.refresh_shop()
 		"upgrade_shop":
@@ -584,6 +713,8 @@ func _handle_action(id: String) -> void:
 				engine.speed = int(id.substr(6))
 			elif id == "auto_wave":
 				engine.auto_next = not engine.auto_next
+			elif id == "quality_toggle":
+				Settings.set_low_quality(not Settings.low_quality)
 			elif id == "view_tutorial":
 				modal = "tutorial"
 				tutorial_page = 0
@@ -621,6 +752,10 @@ func _handle_modal_click(p: Vector2) -> void:
 			continue
 		var id: String = String(h["id"])
 		match id:
+			"diff_easy", "diff_normal", "diff_hard", "diff_expert":
+				engine.set_difficulty(id.trim_prefix("diff_"))
+			"diff_start":
+				_handle_action("diff_start")
 			"close_modal":
 				close_modal()
 			"tutorial_next":
@@ -643,6 +778,17 @@ func _handle_modal_click(p: Vector2) -> void:
 						engine.sell_cell(int(c["index"]))
 						break
 				modal = ""
+			"ask_sell":
+				modal = "sell_confirm"
+			"confirm_sell":
+				for c in engine.grid:
+					var u: Variant = c["unit"]
+					if u != null and int(u["uid"]) == selected_uid:
+						engine.sell_cell(int(c["index"]))
+						break
+				modal = ""
+			"cancel_sell":
+				modal = "detail"
 			"sell_bag":
 				for i in range(engine.bag_items.size()):
 					if int(engine.bag_items[i]["uid"]) == selected_uid:
@@ -656,7 +802,13 @@ func _handle_modal_click(p: Vector2) -> void:
 			"ultmode":
 				var u3: Dictionary = _find_selected_unit()
 				if not u3.is_empty():
-					u3["ult_mode"] = "hold" if u3["ult_mode"] == "auto" else "auto"
+					var m: String = String(u3.get("ult_mode", "auto"))
+					u3["ult_mode"] = "hold" if m == "auto" else ("manual" if m == "hold" else "auto")
+			"cast_ult":
+				var u4: Dictionary = _find_selected_unit()
+				if not u4.is_empty() and int(u4.get("grid", -1)) >= 0:
+					engine.cast_ultimate(int(u4["grid"]))
+					modal = ""
 			"deploy":
 				if selected_bag >= 0 and battle != null and battle.selected_cell >= 0:
 					if engine.deploy(selected_bag, battle.selected_cell):
@@ -676,6 +828,19 @@ func _handle_modal_click(p: Vector2) -> void:
 					engine.speed = int(id.substr(6))
 				elif id == "auto_wave":
 					engine.auto_next = not engine.auto_next
+				elif id == "quality_toggle":
+					Settings.set_low_quality(not Settings.low_quality)
+				elif id == "save_run":
+					if engine.save_run():
+						show_toast("进度已保存")
+					else:
+						show_toast("当前局已结束，无法保存")
+				elif id == "load_run":
+					if engine.load_run():
+						modal = ""
+						show_banner("已读取存档 · 第 %d 波" % engine.wave)
+					else:
+						show_toast("读取失败")
 				elif id == "view_tutorial" or id == "help":
 					modal = "tutorial"
 					tutorial_page = 0

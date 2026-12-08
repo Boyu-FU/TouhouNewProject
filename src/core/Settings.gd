@@ -23,6 +23,7 @@ var window_mode: int = 0
 var music_enabled: bool = true
 var music_volume: float = 0.7
 var tutorial_seen: bool = false
+var low_quality: bool = false # 低画质：关全屏染色/粒子/抖动，保留飘字与状态环
 
 func _ready() -> void:
 	load_settings()
@@ -53,6 +54,7 @@ func load_settings() -> void:
 	music_enabled = bool(cfg.get_value("audio", "music_enabled", true))
 	music_volume = clampf(float(cfg.get_value("audio", "music_volume", 0.7)), 0.0, 1.0)
 	tutorial_seen = bool(cfg.get_value("general", "tutorial_seen", false))
+	low_quality = bool(cfg.get_value("graphics", "low_quality", false))
 
 func save_settings() -> void:
 	var cfg := ConfigFile.new()
@@ -62,6 +64,7 @@ func save_settings() -> void:
 	cfg.set_value("general", "tutorial_seen", tutorial_seen)
 	cfg.set_value("audio", "music_enabled", music_enabled)
 	cfg.set_value("audio", "music_volume", music_volume)
+	cfg.set_value("graphics", "low_quality", low_quality)
 	cfg.save(CONFIG_PATH)
 
 func select(new_index: int) -> void:
@@ -81,6 +84,11 @@ func set_music(enabled: bool, volume: float = -1.0) -> void:
 	music_enabled = enabled
 	if volume >= 0.0:
 		music_volume = clampf(volume, 0.0, 1.0)
+	save_settings()
+	applied.emit()
+
+func set_low_quality(enabled: bool) -> void:
+	low_quality = enabled
 	save_settings()
 	applied.emit()
 

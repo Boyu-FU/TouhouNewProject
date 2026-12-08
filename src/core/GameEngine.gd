@@ -16,6 +16,42 @@ const KILL_THRESHOLDS: Array[int] = [6, 15, 28, 45, 66, 91, 120, 153, 190]
 const N_STACK_MAX: int = 10
 const MAX_MP: float = 100.0
 
+## 特效生命周期（秒）：即时反馈短、持续领域长，避免 0.55s 一刀切读不出范围
+const VFX_LIFE: Dictionary = {
+	"hit": 0.14, "burst": 0.30, "death": 0.46, "shot": 0.16,
+	"chain": 0.22, "ice": 0.90, "ultimate": 1.10, "coin": 0.70,
+	"execute": 0.38, "field": 2.60, "timestop": 2.60, "levelup": 1.00,
+	"damage": 0.72, "shield": 0.50, "heal": 0.60, "portal": 0.70,
+	"quake": 0.7, "enrage": 1.0,
+}
+## 绘制层级：0=地面（单位之前），1=单位层，2=空中，3=文本（最上）
+const VFX_LAYER: Dictionary = {
+	"field": 0, "timestop": 0, "portal": 0,
+	"shield": 1, "heal": 1,
+	"damage": 3, "coin": 3, "levelup": 3,
+}
+
+## v4.7 环形跑道机制：怪物循环跑圈不消失，场上总数达阈值判负
+## 难度档位：gap=波间隔(秒)，cap=场上判负阈值。实测通关率见 docs/dev/acceptance-checklist.md
+const DIFFICULTIES: Dictionary = {
+	"easy":   {"name": "轻松", "gap": 12.0, "cap": 40},
+	"normal": {"name": "普通", "gap": 9.0,  "cap": 40},
+	"hard":   {"name": "困难", "gap": 7.0,  "cap": 40},
+	"expert": {"name": "极限", "gap": 5.0,  "cap": 40},
+}
+var difficulty: String = "normal"
+var lose_monster_cap: int = 40      # 判负阈值（可配置）
+var inter_wave_gap: float = 9.0     # 出怪队列清空后到下一波的固定间隔（秒）
+var wave_clearing: bool = false     # 最后一波出完、正在清场（清空场上怪才通关）
+
+## 设置难度并应用对应参数
+func set_difficulty(key: String) -> void:
+	if not DIFFICULTIES.has(key):
+		return
+	difficulty = key
+	var cfg: Dictionary = DIFFICULTIES[key]
+	inter_wave_gap = float(cfg.get("gap", 9.0))
+	lose_monster_cap = int(cfg.get("cap", 40))
 var gold: int = 300
 var wave: int = 0
 var wave_active: bool = false
@@ -35,6 +71,13 @@ var enemies: Array[Dictionary] = []
 var projectiles: Array[Dictionary] = []
 var summons: Array[Dictionary] = []
 var vfx: Array[Dictionary] = []
+## 粒子池：环形复用固定槽位，零节点开销、移动端友好（v4.5）
+var particles: Array[Dictionary] = []
+var particle_cursor: int = 0
+var seismic: float = 0.0 # Boss 降临/龙威的地面抖动剩余时间（低画质不抖）
+const PARTICLE_MAX: int = 180
+## 同目标 0.18 秒内的伤害合并，避免持续伤害刷屏；key=敌人 uid，value={time, amount, pos, kind}
+var float_merge: Dictionary = {}
 
 var shop_slots: Array = []
 var shop_level: int = 1
@@ -54,7 +97,15 @@ var next_event: int = 1
 var triggered_events: Dictionary = {}
 var barrier_until: float = 0.0
 var time_stop_cd: float = 0.0
+var time_stop_until: float = 0.0 # 永夜抄 7 羁绊：期间敌人停止移动
 var seven_cd: float = 0.0
+
+## P0 契约字段（docs/mechanics/*）
+var wave_extra_gold: int = 0          # 本波技能额外金币，受上限约束
+var skill_cooldowns: Dictionary = {}  # 单位 uid -> {skill_id: 剩余CD}，替代共用 auto_cd
+var buff_until: Dictionary = {}       # 单位 uid -> 到期时间
+var buff_value: Dictionary = {}       # 单位 uid -> 当前增益（同名取最高）
+var kb_timestamps: Dictionary = {}    # 敌人 uid -> 上次被击退时间（4 秒 CD）
 
 var synergy_counts: Dictionary = {}
 var synergy_tiers: Dictionary = {}
@@ -84,6 +135,14 @@ func start() -> void:
 	projectiles.clear()
 	summons.clear()
 	vfx.clear()
+	float_merge.clear()
+	wave_extra_gold = 0
+	wave_clearing = false
+	skill_cooldowns.clear()
+	buff_until.clear()
+	buff_value.clear()
+	kb_timestamps.clear()
+	triggered_events.clear()
 	active_factions = ["sukima_neutral"]
 	var pool: Array[String] = []
 	for f in GameData.FACTION_ORDER:
@@ -110,6 +169,9 @@ func _make_unit(cfg: Dictionary, cell: int) -> Dictionary:
 		"kills": 0, "next_at": 0, "mp": 0.0, "grid": cell,
 		"cd": 0.0, "auto_cd": 2.0, "ult_mode": "auto",
 		"priority": "front", "bonus_atk": 0.0, "spell_stacks": 0.0,
+		"skill_cd": {}, # 按技能 id 独立冷却
+		"attack_seq": 0, # 普攻计数，用于 cadence（每第 N 次触发）
+		"atk_aura": 0.0, "speed_aura": 0.0, "spell_aura": 0.0, # passive 光环
 	}
 	next_uid += 1
 	if rarity == "N_UPGRADE" or rarity == "SSR":
@@ -173,6 +235,7 @@ func deploy(bag_index: int, cell_index: int) -> bool:
 	u["grid"] = cell_index
 	bag_items.remove_at(bag_index)
 	_try_three_star(u)
+	_apply_passives(u)
 	refresh_synergy()
 	changed.emit()
 	return true
@@ -184,6 +247,7 @@ func sell_cell(cell_index: int) -> bool:
 		return false
 	add_gold(sell_value(u))
 	cell["unit"] = null
+	profile_dirty = true # 移除 passive 光环
 	refresh_synergy()
 	changed.emit()
 	return true
@@ -615,7 +679,9 @@ func _build_profile() -> void:
 		var fm: int = int(t.get("fuujinroku", 0))
 		p["attack_mult"] += _bonus(fm, [0.25, 0.55, 1.20, 1.20])
 		if fm >= 3: p["gold_per_wave"] += 30.0
-		if fm == 7: p["damage_mult"] += float(gold) / 1000.0
+		if fm == 7:
+			# 金钱即力量：每 500G +10%，总上限 +150%（防止金币无限放大）
+			p["damage_mult"] += minf(float(gold) / 5000.0, 1.5)
 		var cm: int = int(t.get("chireiden", 0))
 		p["attack_speed_mult"] += _bonus(cm, [0.30, 0.70, 1.50, 1.50])
 		if cm == 7: p["projectile_mult"] *= 3.0
@@ -638,6 +704,14 @@ func _build_profile() -> void:
 				continue
 			if int(t.get(f, 0)) == 7:
 				p["seven"].append(f)
+	# passive 光环汇总（部署的被动单位提供，同名取最高）
+	for c in grid:
+		var pu: Variant = c["unit"]
+		if pu == null:
+			continue
+		p["attack_mult"] += float(pu.get("atk_aura", 0.0))
+		p["attack_speed_mult"] += float(pu.get("speed_aura", 0.0))
+		p["damage_mult"] += float(pu.get("spell_aura", 0.0))
 	p["crit_chance"] = minf(float(p["crit_chance"]), 0.65)
 	p["crit_damage"] = minf(float(p["crit_damage"]), 1.5)
 	p["armor_shred"] = minf(float(p["armor_shred"]), 0.4)
@@ -661,20 +735,29 @@ func tick(dt: float) -> void:
 	var d: float = dt * float(speed)
 	elapsed += d
 	var p: Dictionary = get_profile()
+	_refresh_buffs()
 	if float(p["time_stop_every"]) > 0.0:
 		time_stop_cd -= d
 		if time_stop_cd <= 0.0:
 			time_stop_cd = float(p["time_stop_every"])
+			time_stop_until = elapsed + float(p["time_stop_duration"])
 			_add_vfx("timestop", Vector2(240, 180), Color("#8be9fd"), 220.0)
 			banner.emit("蓬莱永夜 · 时间停滞")
+	var stopped: bool = elapsed < time_stop_until
 	_update_spawning(d, p)
-	_update_enemies(d)
+	_update_enemies(d if not stopped else 0.0)
 	_update_towers(d, p)
 	_update_summons(d)
 	_update_projectiles(d)
 	_update_auto_skills(d, p)
 	_update_seven(d, p)
 	_update_vfx(d)
+	_update_particles(d)
+	seismic = maxf(0.0, seismic - d)
+	# v4.7：场上怪物总数达阈值即判负（含清场阶段）
+	if enemies.size() >= lose_monster_cap:
+		_finish(false)
+		return
 	_check_wave_end(p)
 	if auto_next and not wave_active and not ended and wave < GameData.TOTAL_WAVES:
 		countdown -= dt
@@ -714,13 +797,19 @@ func _update_spawning(dt: float, p: Dictionary) -> void:
 	wave_time += dt
 	while not spawn_queue.is_empty() and float(spawn_queue[0]["at"]) <= wave_time:
 		var s: Dictionary = spawn_queue.pop_front()
-		if enemies.size() >= GameData.MAX_MONSTERS:
+		if enemies.size() >= lose_monster_cap:
 			_finish(false)
 			return
 		var cfg: Dictionary = GameData.enemy_cfg(String(s["id"]))
 		if cfg.is_empty():
 			continue
-		enemies.append(_make_enemy(cfg, p))
+		var enemy: Dictionary = _make_enemy(cfg, p)
+		enemies.append(enemy)
+		# Boss 降临演出：地面裂纹 + 碎屑（v4.5）
+		if bool(enemy["is_boss"]):
+			_add_vfx("quake", enemy["pos"], Color("#ff6b4a"), float(enemy["size"]) * 2.4)
+			emit_particles(enemy["pos"], Color("#ff8a5c"), 14, 140.0, 0.8)
+			seismic = 0.45
 
 func _make_enemy(cfg: Dictionary, p: Dictionary) -> Dictionary:
 	var mult: float = GameData.wave_scale(wave)
@@ -736,14 +825,14 @@ func _make_enemy(cfg: Dictionary, p: Dictionary) -> Dictionary:
 		"progress": 0.0, "pos": GameData.track_pos(0.0),
 		"slow": 1.0, "slow_time": 0.0, "dots": {"burn": [], "poison": [], "bleed": []},
 		"dot_acc": 0.0, "stun": 0.0, "immune": 0.0, "last_kb": -99.0,
-		"last_hit": 0, "is_boss": is_boss, "elite": armor >= 20.0,
+		"last_hit": 0, "is_boss": is_boss, "elite": armor >= 20.0, "enraged": false,
 		"size": float(cfg.get("size", 12)), "color": GameData.color_from_hex(String(cfg.get("color", "#ffffff"))),
 	}
 
 func _control_limits(e: Dictionary) -> Array[float]:
-	if e["is_boss"]:
+	if bool(e.get("is_boss", false)):
 		return [0.85, 0.45, 3.0]
-	elif e["elite"]:
+	elif bool(e.get("elite", false)):
 		return [0.75, 0.9, 2.0]
 	return [0.6, 1.5, 1.0]
 
@@ -789,10 +878,10 @@ func _update_enemies(dt: float) -> void:
 			if float(e["slow_time"]) <= 0.0:
 				e["slow"] = 1.0
 		e["progress"] = float(e["progress"]) + (float(e["speed"]) * float(e["slow"]) / GameData.TRACK_LENGTH) * dt
+		# v4.7：怪物不会离场，走完一圈回到起点继续循环，直到被击杀或场上总数达阈值判负
 		if float(e["progress"]) >= 1.0:
-			stats["leaks"] = int(stats["leaks"]) + 1
-			_finish(false)
-			return
+			e["progress"] = fmod(float(e["progress"]), 1.0)
+			_add_vfx("portal", e["pos"], Color("#c8b6ff"), float(e["size"]) * 1.2)
 		e["pos"] = GameData.track_pos(float(e["progress"]))
 		alive.append(e)
 	enemies = alive
@@ -812,12 +901,42 @@ func _damage(e: Dictionary, amount: float, kind: String, source_uid: int, event_
 		actual = amount * (1.0 - mr)
 	actual = maxf(0.0, minf(actual, float(e["hp"])))
 	e["hp"] = float(e["hp"]) - actual
+	# Boss 狂怒：血量首次跌破 50% 触发一次红色脉冲 + 碎屑（v4.5）
+	if bool(e.get("is_boss", false)) and not bool(e.get("enraged", false)) \
+			and float(e["hp"]) > 0.0 and float(e["hp"]) <= float(e["max_hp"]) * 0.5:
+		e["enraged"] = true
+		_add_vfx("enrage", e["pos"], Color("#ff4d6d"), float(e["size"]) * 2.0)
+		emit_particles(e["pos"], Color("#ff4d6d"), 12, 120.0, 0.6)
+		seismic = maxf(seismic, 0.2)
 	if source_uid > 0:
 		e["last_hit"] = source_uid
 	stats["effective_damage"] = float(stats["effective_damage"]) + actual
 	if actual > 0.0 and event_id != "":
 		_add_vfx("hit", e["pos"], Color("#fff0b3"), 3.0)
+	if actual > 0.0:
+		_push_float_text(e, actual, kind)
+	# onHit：仅普攻命中触发（event_id 非空），DOT/召唤/附伤不触发；防递归
+	if actual > 0.0 and not event_id.is_empty() and source_uid > 0 and not bool(opts.get("no_onhit", false)):
+		_trigger_on_hit(source_uid, e, actual)
 	return actual
+
+## onHit：命中后触发（与 attack 分离，只在真实命中后结算）
+func _trigger_on_hit(source_uid: int, target: Dictionary, damage: float) -> void:
+	var key: String = "hit_%d" % source_uid
+	if triggered_events.has(key):
+		return
+	var u: Dictionary = _find_unit(source_uid)
+	if u.is_empty():
+		return
+	triggered_events[key] = true
+	for skill in u["cfg"].get("skills", []):
+		if String(skill.get("trigger", "")) != "onHit":
+			continue
+		if int(skill.get("unlockLevel", 1)) > int(u["level"]):
+			continue
+		var p: Dictionary = skill.get("params", {}).duplicate()
+		p["no_onhit"] = true # 防止 onHit 派生伤害再次触发
+		_apply_effect(p, u, target, damage, "onHit")
 
 func _kill_enemy(e: Dictionary) -> void:
 	if bool(e.get("rewarded", false)):
@@ -828,6 +947,7 @@ func _kill_enemy(e: Dictionary) -> void:
 	stats["kills"] = int(stats["kills"]) + 1
 	team_kill_xp += 1
 	_add_vfx("death", e["pos"], e["color"], float(e["size"]) * 1.6)
+	emit_particles(e["pos"], Color(e["color"]), 10, 110.0, 0.55)
 	var owner: int = int(e.get("last_hit", 0))
 	if owner > 0:
 		var u: Dictionary = _find_unit(owner)
@@ -874,11 +994,14 @@ func _apply_slow(e: Dictionary, factor: float, seconds: float) -> void:
 
 func _apply_stun(e: Dictionary, seconds: float) -> void:
 	var limits: Array[float] = _control_limits(e)
-	if float(e["immune"]) > 0.0 or e["is_boss"]:
+	if float(e.get("immune", 0.0)) > 0.0:
 		return
+	# 契约：Boss 可吃 0.45s 硬控 + 3s 免疫（status-systems.md 建议口径）
 	var capped: float = minf(seconds, limits[1])
-	e["stun"] = maxf(float(e["stun"]), capped)
-	_add_vfx("ice", e["pos"], Color("#8be9fd"), float(e["size"]))
+	if capped <= 0.0:
+		return
+	e["stun"] = maxf(float(e.get("stun", 0.0)), capped)
+	_add_vfx("ice", e["pos"], Color("#8be9fd"), float(e.get("size", 12.0)))
 
 func _pick_target(u: Dictionary, origin: Vector2) -> Dictionary:
 	var enemies_in_range: Array[Dictionary] = []
@@ -901,6 +1024,101 @@ func _pick_target(u: Dictionary, origin: Vector2) -> Dictionary:
 	)
 	return enemies_in_range[0]
 
+## 按 selector 选目标（docs/design/td-skill-system.md §3）
+func _select_by(selector: String, origin: Vector2, radius: float, count: int) -> Array[Dictionary]:
+	var pool: Array[Dictionary] = []
+	var r2: float = radius * radius
+	for e in enemies:
+		if float(e.get("hp", 0.0)) <= 0.0:
+			continue
+		if origin.distance_squared_to(Vector2(e["pos"])) <= r2:
+			pool.append(e)
+	if pool.is_empty():
+		return []
+	match selector:
+		"strongest":
+			pool.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["max_hp"]) > float(b["max_hp"]))
+		"lowestHp":
+			pool.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["hp"]) / maxf(1.0, float(a["max_hp"])) < float(b["hp"]) / maxf(1.0, float(b["max_hp"])))
+		"densest":
+			# 以每个候选为中心统计附近敌人数，取最密集处
+			var best: Dictionary = pool[0]
+			var best_n: int = -1
+			for e in pool:
+				var n: int = 0
+				for o in pool:
+					if Vector2(o["pos"]).distance_squared_to(Vector2(e["pos"])) <= 3600.0:
+						n += 1
+				if n > best_n:
+					best_n = n
+					best = e
+			return [best]
+		"slowed":
+			var slowed: Array[Dictionary] = []
+			for e in pool:
+				if float(e.get("slow", 1.0)) < 0.99:
+					slowed.append(e)
+			if not slowed.is_empty():
+				pool = slowed
+		"nearest":
+			pool.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return origin.distance_squared_to(Vector2(a["pos"])) < origin.distance_squared_to(Vector2(b["pos"])))
+		_: # front / target：按路径进度
+			pool.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["progress"]) > float(b["progress"]))
+	if count <= 0 or count >= pool.size():
+		return pool
+	return pool.slice(0, count)
+
+## 按 shape 过滤命中目标（docs/design/td-skill-system.md §4）
+func _shape_hits(shape: String, origin: Vector2, target_pos: Vector2, radius: float, angle_deg: float, width: float, max_count: int) -> Array[Dictionary]:
+	var pool: Array[Dictionary] = []
+	match shape:
+		"fan":
+			var axis: Vector2 = (target_pos - origin).normalized()
+			if axis == Vector2.ZERO:
+				axis = Vector2.RIGHT
+			var cos_half: float = cos(deg_to_rad(angle_deg * 0.5))
+			for e in enemies:
+				if float(e.get("hp", 0.0)) <= 0.0:
+					continue
+				var to_e: Vector2 = Vector2(e["pos"]) - origin
+				if to_e.length() > radius:
+					continue
+				if to_e.length() > 0.01 and axis.dot(to_e.normalized()) >= cos_half:
+					pool.append(e)
+		"line":
+			var axis2: Vector2 = (target_pos - origin).normalized()
+			if axis2 == Vector2.ZERO:
+				axis2 = Vector2.RIGHT
+			var normal: Vector2 = Vector2(-axis2.y, axis2.x)
+			for e in enemies:
+				if float(e.get("hp", 0.0)) <= 0.0:
+					continue
+				var rel: Vector2 = Vector2(e["pos"]) - origin
+				var along: float = axis2.dot(rel)
+				if along < 0.0 or along > radius:
+					continue
+				if absf(normal.dot(rel)) <= maxf(6.0, width):
+					pool.append(e)
+		"ring":
+			for e in enemies:
+				if float(e.get("hp", 0.0)) <= 0.0:
+					continue
+				var d: float = Vector2(e["pos"]).distance_to(target_pos)
+				if d <= radius and d >= maxf(0.0, radius - maxf(8.0, width)):
+					pool.append(e)
+		"circle":
+			return _select_by("front", target_pos, radius, max_count)
+		_: # single / chain
+			for e in enemies:
+				if float(e.get("hp", 0.0)) > 0.0 and Vector2(e["pos"]).distance_to(target_pos) <= maxf(20.0, radius):
+					pool.append(e)
+	if pool.is_empty():
+		return []
+	pool.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["progress"]) > float(b["progress"]))
+	if max_count > 0 and max_count < pool.size():
+		return pool.slice(0, max_count)
+	return pool
+
 func _update_towers(dt: float, p: Dictionary) -> void:
 	var global_speed: float = float(p["attack_speed_mult"]) * (1.5 if elapsed < barrier_until else 1.0)
 	for i in range(9):
@@ -919,17 +1137,26 @@ func _update_towers(dt: float, p: Dictionary) -> void:
 		var cfg: Dictionary = u["cfg"]
 		var rarity: String = cfg.get("rarity", "")
 		var kind: String = "magic" if rarity == "SR" or rarity == "SSR" else "physical"
+		if elapsed < time_stop_until and float(p["time_stop_every"]) > 0.0:
+			kind = "true" # 永夜抄 7 羁绊：时停期间伤害转真伤
 		var atk: float = float(current_attack(u)) * float(p["attack_mult"]) * (1.0 + float(p["all_stat"]))
 		atk *= 1.0 + float(u["bonus_atk"]) + float(u["spell_stacks"]) * 0.03
 		var crit: bool = randf() < float(p["crit_chance"])
 		if crit:
 			atk *= 1.0 + float(p["crit_damage"])
-		var execute: float = float(p["execute"]) + (float(p["boss_execute"]) if target["is_boss"] else 0.0)
-		if execute > 0.0 and float(target["hp"]) / float(target["max_hp"]) <= execute and not target["is_boss"]:
+		# 斩杀：普通怪用 execute，Boss 只用 7 羁绊专属 boss_execute
+		var execute: float = float(p["boss_execute"]) if bool(target["is_boss"]) else float(p["execute"])
+		if execute > 0.0 and float(target["hp"]) / float(target["max_hp"]) <= execute:
 			_damage(target, float(target["hp"]), "true", int(u["uid"]), "", {})
 			_add_vfx("execute", target["pos"], Color("#ff4d6d"), 22.0)
+		# 绀珠传 7 羁绊：每次命中附加 5% 最大生命粉碎伤害（≤3A）
+		if float(p["max_hp_damage"]) > 0.0:
+			var crush: float = minf(float(target["max_hp"]) * float(p["max_hp_damage"]), atk * 3.0)
+			_damage(target, crush, "true", int(u["uid"]), "", {})
+			_add_vfx("execute", target["pos"], Color("#f5c842"), 16.0)
 		var event_id: String = "EV%d" % next_event
 		next_event += 1
+		u["attack_seq"] = int(u.get("attack_seq", 0)) + 1 # cadence 判定基数
 		_fire_projectile(u, origin, target, atk, kind, event_id, crit)
 		_apply_skills(u, target, atk, "attack", event_id, crit)
 		u["mp"] = minf(MAX_MP, float(u["mp"]) + 8.0 + float(p["mp_regen"]) * dt)
@@ -939,16 +1166,20 @@ func _fire_projectile(u: Dictionary, origin: Vector2, target: Dictionary, damage
 	var p: Dictionary = get_profile()
 	var count: int = maxi(1, int(round(float(p["projectile_mult"]))))
 	var rarity: String = u["cfg"].get("rarity", "")
+	# 地灵殿 7 羁绊：弹道 ×3，每发 60% 伤害（总计 1.8×，不再是"视觉变多、总伤不变"）
+	var per_damage: float = damage if count == 1 else damage * 0.6
 	for _k in range(count):
 		var dir: Vector2 = (target["pos"] - origin).normalized()
 		if dir == Vector2.ZERO:
 			dir = Vector2.RIGHT
+		if count > 1:
+			dir = dir.rotated((float(_k) - float(count - 1) * 0.5) * 0.09)
 		var col: Color = GameData.color_for_rarity(rarity)
 		if kind == "magic":
 			col = Color("#9b5de5")
 		projectiles.append({
 			"uid": next_uid, "pos": origin, "target": int(target["uid"]),
-			"dir": dir, "speed": 330.0, "damage": damage / float(count),
+			"dir": dir, "speed": 330.0, "damage": per_damage,
 			"kind": kind, "owner": int(u["uid"]), "color": col,
 			"pierce": 0, "splash": 0.0, "event": event_id, "crit": crit,
 		})
@@ -986,6 +1217,7 @@ func _update_projectiles(dt: float) -> void:
 			continue
 		var dealt: float = _damage(target, float(pr["damage"]), String(pr["kind"]), int(pr["owner"]), String(pr["event"]), {})
 		_add_vfx("burst", target["pos"], pr["color"], 7.0)
+		emit_particles(target["pos"], Color(pr["color"]), 4, 70.0, 0.35)
 		if float(pr["splash"]) > 0.0:
 			for e in enemies:
 				if int(e["uid"]) != tid and float(e["hp"]) > 0.0 and Vector2(e["pos"]).distance_to(target["pos"]) <= float(pr["splash"]):
@@ -1031,6 +1263,62 @@ func _update_summons(dt: float) -> void:
 # ------------------------------------------------------------------
 # 技能效果：消费 data/game_data.json 中的显式 params.effect
 # ------------------------------------------------------------------
+## 部署/升级时应用 passive 技能（静态光环）
+func _apply_passives(u: Dictionary) -> void:
+	for skill in u["cfg"].get("skills", []):
+		if String(skill.get("trigger", "")) != "passive":
+			continue
+		if int(skill.get("unlockLevel", 1)) > int(u["level"]):
+			continue
+		var params: Dictionary = skill.get("params", {})
+		if params.is_empty():
+			continue
+		_apply_effect(params, u, u, float(current_attack(u)), "passive")
+
+## 手动释放大招（ult_mode=manual/hold 时由 UI 调用）
+func cast_ultimate(cell_index: int) -> bool:
+	if cell_index < 0 or cell_index >= grid.size():
+		return false
+	var u: Variant = grid[cell_index]["unit"]
+	if u == null:
+		return false
+	if float(u["mp"]) < MAX_MP:
+		toast.emit("MP 不足，大招需要 100")
+		return false
+	var target: Dictionary = _pick_target(u, GameData.grid_center(cell_index))
+	if target.is_empty():
+		toast.emit("射程内无目标")
+		return false
+	_apply_ultimate(u, target)
+	return true
+
+## 释放大招的内部实现（auto 与 manual 共用）
+func _apply_ultimate(u: Dictionary, target: Dictionary) -> void:
+	if float(u["mp"]) < MAX_MP:
+		return
+	var atk: float = float(current_attack(u))
+	_apply_skills(u, target, atk, "ultimate", "", false)
+	u["mp"] = 0.0
+	# onCast：本次施法后触发全队协同
+	_trigger_on_cast(u, target, atk)
+
+## onCast：友军施法后触发的协同（带内置 CD，防止无限循环）
+func _trigger_on_cast(caster: Dictionary, target: Dictionary, atk: float) -> void:
+	var key: String = "cast_%d" % int(caster["uid"])
+	if triggered_events.has(key):
+		return
+	triggered_events[key] = true
+	for i in range(9):
+		var ally: Variant = grid[i]["unit"]
+		if ally == null:
+			continue
+		for skill in ally["cfg"].get("skills", []):
+			if String(skill.get("trigger", "")) != "onCast":
+				continue
+			if int(skill.get("unlockLevel", 1)) > int(ally["level"]):
+				continue
+			_apply_effect(skill.get("params", {}), ally, target, atk, "onCast")
+
 func _apply_skills(u: Dictionary, target: Dictionary, atk: float, trigger: String, event_id: String, crit: bool) -> void:
 	if target.is_empty():
 		return
@@ -1046,6 +1334,11 @@ func _apply_skills(u: Dictionary, target: Dictionary, atk: float, trigger: Strin
 		var params: Dictionary = skill.get("params", {})
 		if params.is_empty():
 			continue
+		# cadence：每第 N 次普攻触发（attack_seq 从 1 开始）
+		if trigger == "attack":
+			var cadence: int = maxi(1, int(params.get("cadence", 1)))
+			if int(u.get("attack_seq", 1)) % cadence != 0:
+				continue
 		if not event_id.is_empty() and trigger == "attack":
 			var key: String = event_id + "_" + String(skill.get("id", ""))
 			if triggered_events.has(key):
@@ -1054,6 +1347,17 @@ func _apply_skills(u: Dictionary, target: Dictionary, atk: float, trigger: Strin
 			if float(get_profile()["crit_reset"]) > 0.0 and crit and randf() < float(get_profile()["crit_reset"]):
 				u["cd"] = 0.0
 		_apply_effect(params, u, target, atk, trigger)
+
+## 条件增伤：对精英/Boss、低血目标额外加成（docs/td-skill-system.md §2）
+func _conditional_damage(base: float, e: Dictionary, params: Dictionary) -> float:
+	var dmg: float = base
+	var vs_boss: float = float(params.get("bonusVsBoss", 0.0))
+	if vs_boss > 0.0 and (bool(e.get("is_boss", false)) or bool(e.get("elite", false))):
+		dmg *= 1.0 + vs_boss
+	var low_hp: float = float(params.get("bonusLowHp", 0.0))
+	if low_hp > 0.0 and float(e["hp"]) / maxf(1.0, float(e["max_hp"])) <= 0.35:
+		dmg *= 1.0 + low_hp
+	return dmg
 
 func _apply_effect(params: Dictionary, u: Dictionary, target: Dictionary, atk: float, trigger: String) -> void:
 	var effect: String = String(params.get("effect", "passive"))
@@ -1073,14 +1377,28 @@ func _apply_effect(params: Dictionary, u: Dictionary, target: Dictionary, atk: f
 	var amount: float = atk * mult + value
 	match effect:
 		"attack_enhance":
-			var extra: Dictionary = {}
+			# 兼容旧数据：等同 empower（本次攻击强化），但优先读显式字段
+			_damage(target, atk * mult, kind, uid, "", {})
+			_add_vfx("hit", target["pos"], Color("#ffd166"), 6.0)
+		"extra_shot":
+			# 追加弹：对当前目标补一发，伤害 A×mult
+			_damage(target, atk * mult, kind, uid, "", {})
+			_add_vfx("shot", target["pos"], Color("#ffd166"), 7.0)
+		"empower":
+			# 本次强化：对目标追加 A×mult 真伤/对应伤害
+			_damage(target, atk * mult, kind, uid, "", {})
+			_add_vfx("burst", target["pos"], Color("#ffd166"), 8.0)
+		"splash_hit":
+			# 范围溅射：以目标为圆心 radius 内全体 A×mult（最多 count 个）
+			var hits: int = 0
+			var r: float = radius if radius > 0.0 else 70.0
 			for e in enemies:
-				if int(e["uid"]) != int(target["uid"]) and float(e["hp"]) > 0.0 and Vector2(e["pos"]).distance_to(target["pos"]) < 140.0:
-					extra = e
+				if hits >= count:
 					break
-			var t: Dictionary = extra if not extra.is_empty() else target
-			_damage(t, atk * mult, kind, uid, "", {})
-			_add_vfx("burst", t["pos"], Color("#ffd166"), 9.0)
+				if float(e["hp"]) > 0.0 and Vector2(e["pos"]).distance_to(target["pos"]) <= r:
+					_damage(e, atk * mult, kind, uid, "", {})
+					hits += 1
+			_add_vfx("burst", target["pos"], Color("#ffd166"), r * 0.6)
 		"chain":
 			var chained: Dictionary = target
 			for _i in range(maxi(0, count)):
@@ -1103,9 +1421,7 @@ func _apply_effect(params: Dictionary, u: Dictionary, target: Dictionary, atk: f
 				_damage(others[i], atk, kind, uid, "", {})
 		"money_chance":
 			var gold_gain: int = int(value + per_stack * float(stacks - 1))
-			add_gold(maxi(1, gold_gain))
-			stats["extra_gold"] = int(stats["extra_gold"]) + maxi(1, gold_gain)
-			_add_vfx("coin", target["pos"], Color("#f5c842"), 8.0)
+			_grant_extra_gold(maxi(1, gold_gain), target["pos"])
 		"dot":
 			var channel: String = String(params.get("channel", "poison"))
 			var dps: float = float(params.get("dps", 10.0)) + per_stack * float(stacks - 1)
@@ -1141,32 +1457,83 @@ func _apply_effect(params: Dictionary, u: Dictionary, target: Dictionary, atk: f
 					next_uid += 1
 		"mana":
 			u["mp"] = minf(MAX_MP, float(u["mp"]) + value)
+		"cd_reduce":
+			# 击杀刷新：减少当前普攻冷却，最低 0
+			u["cd"] = maxf(0.0, float(u["cd"]) - clampf(value, 0.0, 2.0))
+			for sid in u.get("skill_cd", {}).keys():
+				u["skill_cd"][sid] = maxf(0.0, float(u["skill_cd"][sid]) - clampf(value, 0.0, 2.0))
 		"gold":
-			add_gold(int(value + per_stack * float(stacks - 1)))
-			stats["extra_gold"] = int(stats["extra_gold"]) + int(value)
+			_grant_extra_gold(maxi(1, int(value + per_stack * float(stacks - 1))), target["pos"])
 		"gold_damage":
-			_damage(target, float(gold) * value + atk * mult, kind, uid, "", {})
+			# 金币增伤上限 6A，防止后期金币无限放大
+			var bonus: float = minf(float(gold) * value, atk * 6.0)
+			_damage(target, bonus + atk * mult, kind, uid, "", {})
 		"percent_hp":
-			_damage(target, float(target["max_hp"]) * value, kind, uid, "", {})
+			# 单次 ≤3A，Boss 减半（docs/mechanics/damage-contract.md）
+			var pct: float = float(target["max_hp"]) * value
+			if bool(target.get("is_boss", false)):
+				pct *= 0.5
+			pct = minf(pct, atk * 3.0)
+			_damage(target, pct, kind, uid, "", {})
 			_add_vfx("execute", target["pos"], Color("#ff6b9d"), 18.0)
 		"knockback":
-			target["progress"] = maxf(0.0, float(target["progress"]) - value / GameData.TRACK_LENGTH)
-			_apply_slow(target, 1.0 - float(params.get("slow", 0.5)), duration)
+			_apply_knockback(target, value, duration)
 		"area", "ultimate_area":
 			var r: float = radius if radius < 900.0 else 480.0
-			for e in enemies:
-				if float(e["hp"]) > 0.0 and Vector2(e["pos"]).distance_to(target["pos"]) <= r:
-					_damage(e, atk * mult, kind, uid, "", {})
-			_add_vfx("ultimate" if effect == "ultimate_area" else "burst", target["pos"], Color("#ff9f1c"), r * 0.5)
+			var shape: String = String(params.get("shape", "circle"))
+			var max_t: int = int(params.get("maxTargets", 0))
+			if max_t <= 0:
+				max_t = count
+			var sel: String = String(params.get("selector", "front"))
+			var hits: Array[Dictionary] = []
+			if shape == "circle" or shape == "ring":
+				hits = _shape_hits(shape, Vector2(target["pos"]), Vector2(target["pos"]), r, 90.0, float(params.get("width", 8.0)), max_t)
+			else:
+				# fan/line 从施法者指向目标；origin 用单位所在格
+				var origin: Vector2 = GameData.grid_center(int(u.get("grid", 4)))
+				hits = _shape_hits(shape, origin, Vector2(target["pos"]), r, float(params.get("angle", 90.0)), float(params.get("width", 12.0)), max_t)
+			if hits.is_empty() and shape != "circle":
+				hits = _select_by(sel, Vector2(target["pos"]), r, max_t)
+			for e in hits:
+				var dmg: float = _conditional_damage(atk * mult, e, params)
+				_damage(e, dmg, kind, uid, "", {})
+			var vfx_kind: String = "ultimate" if effect == "ultimate_area" else "burst"
+			var vfx_angle: float = 0.0
+			if shape == "fan" or shape == "line":
+				var origin_v: Vector2 = GameData.grid_center(int(u.get("grid", 4)))
+				vfx_angle = (Vector2(target["pos"]) - origin_v).angle()
+				vfx_kind = "fan" if shape == "fan" else "laser"
+			elif shape == "ring":
+				vfx_kind = "ring"
+			_add_vfx(vfx_kind, target["pos"], Color("#ff9f1c"), r * 0.5)
+			if vfx_kind == "fan" or vfx_kind == "laser":
+				vfx[-1]["seed"] = vfx_angle
 		"barrier":
 			barrier_until = maxf(barrier_until, elapsed + duration)
 			banner.emit("异变结界：全队攻速提升")
 		"buff":
+			# 限时增益，同名取最高，上限 50%
+			_apply_buff(u, value, duration)
 			for c in grid:
 				var other: Variant = c["unit"]
 				if other != null:
-					other["bonus_atk"] = float(other["bonus_atk"]) + value
-			stats["support_value"] = float(stats["support_value"]) + value
+					_apply_buff(other, value, duration)
+		"atk_aura":
+			u["atk_aura"] = clampf(value, 0.0, 0.5)
+			profile_dirty = true
+		"speed_aura":
+			u["speed_aura"] = clampf(value, 0.0, 0.5)
+			profile_dirty = true
+		"spell_aura":
+			u["spell_aura"] = clampf(value, 0.0, 0.5)
+			profile_dirty = true
+		"global_slow":
+			# 全图常驻减速：给所有敌人叠加一个永久 slow（上限由 _control_limits 约束）
+			for e in enemies:
+				_apply_slow(e, 1.0 - clampf(value, 0.0, 0.4), 999.0)
+		"passive":
+			# 静态修正已在各 effect 分支处理；未识别的 passive 不生效
+			pass
 		_:
 			pass
 
@@ -1175,7 +1542,11 @@ func _update_auto_skills(dt: float, p: Dictionary) -> void:
 		var u: Variant = grid[i]["unit"]
 		if u == null:
 			continue
-		u["auto_cd"] = float(u["auto_cd"]) - dt
+		var cds: Dictionary = u.get("skill_cd", {})
+		# 递增所有技能冷却
+		for sid in cds.keys():
+			cds[sid] = maxf(0.0, float(cds[sid]) - dt)
+		u["skill_cd"] = cds
 		var target: Dictionary = _pick_target(u, GameData.grid_center(i))
 		if target.is_empty():
 			continue
@@ -1188,15 +1559,21 @@ func _update_auto_skills(dt: float, p: Dictionary) -> void:
 			var params: Dictionary = skill.get("params", {})
 			if params.is_empty():
 				continue
-			if trigger == "auto" and float(u["auto_cd"]) > 0.0:
+			var sid: String = String(skill.get("id", trigger))
+			if trigger == "auto" and float(cds.get(sid, 0.0)) > 0.0:
 				continue
 			if trigger == "ultimate" and (float(u["mp"]) < MAX_MP or String(u.get("ult_mode", "auto")) != "auto"):
 				continue
-			_apply_effect(params, u, target, float(current_attack(u)), trigger)
+			var atk_now: float = float(current_attack(u))
+			_apply_effect(params, u, target, atk_now, trigger)
 			if trigger == "auto":
-				u["auto_cd"] = maxf(2.0, 8.0 - float(u["stacks"]) * 0.2)
+				# 每技能独立 CD，取 params.cooldown，最低 2 秒（契约）
+				var base_cd: float = float(params.get("cooldown", 8.0))
+				cds[sid] = maxf(2.0, base_cd - float(u["stacks"]) * 0.2)
 			else:
 				u["mp"] = 0.0
+				_trigger_on_cast(u, target, atk_now)
+		u["skill_cd"] = cds
 
 func _update_seven(dt: float, p: Dictionary) -> void:
 	var seven: Array = p.get("seven", [])
@@ -1217,10 +1594,23 @@ func _update_seven(dt: float, p: Dictionary) -> void:
 func _check_wave_end(p: Dictionary) -> void:
 	if not wave_active:
 		return
-	if not spawn_queue.is_empty() or not enemies.is_empty():
+	# v4.7：出怪队列清空即结算本波，不等场上怪物清空（怪物会循环跑到被杀）
+	if not spawn_queue.is_empty():
 		return
+	# 最后一波：进入清场模式，必须杀光场上所有怪才通关
+	if wave >= GameData.TOTAL_WAVES:
+		if enemies.is_empty():
+			wave_active = false
+			_finish(true)
+		else:
+			wave_clearing = true
+		changed.emit()
+		return
+	# 固定间隔：队列空后开始倒计时，到点自动开下一波（连续出怪）
+	countdown = inter_wave_gap
 	wave_active = false
 	refresh_cost = 50
+	wave_extra_gold = 0
 	triggered_events.clear()
 	if wave % 10 == 0:
 		for idx in [0, 2, 6, 8]:
@@ -1233,19 +1623,134 @@ func _check_wave_end(p: Dictionary) -> void:
 	var bonus: int = 150 + 32 * wave + interest + skill_gold
 	add_gold(bonus)
 	stats["extra_gold"] = int(stats["extra_gold"]) + skill_gold
-	if wave >= GameData.TOTAL_WAVES:
-		_finish(true)
 	changed.emit()
 
+## 技能额外金币：全队每波上限 60 + 5×波次（docs/mechanics/economy-bag.md）
+func _grant_extra_gold(amount: int, pos: Vector2) -> void:
+	if amount <= 0:
+		return
+	var cap: int = 60 + 5 * wave
+	var room: int = maxi(0, cap - wave_extra_gold)
+	var gain: int = mini(amount, room)
+	if gain <= 0:
+		return
+	wave_extra_gold += gain
+	add_gold(gain)
+	stats["extra_gold"] = int(stats["extra_gold"]) + gain
+	_add_vfx("coin", pos, Color("#f5c842"), 8.0, "+%dG" % gain)
+
+## 增益：限时、同名取最高、上限 50%（docs/mechanics/damage-contract.md）
+func _apply_buff(u: Dictionary, amount: float, duration: float) -> void:
+	var uid: int = int(u["uid"])
+	var v: float = clampf(amount, 0.0, 0.5)
+	if v <= float(buff_value.get(uid, 0.0)) and elapsed < float(buff_until.get(uid, 0.0)):
+		return # 同名/更弱增益不覆盖更强的
+	buff_value[uid] = v
+	buff_until[uid] = elapsed + duration
+	stats["support_value"] = float(stats["support_value"]) + v
+
+func _refresh_buffs() -> void:
+	for uid in buff_value.keys():
+		if elapsed >= float(buff_until.get(uid, 0.0)):
+			buff_value.erase(uid)
+			buff_until.erase(uid)
+	# 同步到单位的 bonus_atk（由 current_attack 读取）
+	for c in grid:
+		var u: Variant = c["unit"]
+		if u != null:
+			u["bonus_atk"] = float(buff_value.get(int(u["uid"]), 0.0))
+
+## 击退：普通怪退进度，Boss 改短顿；每目标 4 秒 CD（docs/mechanics/status-systems.md）
+func _apply_knockback(target: Dictionary, value: float, slow_dur: float) -> void:
+	var uid: int = int(target.get("uid", 0))
+	if elapsed - float(kb_timestamps.get(uid, -99.0)) < 4.0:
+		return
+	kb_timestamps[uid] = elapsed
+	if bool(target.get("is_boss", false)):
+		# Boss 不位移，改为 0.2 秒短顿（用 stun，但 Boss 硬控上限 0.45s）
+		_apply_stun(target, 0.2)
+	else:
+		target["progress"] = maxf(0.0, float(target["progress"]) - value / GameData.TRACK_LENGTH)
+		_apply_slow(target, 0.5, slow_dur)
+	_add_vfx("hit", target["pos"], Color("#ffd166"), 6.0)
+
+## 发射粒子到环形池：超过上限覆盖最旧槽位，避免无限增长
+func emit_particles(pos: Vector2, color: Color, amount: int, speed: float = 90.0, life: float = 0.55) -> void:
+	# 低画质减半（Settings 通过 low_quality 传入由调用方控制 amount，这里只做硬上限）
+	var n: int = clampi(amount, 2, 16)
+	for _i in range(n):
+		var ang: float = randf() * TAU
+		var spd: float = speed * (0.45 + randf() * 0.75)
+		var p: Dictionary = {
+			"pos": pos + Vector2(cos(ang), sin(ang)) * 3.0,
+			"vel": Vector2(cos(ang), sin(ang)) * spd,
+			"life": life * (0.7 + randf() * 0.5),
+			"max": life, "color": color,
+			"size": 1.6 + randf() * 2.2,
+		}
+		if particles.size() < PARTICLE_MAX:
+			particles.append(p)
+		else:
+			particles[particle_cursor] = p
+			particle_cursor = (particle_cursor + 1) % PARTICLE_MAX
+
+func _update_particles(dt: float) -> void:
+	var alive: Array[Dictionary] = []
+	for p in particles:
+		p["life"] = float(p["life"]) - dt
+		if float(p["life"]) <= 0.0:
+			continue
+		p["pos"] = Vector2(p["pos"]) + Vector2(p["vel"]) * dt
+		p["vel"] = Vector2(p["vel"]) * (1.0 - 2.2 * dt) # 阻尼
+		alive.append(p)
+	particles = alive
+	particle_cursor = 0
+
 func _add_vfx(kind: String, pos: Vector2, color: Color, radius: float, text: String = "") -> void:
+	var life: float = float(VFX_LIFE.get(kind, 0.55))
 	vfx.append({
 		"kind": kind, "pos": pos, "color": color, "radius": radius,
-		"text": text, "life": 0.55, "max": 0.55,
+		"text": text, "life": life, "max": life,
+		"layer": int(VFX_LAYER.get(kind, 2)),
+		"seed": randf() * 1000.0, # 固定闪电折线用，创建时定一次，之后不再随机
 	})
 	if vfx.size() > 220:
 		vfx.pop_front()
 
+## 伤害数字：同目标 0.18 秒内合并累加，避免多弹/持续伤害刷屏
+func _push_float_text(e: Dictionary, amount: float, kind: String) -> void:
+	var uid: int = int(e.get("uid", 0))
+	var now: float = elapsed
+	var key: int = uid
+	if float_merge.has(key):
+		var rec: Dictionary = float_merge[key]
+		if now - float(rec["time"]) < 0.18:
+			rec["amount"] = float(rec["amount"]) + amount
+			rec["time"] = now
+			rec["pos"] = e["pos"]
+			rec["kind"] = kind
+			return
+	var col: Color = Color("#fff6d5") # 物理
+	if kind == "magic":
+		col = Color("#bfe4ff")
+	elif kind == "true":
+		col = Color("#ffd166")
+	float_merge[key] = {"time": now, "amount": amount, "pos": e["pos"], "kind": kind, "color": col}
+
+func _flush_float_text() -> void:
+	var stale: Array = []
+	for key in float_merge.keys():
+		var rec: Dictionary = float_merge[key]
+		if elapsed - float(rec["time"]) >= 0.12:
+			var amt: float = float(rec["amount"])
+			if amt >= 1.0:
+				_add_vfx("damage", rec["pos"], rec["color"], 0.0, str(roundi(amt)))
+			stale.append(key)
+	for key in stale:
+		float_merge.erase(key)
+
 func _update_vfx(dt: float) -> void:
+	_flush_float_text()
 	var alive: Array[Dictionary] = []
 	for v in vfx:
 		v["life"] = float(v["life"]) - dt
@@ -1270,3 +1775,130 @@ func _finish(win: bool) -> void:
 		stats["mvp"] = _find_unit(best_uid)["cfg"].get("name", "")
 	game_over.emit(win, wave, stats)
 	changed.emit()
+
+# ------------------------------------------------------------------
+# 本局存档（user://run.save）：保存阵容/金币/波次/商店，退出重进可续玩
+# ------------------------------------------------------------------
+const SAVE_PATH: String = "user://run.save"
+
+## 把单位字典压缩为可序列化字段（cfg 由 id 重建，避免存整份配置）
+func _pack_unit(u: Dictionary) -> Dictionary:
+	return {
+		"id": String(u.get("id", "")),
+		"level": int(u.get("level", 1)),
+		"stacks": int(u.get("stacks", 0)),
+		"kills": int(u.get("kills", 0)),
+		"mp": float(u.get("mp", 0.0)),
+		"grid": int(u.get("grid", -1)),
+		"ult_mode": String(u.get("ult_mode", "auto")),
+		"priority": String(u.get("priority", "front")),
+	}
+
+func _unpack_unit(d: Dictionary, cell: int) -> Dictionary:
+	var cfg: Dictionary = GameData.unit(String(d.get("id", "")))
+	if cfg.is_empty():
+		return {}
+	var u: Dictionary = _make_unit(cfg, cell)
+	u["level"] = clampi(int(d.get("level", 1)), 1, 3)
+	u["stacks"] = clampi(int(d.get("stacks", 0)), 0, N_STACK_MAX)
+	u["kills"] = maxi(0, int(d.get("kills", 0)))
+	u["mp"] = clampf(float(d.get("mp", 0.0)), 0.0, MAX_MP)
+	u["ult_mode"] = String(d.get("ult_mode", "auto"))
+	u["priority"] = String(d.get("priority", "front"))
+	u["next_at"] = _next_threshold(String(cfg.get("rarity", "")), u["level"])
+	return u
+
+func save_run() -> bool:
+	if ended:
+		return false
+	var data: Dictionary = {
+		"version": 1,
+		"difficulty": difficulty,
+		"gold": gold, "wave": wave, "shop_level": shop_level,
+		"shop_slots": [], "active_factions": active_factions,
+		"refresh_cost": refresh_cost, "upgrade_locked": upgrade_locked,
+		"pity_target": pity_target, "pity_fail": pity_fail,
+		"seen_ids": seen_ids, "maxed_n_ids": maxed_n_ids,
+		"team_kill_xp": team_kill_xp, "bag_unlocked": bag_unlocked,
+		"grid": [], "bag": [],
+	}
+	for cell in grid:
+		var u: Variant = cell["unit"]
+		data["grid"].append({
+			"unlocked": bool(cell["unlocked"]),
+			"unit": _pack_unit(u) if u != null else {},
+		})
+	for u in bag_items:
+		data["bag"].append(_pack_unit(u))
+	for slot in shop_slots:
+		data["shop_slots"].append(String(slot.get("id", "")) if slot != null else "")
+	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(JSON.stringify(data))
+	f.close()
+	return true
+
+func has_save() -> bool:
+	return FileAccess.file_exists(SAVE_PATH)
+
+func load_run() -> bool:
+	if not FileAccess.file_exists(SAVE_PATH):
+		return false
+	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	if f == null:
+		return false
+	var parsed: Variant = JSON.parse_string(f.get_as_text())
+	f.close()
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return false
+	var data: Dictionary = parsed
+	if int(data.get("version", 0)) != 1:
+		return false
+	set_difficulty(String(data.get("difficulty", "normal")))
+	# 先重置到干净状态
+	start()
+	gold = maxi(0, int(data.get("gold", 300)))
+	wave = maxi(0, int(data.get("wave", 0)))
+	shop_level = clampi(int(data.get("shop_level", 1)), 1, 5)
+	refresh_cost = maxi(0, int(data.get("refresh_cost", 50)))
+	upgrade_locked = bool(data.get("upgrade_locked", false))
+	pity_target = String(data.get("pity_target", ""))
+	pity_fail = maxi(0, int(data.get("pity_fail", 0)))
+	seen_ids = data.get("seen_ids", {})
+	maxed_n_ids = data.get("maxed_n_ids", {})
+	team_kill_xp = maxi(0, int(data.get("team_kill_xp", 0)))
+	bag_unlocked = clampi(int(data.get("bag_unlocked", 6)), 1, 8)
+	# 阵营
+	var factions: Array[String] = []
+	for fa in data.get("active_factions", []):
+		factions.append(String(fa))
+	if not factions.is_empty():
+		active_factions = factions
+	# 网格
+	var g_arr: Array = data.get("grid", [])
+	for i in range(mini(9, g_arr.size())):
+		var gd: Dictionary = g_arr[i]
+		grid[i]["unlocked"] = bool(gd.get("unlocked", grid[i]["unlocked"]))
+		var ud: Dictionary = gd.get("unit", {})
+		grid[i]["unit"] = _unpack_unit(ud, i) if not ud.is_empty() else null
+	# 背包
+	bag_items.clear()
+	for ud in data.get("bag", []):
+		var u: Dictionary = _unpack_unit(ud, -1)
+		if not u.is_empty():
+			bag_items.append(u)
+	# 商店槽（按 id 重建）
+	shop_slots.clear()
+	for sid in data.get("shop_slots", []):
+		var cfg: Dictionary = GameData.unit(String(sid))
+		shop_slots.append(cfg if not cfg.is_empty() else null)
+	profile_dirty = true
+	_build_profile()
+	refresh_synergy()
+	changed.emit()
+	return true
+
+func delete_save() -> void:
+	if FileAccess.file_exists(SAVE_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))

@@ -2,8 +2,10 @@
 
 # 角色立绘与美术资源
 
-> **⚠️ v3.8 明令禁止顺序分配取模复用。**
-> 现状：`src/data/portraits.ts` 已改为 `p01..p80` 一对一映射（80 个 ID 各对应一张图），每条带 `status:'pending'`，场上 `field` 暂复用半身图；美术资源仍需强化（半身/全身分离、逐图审核）。
+> **⚠️ 禁止顺序分配、取模复用、批量生成泛化少女后贴角色名。**
+> Godot 现状：立绘清单在 `data/game_data.json` 的 `portraits` 字段（75 条），
+> `GameData.portrait_path()` 负责拼 `res://assets/art/...`；
+> 当前 **4 张 `approved`、71 张 `pending`**；`BattleView._draw_towers` 用 22×24 小像 + 稀有度框，**尚未使用全身 2.5D 精灵**。
 
 ---
 
@@ -73,10 +75,12 @@ for (const unit of ALL_UNITS) {
 
 ---
 
-## 与当前源码的差异（美术资源仍待强化）
+## 与当前实现的差异（Godot v4.0）
 
-| 文件 | 当前 | 目标 |
+| 位置 | 当前 | 目标 |
 |---|---|---|
-| portraits.ts | `p01..p80` 一对一映射、`status:'pending'` | 逐图完成身份审核并更新审核状态 |
-| portraits.ts | 场上 `field` 复用半身图 | 半身/全身分离，补齐各角色全身 2.5D 精灵 |
-| 生成图集 | 无条件进入首屏 | 原始图集不自动进首屏载荷 |
+| `game_data.json.portraits` | 75 条，4 approved / 71 pending | 逐图身份审核，`status` 改为 approved 才进正式包 |
+| `GameData.portrait_path` | 相对路径拼 `res://assets/art/` | 路径统一、缺图有明确占位，不静默空白 |
+| `BattleView._draw_towers` | 程序化小人 + 22×24 立绘小像 + 稀有度框 | 半身/全身分离，场上用本人 2.5D 精灵 |
+| 商店/背包/详情 | `_centered_crop` 按中轴裁切 | 每个角色给面部锚点，避免裁到额头/下巴 |
+| 原始图集 | `assets/art/_source/` 仍在工程内 | 导出时排除（`.gdignore` 或导出过滤），不进包 |
