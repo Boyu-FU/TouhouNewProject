@@ -294,6 +294,20 @@ strongest/lowestHp/densest/slowed）、`shape`（single/circle/fan/line/ring/cha
 浏览器实测：390×844 下强制封印 1 号阵眼，`封印 3.3s` 倒计时、灰度遮罩与锁链清晰可见
 （`.screenshots/seal-web2.png`）。开发态暴露 `window.__thtdEngine` 仅供本地 QA，生产构建移除。
 
+## 第 5.9 部分 · 核心旗舰技能对齐（2026-12-10）
+
+路线图 A2「招牌技能打磨」第一步：web 的 `SKILL_PARAMS` 曾把大量核心技能折叠成通用
+`attack_enhance`（如 `dream_seal` 文案写"追踪弹幕"、实际只是攻击增强），
+与 master `data/game_data.json` 的显式 params 不一致，是"千技一面"的根因。
+
+- 按 master 真值重写 SSR 灵梦 + 9 名 N 自机的 **40 个技能** params，effect 与数值逐项一致
+  （含 shape/selector/maxTargets/capPerWave 等 TD 字段）；N 杂卡契约保持不变。
+- 旗舰机制落地：灵梦 `splash_hit` / 咲夜 `stun` / 妖梦 `cd_reduce` / 铃仙 `chain` /
+  早苗 `gold_damage` / 文 `knockback` / 魔理沙 `pierce` / 爱丽丝 `summon` /
+  荷取 `multi_shot` / 帕秋莉 `area`。
+- 核心 40 技能现覆盖 **24 种 effect**（此前远少于此），验证脚本新增旗舰 effect 断言。
+- 回归：web verify 30/30、build ✓、lint 0 error、simulate 2/4（与同步前持平，未破坏平衡）。
+
 ## 第 6 部分 · 已知差异（有意为之，非缺口）
 
 1. **音频格式**：web 保留 Opus（浏览器兼容），master 用 MP3（Godot 兼容）；功能等价。

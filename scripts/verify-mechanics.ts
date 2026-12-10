@@ -10,7 +10,7 @@ import { createEnemy, damageEnemy, applyDot, applyStun, updateEnemy } from '../s
 import { ENEMY_CONFIGS } from '../src/data/waves';
 import { ALL_CORE_UNITS } from '../src/data/coreUnits';
 import { ALL_FACTION_RSRS } from '../src/data/factionUnits';
-import '../src/data/skillEffects';
+import { SKILL_PARAMS } from '../src/data/skillEffects';
 import { N_STACK_UNITS, N_UPGRADE_UNITS } from '../src/data/coreUnits';
 import { FACTION_RSRS } from '../src/data/factionUnits';
 import { buildSaveData, parseSaveData, restoreRun, packUnit, unpackUnit, writeRun, readRun, hasRun, deleteRun } from '../src/engine/RunSave';
@@ -567,6 +567,23 @@ function forceBuy(engine: GameEngine, id: string) {
   e.elapsed += 5.1;
   assert.ok(!e.isCellSealed(1), '5 秒后封印自动解除');
   console.log('✓ Boss 龙威封印：选格/停攻/演出/到期解除');
+}
+
+// 28. 核心单位旗舰技能：effect 与 master game_data.json 一致，不再千技一面
+{
+  const flagship: Record<string, string> = {
+    dream_seal: 'splash_hit', local_the_world: 'stun', execute_reset: 'cd_reduce',
+    bounce_full: 'chain', gold_as_damage: 'gold_damage', push_back_wind: 'knockback',
+    laser_straight: 'pierce', doll_army: 'summon', heavy_missile: 'multi_shot',
+    seven_magic_circle: 'area',
+  };
+  for (const [id, effect] of Object.entries(flagship)) {
+    assert.equal(SKILL_PARAMS[id]?.effect, effect, `${id} 旗舰 effect 应与 master 一致`);
+  }
+  const coreIds = [...ALL_CORE_UNITS.flatMap(u => u.skills.map(s => s.id))];
+  const distinct = new Set(coreIds.map(id => SKILL_PARAMS[id]?.effect));
+  assert.ok(distinct.size >= 20, `核心 40 技能应覆盖 ≥20 种 effect，实际 ${distinct.size}`);
+  console.log(`✓ 核心旗舰技能 effect 对齐 master（${distinct.size} 种机制）`);
 }
 
 console.log('\n全部关键机制验证通过 ✅');
