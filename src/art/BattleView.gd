@@ -60,6 +60,7 @@ func _draw() -> void:
 	_draw_enemies()
 	_draw_summons()
 	_draw_towers()
+	_draw_seals() # 龙威封印：灰度 + 锁链覆盖在塔之上，明确"停攻"状态
 	_draw_projectiles()
 	_draw_vfx(2) # L1/L2 空中特效：命中、爆发、弹道
 	_draw_particles() # 粒子池：死亡/命中碎屑，压在文本之下
@@ -534,8 +535,35 @@ func _draw_projectiles() -> void:
 		draw_circle(p, 4.0, col)
 		draw_circle(p, 7.0, Color(col.r, col.g, col.b, 0.22))
 
+## 龙威封印：被封阵眼灰度 + 交叉锁链 + 剩余秒数（画在塔之上）
+func _draw_seals() -> void:
+	if engine == null:
+		return
+	var ink: Color = Color("#24160e")
+	for i in range(9):
+		if not engine.is_cell_sealed(i):
+			continue
+		var center: Vector2 = to_screen(GameData.grid_center(i))
+		var size: float = 62.0 if i != 4 else 74.0
+		var r := Rect2(center.x - size * 0.5, center.y - size * 0.5, size, size)
+		draw_style_box(_panel_style(Color(0.16, 0.12, 0.20, 0.55), ink, 10), r)
+		var a: Vector2 = r.position + Vector2(7, 7)
+		var b: Vector2 = r.end - Vector2(7, 7)
+		_draw_chain(a, b, ink)
+		_draw_chain(Vector2(b.x, a.y), Vector2(a.x, b.y), ink)
+		var remain: float = maxf(0.0, float(engine.grid[i].get("sealed_until", 0.0)) - engine.elapsed)
+		_text_center(center + Vector2(0, size * 0.5 + 4), "封印 %.1fs" % remain, 11, Color("#ffd93d"))
+
+func _draw_chain(a: Vector2, b: Vector2, ink: Color) -> void:
+	draw_line(a, b, Color("#3a2b45", 0.95), 7.0)
+	draw_line(a, b, Color("#b9a7c9", 0.9), 3.0)
+	var steps: int = 5
+	for k in range(steps):
+		var q: Vector2 = a.lerp(b, float(k) / float(steps))
+		draw_circle(q, 3.0, ink)
+
 func _vfx_layer(kind: String) -> int:
-	if kind == "field" or kind == "timestop" or kind == "portal":
+	if kind == "field" or kind == "timestop" or kind == "portal" or kind == "seal":
 		return 0
 	if kind == "damage" or kind == "coin" or kind == "levelup":
 		return 3
@@ -672,6 +700,16 @@ func _draw_vfx(layer: int) -> void:
 					var ang: float = TAU * float(k) / 12.0 - t * 0.35
 					var q: Vector2 = center_t + Vector2(cos(ang), sin(ang)) * 170.0
 					draw_line(q, q + Vector2(cos(ang), sin(ang)) * 12.0, Color(col.r, col.g, col.b, 0.7 * a), 2.0)
+			"seal":
+				# 龙威封印 L0：地面锁链 + 紫色脉冲环（压在塔下方）
+				var sa: float = mini(1.0, a * 6.0)
+				_draw_ring(p, r * (1.0 + 0.06 * sin(t * 3.0)), Color(col.r, col.g, col.b, 0.8 * sa), 4.0)
+				for k in range(6):
+					var ang_s: float = TAU * float(k) / 6.0 + t * 0.25
+					var s0: Vector2 = p + Vector2(cos(ang_s), sin(ang_s)) * r * 0.45
+					var s1: Vector2 = p + Vector2(cos(ang_s), sin(ang_s)) * r * 1.15
+					draw_line(s0, s1, Color(col.r, col.g, col.b, 0.85 * sa), 4.0)
+					draw_line(s0, s1, Color("#24160e", 0.55 * sa), 1.5)
 			"damage":
 				# 伤害飘字：上浮 + 强描边艺术字，缩放随生命周期轻微回弹
 				var rise_p: Vector2 = p + Vector2.UP * (1.0 - a) * 30.0

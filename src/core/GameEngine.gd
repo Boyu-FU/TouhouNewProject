@@ -11,6 +11,9 @@ signal core_replace_requested(config: Dictionary)
 
 const SEAL_COSTS: Array[int] = [1500, 3000, 5000, 8000]
 const SEAL_INDICES: Array[int] = [0, 2, 6, 8]
+## Boss 龙威：场上存在 Boss 时每 12 秒封印一座非核心阵眼 5 秒（塔与召唤物停攻）
+const DRAGON_SEAL_INTERVAL: float = 12.0
+const DRAGON_SEAL_DURATION: float = 5.0
 const SHOP_LEVEL_COSTS: Array[int] = [0, 300, 600, 1000, 1500]
 const SR_CHANCES: Array[float] = [0.12, 0.22, 0.35, 0.50, 0.65]
 const KILL_THRESHOLDS: Array[int] = [6, 15, 28, 45, 66, 91, 120, 153, 190]
@@ -23,11 +26,11 @@ const VFX_LIFE: Dictionary = {
 	"chain": 0.22, "ice": 0.90, "ultimate": 1.10, "coin": 0.70,
 	"execute": 0.38, "field": 2.60, "timestop": 2.60, "levelup": 1.00,
 	"damage": 0.72, "shield": 0.50, "heal": 0.60, "portal": 0.70,
-	"quake": 0.7, "enrage": 1.0,
+	"quake": 0.7, "enrage": 1.0, "seal": 5.0,
 }
 ## 绘制层级：0=地面（单位之前），1=单位层，2=空中，3=文本（最上）
 const VFX_LAYER: Dictionary = {
-	"field": 0, "timestop": 0, "portal": 0,
+	"field": 0, "timestop": 0, "portal": 0, "seal": 0,
 	"shield": 1, "heal": 1,
 	"damage": 3, "coin": 3, "levelup": 3,
 }
@@ -100,6 +103,7 @@ var barrier_until: float = 0.0
 var time_stop_cd: float = 0.0
 var time_stop_until: float = 0.0 # 永夜抄 7 羁绊：期间敌人停止移动
 var seven_cd: float = 0.0
+var dragon_seal_cd: float = DRAGON_SEAL_INTERVAL
 
 ## P0 契约字段（docs/mechanics/*）
 var wave_extra_gold: int = 0          # 本波技能额外金币，受上限约束
@@ -140,6 +144,7 @@ func start() -> void:
 	wave_extra_gold = 0
 	wave_clearing = false
 	skill_cooldowns.clear()
+	dragon_seal_cd = DRAGON_SEAL_INTERVAL
 	buff_until.clear()
 	buff_value.clear()
 	kb_timestamps.clear()
@@ -758,6 +763,7 @@ func tick(dt: float) -> void:
 	var stopped: bool = elapsed < time_stop_until
 	_update_spawning(d, p)
 	_update_enemies(d if not stopped else 0.0)
+	_update_dragon_seal(d)
 	_update_towers(d, p)
 	_update_summons(d)
 	_update_projectiles(d)
@@ -1137,6 +1143,8 @@ func _update_towers(dt: float, p: Dictionary) -> void:
 		var u: Variant = grid[i]["unit"]
 		if u == null:
 			continue
+		if is_cell_sealed(i):
+			continue # 龙威封印：该塔停止攻击（冷却也暂停）
 		u["cd"] = float(u["cd"]) - dt
 		if float(u["cd"]) > 0.0:
 			u["mp"] = minf(MAX_MP, float(u["mp"]) + float(p["mp_regen"]) * dt)
@@ -1258,6 +1266,9 @@ func _update_summons(dt: float) -> void:
 		var origin: Vector2 = GameData.grid_center(int(owner["grid"]))
 		var angle: float = elapsed * 2.0 + float(s["phase"])
 		s["pos"] = origin + Vector2(cos(angle), sin(angle)) * 30.0
+		if is_cell_sealed(int(owner["grid"])):
+			alive.append(s) # 龙威封印：召唤物仍环绕但停止开火
+			continue
 		s["cd"] = float(s["cd"]) - dt
 		if float(s["cd"]) <= 0.0:
 			var target: Dictionary = {}
@@ -1586,6 +1597,52 @@ func _update_auto_skills(dt: float, p: Dictionary) -> void:
 				u["mp"] = 0.0
 				_trigger_on_cast(u, target, atk_now)
 		u["skill_cd"] = cds
+
+## Boss 龙威封印：场上存在 Boss 时每 12 秒封印一座非核心已部署阵眼 5 秒
+func _update_dragon_seal(dt: float) -> void:
+	var boss_alive: bool = false
+	for e in enemies:
+		if float(e.get("hp", 0.0)) > 0.0 and bool(e.get("is_boss", false)):
+			boss_alive = true
+			break
+	if not boss_alive:
+		# 没有 Boss 时重置冷却，下一只 Boss 仍给满 12 秒准备时间
+		dragon_seal_cd = DRAGON_SEAL_INTERVAL
+		return
+	dragon_seal_cd -= dt
+	if dragon_seal_cd > 0.0:
+		return
+	dragon_seal_cd = DRAGON_SEAL_INTERVAL
+	var candidates: Array[int] = []
+	for i in range(9):
+		if i == 4 or not bool(grid[i]["unlocked"]) or grid[i]["unit"] == null:
+			continue
+		if is_cell_sealed(i):
+			continue
+		candidates.append(i)
+	if candidates.is_empty():
+		return
+	apply_dragon_seal(candidates[randi() % candidates.size()])
+
+## 封印单座阵眼（公开以便验证钩子直接驱动）
+func apply_dragon_seal(cell_index: int) -> bool:
+	if cell_index < 0 or cell_index >= grid.size() or cell_index == 4:
+		return false
+	var cell: Dictionary = grid[cell_index]
+	if not bool(cell["unlocked"]) or cell["unit"] == null:
+		return false
+	cell["sealed_until"] = elapsed + DRAGON_SEAL_DURATION
+	var c: Vector2 = GameData.grid_center(cell_index)
+	_add_vfx("seal", c, Color("#9b6bd6"), 34.0)
+	seismic = maxf(seismic, 0.15)
+	banner.emit("龙威封印 · %d 号阵眼停攻" % (cell_index + 1))
+	changed.emit()
+	return true
+
+func is_cell_sealed(cell_index: int) -> bool:
+	if cell_index < 0 or cell_index >= grid.size():
+		return false
+	return float(grid[cell_index].get("sealed_until", 0.0)) > elapsed
 
 func _update_seven(dt: float, p: Dictionary) -> void:
 	var seven: Array = p.get("seven", [])

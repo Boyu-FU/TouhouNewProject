@@ -599,6 +599,39 @@ func _run_verify() -> void:
 	check.call(engine.next_seal_cost() == 3000, "第二次解封价 3000")
 	check.call(engine.unlock_seal(0) and engine.gold == 15500, "第二次解封再花 3000")
 
+	# ===== Boss 龙威封印（v4.8）=====
+	print("=== Boss 龙威封印回归 ===")
+	engine.start()
+	engine.elapsed = 0.0
+	var seal_boss: Dictionary = fake_target.duplicate(true)
+	seal_boss["uid"] = 8100
+	seal_boss["is_boss"] = true
+	seal_boss["hp"] = 1000.0
+	seal_boss["max_hp"] = 1000.0
+	seal_boss["pos"] = GameData.grid_center(1)
+	engine.enemies = [seal_boss]
+	var seal_u: Dictionary = fake_u.duplicate(true)
+	seal_u["grid"] = 1
+	seal_u["cd"] = 0.0
+	engine.grid[1]["unit"] = seal_u
+	engine.dragon_seal_cd = 0.01
+	engine._update_dragon_seal(0.02)
+	check.call(engine.is_cell_sealed(1), "Boss 在场冷却到期后封印非核心阵眼")
+	check.call(not engine.is_cell_sealed(4), "核心阵眼不会被龙威封印")
+	check.call(engine.dragon_seal_cd > 11.9, "封印后冷却重置为 12 秒")
+	var seal_vfx: bool = false
+	for v in engine.vfx:
+		if String(v.get("kind", "")) == "seal":
+			seal_vfx = true
+	check.call(seal_vfx, "封印生成 seal 地面锁链特效")
+	var seq_before: int = int(engine.grid[1]["unit"].get("attack_seq", 0))
+	engine._update_towers(0.1, engine.get_profile())
+	check.call(int(engine.grid[1]["unit"].get("attack_seq", 0)) == seq_before, "封印期间塔停止攻击")
+	engine.elapsed += 5.1
+	check.call(not engine.is_cell_sealed(1), "5 秒后封印自动解除")
+	engine.enemies.clear()
+	engine.vfx.clear()
+
 	print("=== 结果: %d 通过 / %d 失败 ===" % [tally["pass"], tally["fail"]])
 	get_tree().quit(1 if int(tally["fail"]) > 0 else 0)
 
