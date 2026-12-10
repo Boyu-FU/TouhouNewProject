@@ -304,3 +304,11 @@
 - 不进存档：`save_run()` 仅写 `unlocked`/`unit`，临时封印状态不会污染读档。
 - 验证：`--verify` 91/91（新增 6 条：非核心选格、核心保护、12 秒冷却重置、
   seal VFX 生成、封印期停攻、5 秒到期）；web-design 同机制见其同步规格 §5.8。
+
+## v4.9 核心旗舰技能对齐（2026-12-10）
+
+master 的核心技能 params 保持真值不动；web 端此前把 40 个核心技能折叠成通用
+`attack_enhance`，与文案和 master 数据均不一致。本轮按 `data/game_data.json` 逐项同步：
+SSR 灵梦 + 9 名 N 自机共 40 技能覆盖 24 种 effect，10 名核心各有旗舰机制。
+web verify 30/30（新增旗舰 effect 断言），simulate 2/4 与同步前持平，
+详见两端同步规格 §5.9。
