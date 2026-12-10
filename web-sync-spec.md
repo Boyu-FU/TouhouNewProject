@@ -264,6 +264,20 @@ strongest/lowestHp/densest/slowed）、`shape`（single/circle/fan/line/ring/cha
 | 刷新图标 | web 去掉 🔄 仅留文字；master 原本即纯文字，无需改 |
 | 解锁交互 | 价格只在点击后的确认框显示；按已解封次数递增（先解任意角都 1500），非固定左上角最小。web `nextSealCost/nextBagCost` + 确认弹窗；master `next_seal_cost()` + `unlock_confirm` 弹窗 |
 
+## 第 5.7 部分 · 后续迭代（2026-12-10）
+
+在 15 项同步完成后，针对实测缺陷与 master 操作口径做了一轮打磨：
+
+| 项 | 处理 | 证据 |
+|---|---|---|
+| 矮屏战场裁切 | 战场改由 `ResizeObserver` 按容器可用宽高等比计算像素尺寸；360×568 实测由 360×480（上下阵眼被裁）改为 220×294 完整显示，常规 390×844 仍按宽度铺满 390×520 | `.screenshots/qa-360x568-final.png`、`qa-390x844-final.png` |
+| 刘海屏双重安全区 | `#root` 与 `Layout` 都写了 `env(safe-area-inset-*)`，移除 `Layout` 中的重复项 | 代码审查 |
+| 键盘快捷键 | 补齐 master §1.11 承诺的 `空格` 暂停 / `回车` 开波 / `Esc` 关弹窗；浏览器实测：空格切换 ▶/⏸、回车波次 0→1、Esc 关闭解锁确认 | playwright 交互验证 |
+| 结算死局 | 结算页"返回战场"改为"查看战场"，进入可重开回顾态；新增 `GameEngine.resetRun()` 原地重置（保留难度），替换整页 reload | verify 断言 #25 |
+| 状态/统计修复 | RAF 用 ref 读取 `lowQuality` 避免过期闭包；toast 计时器可取消并在卸载时清理；失败购买不再 `markSeen` 污染保底 | verify 断言 #26 |
+
+回归：`npm run verify` 28/28、`npm run build` ✓、`npm run lint` 0 error（仅 React Compiler 提示性 note）。
+
 ## 第 6 部分 · 已知差异（有意为之，非缺口）
 
 1. **音频格式**：web 保留 Opus（浏览器兼容），master 用 MP3（Godot 兼容）；功能等价。

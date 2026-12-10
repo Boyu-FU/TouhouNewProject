@@ -25,7 +25,7 @@ import {
   unlockSealCell, sealUnlockCost, bossBreakSeal, canPlaceAt, makeUnit, nextKillThreshold,
   tryThreeStar, stackNUnit, replaceCore, nUpgradeLevelForKills,
 } from './BoardAndBag';
-import { createShopContext, refreshSlots, rollActiveFactions, markSeen, setPityTarget as setShopPityTarget } from './ShopSystem';
+import { createShopContext, refreshSlots, rollActiveFactions, setPityTarget as setShopPityTarget } from './ShopSystem';
 import type { ShopContext } from './ShopSystem';
 import { buildSaveData, readRun, writeRun, hasRun, deleteRun, restoreRun } from './RunSave';
 import type { RunSaveSource } from './RunSave';
@@ -76,16 +76,16 @@ interface AttackResult { raw: number; crit: boolean; execute: boolean; kind: 'ph
 
 // ============= GameEngine =============
 export class GameEngine {
-  grid: GridCell[];
-  bag: { unlocked: number; items: DeployedUnit[] };
+  grid!: GridCell[];
+  bag!: { unlocked: number; items: DeployedUnit[] };
   gold = 300;
   wave = 0;
   totalWaves = ALL_WAVES.length;
   enemies: EnemyInstance[] = [];
   projectiles: Projectile[] = [];
   summons: SummonInstance[] = [];
-  synergy: SynergySnapshot;
-  shop: ShopContext;
+  synergy!: SynergySnapshot;
+  shop!: ShopContext;
   speed: 1 | 2 = 1;
   paused = false;
   gameOver = false;
@@ -130,7 +130,7 @@ export class GameEngine {
   private barrierUntil = 0;
   private elapsed = 0;
   private nextAttackDouble = new Set<string>();
-  private profile: CombatProfile;
+  private profile!: CombatProfile;
   private profileDirty = true;
   private pendingCoreReplace?: { unit: UnitConfig; price: number };
 
@@ -146,6 +146,12 @@ export class GameEngine {
 
   constructor(listeners: EngineListener[] = []) {
     this.listeners = listeners;
+    this.resetRun();
+  }
+
+  /** 原地重开一局：保留事件监听器与难度选择，重置全部战斗/经济/技能状态 */
+  resetRun(): void {
+    this.gold = 300;
     this.grid = createInitialGrid();
     this.bag = createInitialBag();
     this.shop = createShopContext(rollActiveFactions());
@@ -153,7 +159,41 @@ export class GameEngine {
     this.grid[CORE_INDEX].unit = reimu;
     this.synergy = computeSynergies(this.grid);
     this.profile = buildCombatProfile(this.synergy, this.gold);
+    this.wave = 0;
+    this.enemies = [];
+    this.projectiles = [];
+    this.summons = [];
+    this.speed = 1;
+    this.paused = false;
+    this.gameOver = false;
+    this.victory = false;
+    this.upgradeLockedForever = false;
+    this.waveClearing = false;
+    this.refreshCost = 50;
+    this.autoNextWave = true;
+    this.nextWaveCountdown = 4;
+    this.damageByUnit.clear();
+    this.teamKillXp = 0;
+    this.stats = { crowdControlSeconds: 0, supportBonus: 0, extraGold: 0 };
+    this.eventCounter = 0;
+    this.triggeredEvents.clear();
+    this.attackCooldowns.clear();
+    this.attackSeq.clear();
+    this.enragedBosses.clear();
+    this.skillCooldowns.clear();
+    this.sevenCooldowns.clear();
+    this.barrierUntil = 0;
+    this.elapsed = 0;
+    this.nextAttackDouble.clear();
+    this.profileDirty = true;
+    this.pendingCoreReplace = undefined;
+    this.spawnQueue = [];
+    this.waveStartAt = 0;
+    this.waveActive = false;
+    this.setDifficulty(this.difficulty);
     this.emit('onUnitUnlock', reimu.config.id);
+    this.emit('onGoldChange', this.gold);
+    this.emit('onSynergyChange', this.synergy);
     refreshSlots(this.shop, false);
   }
 
@@ -1031,7 +1071,7 @@ export class GameEngine {
   buyShopCard(index: number): boolean {
     const cfg = this.shop.slots[index];
     if (!cfg || this.gold < cfg.basePrice) return false;
-    markSeen(this.shop, cfg.id);
+    // seenIds 由 refreshSlots 在发牌时统一标记；失败购买不应污染保底统计
 
     if (cfg.rarity === 'N_UPGRADE') {
       if (this.upgradeLockedForever) return false;

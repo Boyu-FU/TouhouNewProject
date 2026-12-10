@@ -67,7 +67,7 @@ export const GameOverModal: React.FC<Props> = ({ victory, wave, totalWaves, high
         </div>
 
         <div className="flex gap-2">
-          <button onClick={onClose} className="cartoon-btn flex-1 py-2.5 bg-white text-[#4a3525] text-[12px] font-extrabold">返回战场</button>
+          <button onClick={onClose} className="cartoon-btn flex-1 py-2.5 bg-white text-[#4a3525] text-[12px] font-extrabold">查看战场</button>
           <button onClick={onRestart} className="cartoon-btn flex-1 py-2.5 bg-[#ffd93d] text-[#4a3525] text-[12px] font-extrabold">🔄 再来一局</button>
         </div>
       </div>

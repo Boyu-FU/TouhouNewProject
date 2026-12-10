@@ -7,10 +7,9 @@ import React from 'react';
 interface Props { children: React.ReactNode; }
 
 export const Layout: React.FC<Props> = ({ children }) => (
-  <div
-    className="relative w-full h-full flex items-center justify-center overflow-hidden"
-    style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}
-  >
+  // 安全区已在 #root（index.css）统一处理，此处不再重复 inset，
+  // 否则刘海屏会把内容下推两次并压缩战场可用高度。
+  <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
     {/* 天空装饰：仅在桌面宽屏可见，手机上由游戏本体渐变接管 */}
     <div className="pointer-events-none absolute inset-0 hidden sm:block">
       <div className="absolute left-[8%] top-[12%] w-28 h-10 rounded-full bg-white/70 blur-[1px]" />

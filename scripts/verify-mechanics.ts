@@ -4,7 +4,7 @@ import { GameEngine } from '../src/engine/GameEngine';
 import { computeSynergies } from '../src/engine/SynergyManager';
 import { buildCombatProfile } from '../src/engine/CombatSystem';
 import { createInitialGrid, makeUnit } from '../src/engine/BoardAndBag';
-import { CORE_INDEX, WORLD_WIDTH, WORLD_HEIGHT } from '../src/types';
+import { CORE_INDEX, WORLD_WIDTH, WORLD_HEIGHT, DIFFICULTIES } from '../src/types';
 import { currentAttack, gridCenter } from '../src/engine/TowerEntity';
 import { createEnemy, damageEnemy, applyDot, applyStun, updateEnemy } from '../src/engine/EnemyEntity';
 import { ENEMY_CONFIGS } from '../src/data/waves';
@@ -502,6 +502,45 @@ function forceBuy(engine: GameEngine, id: string) {
   e.tick(1 / 30);
   assert.ok(!events.includes('enrage'), '狂怒只触发一次');
   console.log('✓ v4.5 Boss 半血狂怒单次触发');
+}
+
+// 25. 原地重开：清空战斗态、保留难度选择
+{
+  const e = new GameEngine();
+  e.setDifficulty('expert');
+  e.gold = 4321;
+  e.wave = 7;
+  e.startNextWave();
+  e.enemies.push(createEnemy(Object.values(ENEMY_CONFIGS)[0]!, 1));
+  e.paused = true;
+  e.gameOver = true;
+  e.upgradeLockedForever = true;
+  e.refreshCost = 175;
+  e.resetRun();
+  assert.equal(e.wave, 0, '重开后波次归零');
+  assert.equal(e.gold, 300, '重开后金币恢复初始');
+  assert.equal(e.enemies.length, 0, '重开后场上清空');
+  assert.equal(e.gameOver, false, '重开后结束态清除');
+  assert.equal(e.paused, false, '重开后不再暂停');
+  assert.equal(e.waveActive, false, '重开后无进行中波次');
+  assert.equal(e.upgradeLockedForever, false, '重开后核心锁全解除');
+  assert.equal(e.refreshCost, 50, '重开后刷新费重置');
+  assert.equal(e.difficulty, 'expert', '重开保留难度选择');
+  assert.equal(e.interWaveGap, DIFFICULTIES.expert.gap, '重开后难度间隔仍生效');
+  assert.equal(e.grid.filter(c => c.unlocked).length, 5, '重开后封印复位');
+  assert.equal(e.bag.unlocked, 6, '重开后背包复位');
+  console.log('✓ 原地重开清空战斗态并保留难度');
+}
+
+// 26. 失败购买不污染商店已见记录
+{
+  const e = new GameEngine();
+  const cfg = FACTION_RSRS.koumakyou[0];
+  e.shop.slots[0] = cfg;
+  e.gold = 0;
+  assert.equal(e.buyShopCard(0), false, '金币不足应购买失败');
+  assert.ok(!e.shop.seenIds.has(cfg.id), '失败购买不应把卡标记为已见');
+  console.log('✓ 失败购买不污染保底统计');
 }
 
 console.log('\n全部关键机制验证通过 ✅');

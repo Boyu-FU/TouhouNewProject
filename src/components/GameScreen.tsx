@@ -47,6 +47,7 @@ interface Badge { faction: FactionId; tier: number; label: string }
 
 export const GameScreen: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const fieldRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<GameEngine | null>(null);
   const vfxRef = useRef(new VfxSystem());
   const portraitsRef = useRef(new Map<string, HTMLImageElement>());
@@ -55,10 +56,14 @@ export const GameScreen: React.FC = () => {
   const rafRef = useRef(0);
   const lastTsRef = useRef(0);
   const toastTimerRef = useRef(0);
+  const toastHideTimerRef = useRef(0);
 
   const [, forceRender] = useState(0);
   const rerender = useCallback(() => forceRender(v => v + 1), []);
   const [engineReady, setEngineReady] = useState(false);
+  // 战场按容器可用宽高等比缩放：矮屏（如 360×568）不再靠 overflow 裁切阵眼，
+  // 地址栏收起/横竖屏变化时由 ResizeObserver 重新计算。
+  const [fieldSize, setFieldSize] = useState({ w: 0, h: 0 });
 
   const needTutorial = typeof window !== 'undefined' && !tutorialSeen();
   // v4.7 流程：标题 → 点开始游戏 → 难度弹窗 → 教程（首次）→ 开局
@@ -82,13 +87,17 @@ export const GameScreen: React.FC = () => {
   const [autoNext, setAutoNext] = useState(true);
   const [muted, setMuted] = useState(false);
   // 画质自动适配手机：低端设备（低核心数/低内存）默认低画质，不再暴露手动开关
-  const [lowQuality, setLowQuality] = useState(() => {
+  const [lowQuality] = useState(() => {
     if (typeof navigator === 'undefined') return false;
     const cores = navigator.hardwareConcurrency ?? 4;
     const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 4;
     return cores <= 4 || mem <= 2;
   });
+  // RAF 循环只挂载一次，用 ref 读取当前画质，避免闭包拿到过期值
+  const lowQualityRef = useRef(lowQuality);
   const [gameOver, setGameOver] = useState(false);
+  // 结算后选择"查看战场"：保留最终棋盘，但提供始终可见的重开入口，避免死局
+  const [reviewing, setReviewing] = useState(false);
   const [victory, setVictory] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -102,14 +111,32 @@ export const GameScreen: React.FC = () => {
   }, []);
 
   const showToast = useCallback((text: string) => {
+    window.clearTimeout(toastHideTimerRef.current);
     setToast(text);
-    window.setTimeout(() => setToast(t => (t === text ? null : t)), 1200);
+    toastHideTimerRef.current = window.setTimeout(() => setToast(t => (t === text ? null : t)), 1200);
   }, []);
 
   const openDetail = useCallback((u: DeployedUnit, location: string) => {
     setDetailInstanceId(u.instanceId);
     setDetailLocation(location);
   }, []);
+
+  const restartRun = useCallback(() => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    engine.resetRun();
+    setGameOver(false);
+    setReviewing(false);
+    setPaused(false);
+    setDetailInstanceId(null);
+    setHoveredGrid(null);
+    setSynergy(engine.synergy);
+    setGold(engine.gold);
+    setHasRunSave(hasRun());
+    setBanner(null);
+    rerender();
+    gameAudio.playBgm('battle');
+  }, [rerender]);
 
   const updateCanvasSize = useCallback(() => {
     const canvas = canvasRef.current;
@@ -123,6 +150,35 @@ export const GameScreen: React.FC = () => {
     canvas.style.height = rect.height + 'px';
     canvas.getContext('2d')?.setTransform(dpr, 0, 0, dpr, 0, 0);
   }, []);
+
+  useEffect(() => {
+    const field = fieldRef.current;
+    if (!field) return;
+    const measure = () => {
+      const { width, height } = field.getBoundingClientRect();
+      if (width <= 0 || height <= 0) return;
+      const scale = Math.min(width / WORLD_WIDTH, height / WORLD_HEIGHT);
+      setFieldSize(prev => {
+        const w = Math.floor(WORLD_WIDTH * scale);
+        const h = Math.floor(WORLD_HEIGHT * scale);
+        return prev.w === w && prev.h === h ? prev : { w, h };
+      });
+    };
+    measure();
+    // 布局（顶栏/背包/商店）在首帧后才稳定，延后一帧测量，避免按未收缩的高度算出 1:1 尺寸
+    const schedule = () => requestAnimationFrame(measure);
+    const observer = new ResizeObserver(schedule);
+    observer.observe(field);
+    window.addEventListener('resize', schedule);
+    schedule();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', schedule);
+    };
+    // 引擎未就绪时组件提前 return null，ref 尚未挂载；ready 后必须重跑一次
+  }, [engineReady]);
+
+  useEffect(() => { if (fieldSize.w > 0) updateCanvasSize(); }, [fieldSize.w, fieldSize.h, updateCanvasSize]);
 
   // 初始化引擎与存档
   useEffect(() => {
@@ -184,6 +240,7 @@ export const GameScreen: React.FC = () => {
       cancelAnimationFrame(rafRef.current);
       window.removeEventListener('resize', handleResize);
       window.clearTimeout(toastTimerRef.current);
+      window.clearTimeout(toastHideTimerRef.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -214,7 +271,7 @@ export const GameScreen: React.FC = () => {
         ctx.setTransform(dpr * viewport.scale, 0, 0, dpr * viewport.scale,
           dpr * viewport.offsetX, dpr * viewport.offsetY);
         // v4.5 Boss 降临/狂怒地面抖动：只抖战场不抖 UI（UI 是 DOM 层）
-        if (vfxRef.current.seismic > 0 && !lowQuality) {
+        if (vfxRef.current.seismic > 0 && !lowQualityRef.current) {
           const amp = vfxRef.current.seismic * 5 / viewport.scale;
           ctx.translate((Math.random() - 0.5) * amp, (Math.random() - 0.5) * amp);
         }
@@ -255,12 +312,52 @@ export const GameScreen: React.FC = () => {
   useEffect(() => { if (engineRef.current) engineRef.current.paused = paused; }, [paused]);
   useEffect(() => { engineRef.current?.setAutoNextWave(autoNext); }, [autoNext]);
   useEffect(() => { gameAudio.setMuted(muted); }, [muted]);
-  useEffect(() => { vfxRef.current.setQuality(lowQuality ? 'low' : 'high'); }, [lowQuality]);
+  useEffect(() => {
+    lowQualityRef.current = lowQuality;
+    vfxRef.current.setQuality(lowQuality ? 'low' : 'high');
+  }, [lowQuality]);
   useEffect(() => { hoveredRef.current = hoveredGrid; }, [hoveredGrid]);
   useEffect(() => {
     if (!detailInstanceId) return;
     if (!engineRef.current?.findUnit(detailInstanceId)) setDetailInstanceId(null);
   }, [detailInstanceId, gold, synergy]);
+
+  // 桌面快捷键（与 master 的 空格暂停 / 回车开波 / Esc 关弹窗 对齐）
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+      const engine = engineRef.current;
+      if (!engine || showStart) return;
+
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (gameOver) { setGameOver(false); setReviewing(true); }
+        else if (pendingUnlock) setPendingUnlock(null);
+        else if (detailInstanceId) setDetailInstanceId(null);
+        else if (showReplace) { engine.cancelCoreReplace(); setShowReplace(false); setReplaceCfgId(null); }
+        else if (showTutorial) { markTutorialSeen(); setShowTutorial(false); setPaused(false); }
+        else if (banner) setBanner(null);
+        return;
+      }
+
+      const blocked = showDifficulty || showTutorial || showReplace || pendingUnlock
+        || detailInstanceId !== null || gameOver || reviewing;
+      if (blocked) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        setPaused(p => !p);
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        engine.startNextWave();
+        rerender();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showStart, showDifficulty, showTutorial, showReplace, pendingUnlock, detailInstanceId,
+    gameOver, reviewing, banner, rerender]);
 
   const onCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const engine = engineRef.current;
@@ -351,10 +448,9 @@ export const GameScreen: React.FC = () => {
         badges={badges}
       />
 
-      {/* 战场：固定 4:3 逻辑世界，竖屏下按宽度撑满并垂直居中，
-          上下留白由父级天空渐变吸收（云朵装饰在 Layout 层）。
-          触摸用 pointerdown，避免 300ms 点击延迟与双击缩放 */}
-      <div className="flex-1 min-h-0 w-full flex items-center justify-center relative select-none overflow-hidden">
+      {/* 战场：360×480 竖屏逻辑世界；按容器可用宽高等比缩放，
+          矮屏也不会裁掉上下阵眼。触摸用 pointerdown，避免 300ms 延迟 */}
+      <div ref={fieldRef} className="flex-1 min-h-0 w-full flex items-center justify-center relative select-none overflow-hidden">
         {/* 天空装饰：填补竖屏下 4:3 战场上下的留白，让留白读成"天空"而非空块 */}
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
           <div className="absolute left-[12%] top-[8%] w-16 h-4 rounded-full bg-white/55" />
@@ -363,7 +459,12 @@ export const GameScreen: React.FC = () => {
           <div className="absolute left-[8%] bottom-[10%] w-14 h-3.5 rounded-full bg-white/40" />
           <div className="absolute right-[20%] bottom-[7%] w-11 h-3 rounded-full bg-white/50" />
         </div>
-        <div className="w-full relative select-none overflow-hidden rounded-xl" style={{ aspectRatio: `${WORLD_WIDTH} / ${WORLD_HEIGHT}`, boxShadow: '0 6px 0 rgba(74,53,37,0.25)' }}>
+        <div className="relative select-none overflow-hidden rounded-xl" style={{
+          width: fieldSize.w ? `${fieldSize.w}px` : '100%',
+          height: fieldSize.h ? `${fieldSize.h}px` : 'auto',
+          aspectRatio: `${WORLD_WIDTH} / ${WORLD_HEIGHT}`,
+          boxShadow: '0 6px 0 rgba(74,53,37,0.25)',
+        }}>
         <canvas ref={canvasRef} className="absolute inset-0 w-full h-full touch-none"
           onPointerDown={onCanvasClick} />
         {toast && (
@@ -382,7 +483,6 @@ export const GameScreen: React.FC = () => {
       <BagBar
         bag={bag.items}
         unlocked={bag.unlocked}
-        gold={gold}
         onExpand={to => { setPendingUnlock({ kind: 'bag', to }); rerender(); }}
         onSelectItem={idx => {
           const u = bag.items[idx];
@@ -452,6 +552,13 @@ export const GameScreen: React.FC = () => {
           }} />
       )}
 
+      {reviewing && !gameOver && (
+        <div className="absolute top-[2%] left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#fffdf6] border-[3px] border-[#4a3525] text-[11px] text-[#4a3525] font-extrabold animate-pop" style={{ boxShadow: '0 3px 0 #4a3525' }}>
+          <span>本局已结束 · 战场回顾</span>
+          <button onClick={restartRun} className="cartoon-btn h-8 px-2 text-[11px] bg-[#ffd93d]">🔄 再来一局</button>
+        </div>
+      )}
+
       {banner && (
         <div className="absolute top-[14%] left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-2xl bg-[#fffdf6] border-[3px] border-[#4a3525] text-[#ff6b6b] text-[13px] font-extrabold whitespace-nowrap pointer-events-none animate-pop" style={{ boxShadow: '0 5px 0 #4a3525' }}>
           {banner}
@@ -478,6 +585,7 @@ export const GameScreen: React.FC = () => {
                     setHasRunSave(false);
                     setShowStart(false);
                     setPaused(false);
+                    setReviewing(false);
                     setSynergy(engine.synergy);
                     setGold(engine.gold);
                     showToast(`继续第 ${engine.wave + 1} 波 · ${DIFFICULTIES[engine.difficulty].name}`);
@@ -565,7 +673,7 @@ export const GameScreen: React.FC = () => {
             supportBonus: engine.stats.supportBonus,
             extraGold: engine.stats.extraGold,
           }}
-          onRestart={() => window.location.reload()} onClose={() => setGameOver(false)} />
+          onRestart={restartRun} onClose={() => { setGameOver(false); setReviewing(true); }} />
       )}
     </div>
   );
@@ -638,14 +746,13 @@ const TopBar: React.FC<TopBarProps> = ({
 interface BagBarProps {
   bag: DeployedUnit[];
   unlocked: number;
-  gold: number;
   onExpand: (to: number) => void;
   onSelectItem: (idx: number) => void;
   hoveredGrid: number | null;
   engine: GameEngine;
 }
 
-const BagBar: React.FC<BagBarProps> = ({ bag, unlocked, gold, onExpand, onSelectItem, hoveredGrid, engine }) => {
+const BagBar: React.FC<BagBarProps> = ({ bag, unlocked, onExpand, onSelectItem, hoveredGrid, engine }) => {
   const slots: Array<DeployedUnit | null> = Array.from({ length: 8 }, (_, i) => bag[i] ?? null);
   return (
     <div className="bg-[#fff3d6]/95 border-t-[3px] border-[#4a3525] px-2 py-2 shrink-0">
