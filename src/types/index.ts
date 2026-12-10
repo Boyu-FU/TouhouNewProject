@@ -168,6 +168,8 @@ export interface GridCell {
   unit: DeployedUnit | null;
   /** 是否已激活封印（Boss 震碎标记） */
   sealBroken?: boolean;
+  /** Boss 龙威封印到期时刻（引擎 elapsed 秒），期间塔与召唤物停攻 */
+  sealedUntil?: number;
 }
 
 /** 敌人类型 */

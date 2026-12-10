@@ -33,6 +33,8 @@ export interface RenderState {
   waveActive?: boolean;
   nextWave?: number;
   gameOver?: boolean;
+  /** 引擎累计秒数，用于计算龙威封印剩余时间 */
+  elapsed?: number;
 }
 
 const INK = '#4a3525';
@@ -584,6 +586,7 @@ export function screenToWorld(sx: number, sy: number, cssW: number, cssH: number
 /** v3.8 特效语法：不同事件使用不同形状，不只靠颜色区分 */
 function drawVfx(ctx: CanvasRenderingContext2D, state: RenderState) {
   const { width: w, height: h } = state;
+  const now = Date.now() / 1000;
   for (const e of state.vfx ?? []) {
     const p = project(e.x, e.y, w, h);
     const t = Math.max(0, e.life / e.maxLife);
@@ -665,6 +668,22 @@ function drawVfx(ctx: CanvasRenderingContext2D, state: RenderState) {
         ctx.beginPath(); ctx.ellipse(0, 0, e.radius * t, e.radius * 0.4 * t, 0, 0, Math.PI * 2); ctx.stroke();
         break;
       }
+      case 'seal': {
+        // 龙威封印：地面脉冲环 + 六向锁链（持续 5 秒）
+        const fade = Math.min(1, t * 6);
+        ctx.globalAlpha = fade * 0.9;
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(0, 0, e.radius * (1 + 0.06 * Math.sin(now * 3)), 0, Math.PI * 2); ctx.stroke();
+        ctx.lineWidth = 3;
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2 + now * 0.25;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * e.radius * 0.45, Math.sin(a) * e.radius * 0.45);
+          ctx.lineTo(Math.cos(a) * e.radius * 1.15, Math.sin(a) * e.radius * 1.15);
+          ctx.stroke();
+        }
+        break;
+      }
     }
     ctx.restore();
   }
@@ -678,11 +697,40 @@ function drawVfx(ctx: CanvasRenderingContext2D, state: RenderState) {
   ctx.globalAlpha = 1;
 }
 
+/** 龙威封印：被封阵眼灰度 + 交叉锁链 + 剩余秒数（画在塔之上） */
+export function drawSeals(ctx: CanvasRenderingContext2D, state: RenderState): void {
+  const { width: w, height: h, elapsed = 0 } = state;
+  const size = Math.min(84, w * 0.27, h * 0.19);
+  for (const c of state.grid) {
+    const remain = (c.sealedUntil ?? 0) - elapsed;
+    if (remain <= 0) continue;
+    const { x, y } = gridCenter(c.index);
+    ctx.save(); ctx.translate(x, y);
+    ctx.fillStyle = 'rgba(38,26,48,0.62)';
+    roundRect(ctx, -size / 2, -size / 2, size, size, 11); ctx.fill();
+    ctx.strokeStyle = '#24160e'; ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(-size * 0.4, -size * 0.4); ctx.lineTo(size * 0.4, size * 0.4);
+    ctx.moveTo(size * 0.4, -size * 0.4); ctx.lineTo(-size * 0.4, size * 0.4);
+    ctx.stroke();
+    ctx.strokeStyle = '#b9a7c9'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#24160e';
+    for (const [dx, dy] of [[-0.26, -0.26], [0, 0], [0.26, 0.26], [0.26, -0.26], [-0.26, 0.26]]) {
+      ctx.beginPath(); ctx.arc(dx * size, dy * size, 3, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = '#ffd93d'; ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(`封印 ${remain.toFixed(1)}s`, 0, size / 2 - 7);
+    ctx.restore();
+  }
+}
+
 /** 地面之上的直立对象 */
 export function drawActors(ctx: CanvasRenderingContext2D, state: RenderState) {
   const { width: w, height: h } = state;
   drawGate(ctx, w, h);
   for (const c of state.grid) if (c.unit) drawUnitSprite(ctx, state, c, w, h);
+  drawSeals(ctx, state); // 龙威封印覆盖在塔上，直观表达"停攻"
   for (const s of state.summons ?? []) {
     const p = project(s.x, s.y, w, h);
     ctx.save(); ctx.translate(p.x, p.y);

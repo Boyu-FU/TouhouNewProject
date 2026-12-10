@@ -215,6 +215,10 @@ export const GameScreen: React.FC = () => {
 
     const engine = new GameEngine(listeners);
     engineRef.current = engine;
+    // 开发态暴露引擎引用，便于浏览器实测演出；生产构建由 Vite 摇树移除
+    if (import.meta.env.DEV) {
+      (window as unknown as { __thtdEngine?: GameEngine }).__thtdEngine = engine;
+    }
     setSynergy(engine.synergy);
     setGold(engine.gold);
     gameAudio.playBgm('menu');
@@ -296,6 +300,7 @@ export const GameScreen: React.FC = () => {
           waveActive: engine.waveActive,
           nextWave: engine.wave + 1,
           gameOver: engine.gameOver,
+          elapsed: engine.elapsed,
         };
         drawGrid(ctx, state);
         drawActors(ctx, state);

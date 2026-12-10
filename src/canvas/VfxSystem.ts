@@ -8,7 +8,7 @@ export type VfxKind =
   | 'shot' | 'pierce' | 'stun' | 'dot' | 'summon' | 'support'
   | 'execute' | 'ultimate'
   // v4.5 Boss 演出 / 环形跑道（master 对齐）
-  | 'quake' | 'enrage' | 'portal';
+  | 'quake' | 'enrage' | 'portal' | 'seal';
 
 export interface VfxEvent {
   kind: VfxKind;
@@ -118,7 +118,8 @@ export class VfxSystem {
       : kind === 'execute' ? Math.min(0.2, Math.max(0.12, life))
         : kind === 'shot' ? Math.min(0.12, Math.max(0.08, life))
           : kind === 'pierce' ? Math.min(0.2, Math.max(0.1, life))
-            : kind === 'quake' ? 0.7 : kind === 'enrage' ? 1.0 : kind === 'portal' ? 0.45 : life;
+            : kind === 'quake' ? 0.7 : kind === 'enrage' ? 1.0 : kind === 'portal' ? 0.45
+            : kind === 'seal' ? 5.0 : life;
     this.events.push({ kind, x, y, radius, life: maxLife, maxLife, color });
     // v4.5：Boss 演出同步触发碎屑粒子 + 地面抖动
     if (kind === 'quake') {

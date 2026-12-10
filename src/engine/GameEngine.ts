@@ -31,6 +31,10 @@ import { buildSaveData, readRun, writeRun, hasRun, deleteRun, restoreRun } from 
 import type { RunSaveSource } from './RunSave';
 import '@/data/skillEffects';
 
+/** Boss 龙威：场上有 Boss 时每 12 秒封印一座非核心阵眼 5 秒（塔与召唤物停攻） */
+const DRAGON_SEAL_INTERVAL = 12;
+const DRAGON_SEAL_DURATION = 5;
+
 // ============= 事件监听 =============
 export interface EngineListener {
   onGoldChange?(gold: number): void;
@@ -47,7 +51,7 @@ export interface EngineListener {
   onBagExpand?(unlockedTo: number, cost: number): void;
   onSealUnlocked?(cellIndex: number): void;
   onSkillCast?(unitName: string, skillName: string): void;
-  onVfx?(args: { x: number; y: number; radius: number; kind: 'ultimate' | 'support' | 'stun' | 'summon' | 'execute' | 'quake' | 'enrage' | 'portal'; effect: string }): void;
+  onVfx?(args: { x: number; y: number; radius: number; kind: 'ultimate' | 'support' | 'stun' | 'summon' | 'execute' | 'quake' | 'enrage' | 'portal' | 'seal'; effect: string }): void;
   onBanner?(text: string): void;
   onUnitUnlock?(configId: string): void;
   /** 怪物绕完一圈回到起点（环形跑道演出，可选监听） */
@@ -127,8 +131,10 @@ export class GameEngine {
   private enragedBosses = new Set<string>();
   private skillCooldowns = new Map<string, number>();
   private sevenCooldowns = new Map<string, number>();
+  /** Boss 龙威封印冷却：无 Boss 时重置，给下一只满 12 秒 */
+  dragonSealCooldown = DRAGON_SEAL_INTERVAL;
   private barrierUntil = 0;
-  private elapsed = 0;
+  elapsed = 0;
   private nextAttackDouble = new Set<string>();
   private profile!: CombatProfile;
   private profileDirty = true;
@@ -182,6 +188,7 @@ export class GameEngine {
     this.enragedBosses.clear();
     this.skillCooldowns.clear();
     this.sevenCooldowns.clear();
+    this.dragonSealCooldown = DRAGON_SEAL_INTERVAL;
     this.barrierUntil = 0;
     this.elapsed = 0;
     this.nextAttackDouble.clear();
@@ -304,6 +311,7 @@ export class GameEngine {
     this.updateSpawning(scaledDt);
     this.updateEnemies(scaledDt);
     if (this.gameOver) return;
+    this.updateDragonSeal(scaledDt);
     this.updateTowers(scaledDt);
     this.updateSummons(scaledDt);
     this.updateAutoSkills(scaledDt);
@@ -367,11 +375,46 @@ export class GameEngine {
     }
   }
 
+  /** Boss 龙威：每 12 秒封印一座非核心已部署阵眼 5 秒 */
+  private updateDragonSeal(dt: number): void {
+    const bossAlive = this.enemies.some(e => e.hp > 0 && e.config.isBoss);
+    if (!bossAlive) {
+      this.dragonSealCooldown = DRAGON_SEAL_INTERVAL;
+      return;
+    }
+    this.dragonSealCooldown -= dt;
+    if (this.dragonSealCooldown > 0) return;
+    this.dragonSealCooldown = DRAGON_SEAL_INTERVAL;
+    const candidates = this.grid.filter(c =>
+      c.index !== CORE_INDEX && c.unlocked && !!c.unit && !this.isCellSealed(c.index),
+    );
+    if (candidates.length === 0) return;
+    this.applyDragonSeal(candidates[Math.floor(Math.random() * candidates.length)].index);
+  }
+
+  /** 封印单座阵眼（公开以便验证脚本直接驱动） */
+  applyDragonSeal(cellIndex: number): boolean {
+    if (cellIndex < 0 || cellIndex >= this.grid.length || cellIndex === CORE_INDEX) return false;
+    const cell = this.grid[cellIndex];
+    if (!cell.unlocked || !cell.unit) return false;
+    cell.sealedUntil = this.elapsed + DRAGON_SEAL_DURATION;
+    const center = gridCenter(cellIndex);
+    this.emit('onVfx', { x: center.x, y: center.y, radius: 34, kind: 'seal', effect: 'seal' });
+    this.emit('onBanner', `龙威封印 · ${cellIndex + 1} 号阵眼停攻`);
+    return true;
+  }
+
+  isCellSealed(cellIndex: number): boolean {
+    const cell = this.grid[cellIndex];
+    return !!cell && (cell.sealedUntil ?? 0) > this.elapsed;
+  }
+
   private updateTowers(dt: number) {
     const profile = this.getProfile();
     const globalSpeed = profile.attackSpeedMult * (this.elapsed < this.barrierUntil ? 1.5 : 1);
     for (const c of this.grid) {
       if (!c.unit) continue;
+      if (this.isCellSealed(c.index)) continue; // 龙威封印：塔停攻，冷却也暂停
       const u = c.unit;
       const center = gridCenter(c.index);
       const cd = (this.attackCooldowns.get(u.instanceId) ?? 0) - dt;
@@ -410,9 +453,11 @@ export class GameEngine {
   private updateSummons(dt: number): void {
     const profile = this.getProfile();
     for (const s of this.summons) {
-      const owner = this.grid.find(c => c.unit?.instanceId === s.ownerId)?.unit;
+      const ownerCell = this.grid.find(c => c.unit?.instanceId === s.ownerId);
+      const owner = ownerCell?.unit;
       if (!owner) { s.ttl = 0; continue; }
       s.ttl -= dt;
+      if (ownerCell && this.isCellSealed(ownerCell.index)) continue; // 龙威封印：召唤物停攻
       s.cooldown -= dt;
       if (s.cooldown > 0) continue;
       const target = this.enemies
@@ -927,6 +972,15 @@ export class GameEngine {
         for (const e of this.enemies) applyStun(e, p.timeStopDuration);
       }
     }
+  }
+
+  /** 验证钩子：驱动龙威封印冷却 */
+  updateDragonSealForTest(dt: number) { this.updateDragonSeal(dt); }
+  /** 验证钩子：驱动塔攻击，确认封印期间停攻 */
+  updateTowersForTest(dt: number) { this.updateTowers(dt); }
+  attackSequenceForTest(cellIndex: number): number {
+    const u = this.grid[cellIndex]?.unit;
+    return u ? (this.attackSeq.get(u.instanceId) ?? 0) : 0;
   }
 
   /** 波次结算检查（公开以便回归脚本直接驱动） */

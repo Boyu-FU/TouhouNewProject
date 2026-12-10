@@ -278,6 +278,22 @@ strongest/lowestHp/densest/slowed）、`shape`（single/circle/fan/line/ring/cha
 
 回归：`npm run verify` 28/28、`npm run build` ✓、`npm run lint` 0 error（仅 React Compiler 提示性 note）。
 
+## 第 5.8 部分 · Boss 龙威封印（2026-12-10 双端同步）
+
+补齐 master 规格中长期挂起的 `seal` 演出（vfx-catalog §3 最后一项），两端行为契约一致：
+
+| 项 | 契约 | master | web |
+|---|---|---|---|
+| 触发 | 场上有 Boss 时每 12 秒一次；无 Boss 时冷却重置 | `GameEngine.gd::_update_dragon_seal` | `GameEngine.ts::updateDragonSeal` |
+| 目标 | 非核心（index≠4）、已解锁、已部署、未被封的阵眼 | `apply_dragon_seal()` | `applyDragonSeal()` |
+| 效果 | 5 秒内该塔停攻（冷却也暂停），召唤物停火 | `is_cell_sealed()` + 塔/召唤分支 | `isCellSealed()` + 塔/召唤分支 |
+| 演出 | `seal` 特效：L0 地面锁链脉冲；阵眼灰度 + 交叉锁链 + 剩余秒数 | `_draw_vfx` L0 + `_draw_seals()` | `drawVfx` + `drawSeals()` |
+| 保护 | 核心阵眼不可封；Boss 离场后现存封印按时到期，不残留 | ✅ | ✅ |
+| 验证 | master `--verify` 新增 6 断言（91/91）；web `verify` 新增 1 断言（29/29） | ✅ | ✅ |
+
+浏览器实测：390×844 下强制封印 1 号阵眼，`封印 3.3s` 倒计时、灰度遮罩与锁链清晰可见
+（`.screenshots/seal-web2.png`）。开发态暴露 `window.__thtdEngine` 仅供本地 QA，生产构建移除。
+
 ## 第 6 部分 · 已知差异（有意为之，非缺口）
 
 1. **音频格式**：web 保留 Opus（浏览器兼容），master 用 MP3（Godot 兼容）；功能等价。

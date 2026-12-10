@@ -543,4 +543,30 @@ function forceBuy(engine: GameEngine, id: string) {
   console.log('✓ 失败购买不污染保底统计');
 }
 
+// 27. Boss 龙威封印：封印非核心阵眼、停攻、到期解除
+{
+  const e = new GameEngine();
+  const kinds: string[] = [];
+  e.addListener({ onVfx: a => kinds.push(a.kind) });
+  const bossCfg = Object.values(ENEMY_CONFIGS).find(c => c.isBoss)!;
+  assert.ok(bossCfg, '存在 Boss 配置');
+  const boss = createEnemy(bossCfg, 1);
+  const c1 = gridCenter(1);
+  boss.x = c1.x; boss.y = c1.y;
+  e.enemies.push(boss);
+  e.grid[1].unit = makeUnit(FACTION_RSRS.koumakyou[0], 1);
+  e.dragonSealCooldown = 0.01;
+  e.updateDragonSealForTest(0.02);
+  assert.ok(e.isCellSealed(1), 'Boss 在场冷却到期后封印非核心阵眼');
+  assert.ok(!e.isCellSealed(CORE_INDEX), '核心阵眼不会被龙威封印');
+  assert.ok(e.dragonSealCooldown > 11.9, '封印后冷却重置为 12 秒');
+  assert.ok(kinds.includes('seal'), '封印生成 seal 演出事件');
+  const seqBefore = e.attackSequenceForTest(1);
+  e.updateTowersForTest(0.1);
+  assert.equal(e.attackSequenceForTest(1), seqBefore, '封印期间塔停止攻击');
+  e.elapsed += 5.1;
+  assert.ok(!e.isCellSealed(1), '5 秒后封印自动解除');
+  console.log('✓ Boss 龙威封印：选格/停攻/演出/到期解除');
+}
+
 console.log('\n全部关键机制验证通过 ✅');
