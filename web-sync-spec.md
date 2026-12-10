@@ -308,6 +308,20 @@ strongest/lowestHp/densest/slowed）、`shape`（single/circle/fan/line/ring/cha
 - 核心 40 技能现覆盖 **24 种 effect**（此前远少于此），验证脚本新增旗舰 effect 断言。
 - 回归：web verify 30/30、build ✓、lint 0 error、simulate 2/4（与同步前持平，未破坏平衡）。
 
+## 第 5.10 部分 · 立绘身份专项第一步（2026-12-10，双端同步）
+
+用户决策：采用网上现成美术资源并逐角色审核身份，**不生成头像**。
+
+- **授权调研结论**：唯一可逐角色核对身份且明确 CC BY 4.0 的公开素材是 Taisei Project
+  `atlas/portraits/dialog/*.webp`（作者 afensorm，11 个角色）。Touhou Wiki 官方立绘版权归 ZUN、
+  无再分发授权；Wikimedia 搜索结果多为 cosplay 照片，均不可用作卡面。
+- **身份核对**：逐张查看 Taisei 立绘并对照 Taisei Project/Characters；Scuttle / Elly / Kurumi
+  等为 Taisei 原创或不在本项目 75 单位内，**不得贴给其他角色**。
+- **落地**：新增键山雏（Hina Kagiyama → `r_keyaki`），两端 approved 由 4→5、pending 70。
+  master `--verify` 108/108（+17 条断言），web verify 31/31（+1 条断言）。
+- **仍待**：剩余 70 个单位的授权素材需人工逐张寻找审核，在此之前保持 pending，
+  不用生成图冒充 approved。两端 CREDITS 均补充署名与原创角色警示。
+
 ## 第 6 部分 · 已知差异（有意为之，非缺口）
 
 1. **音频格式**：web 保留 Opus（浏览器兼容），master 用 MP3（Godot 兼容）；功能等价。
