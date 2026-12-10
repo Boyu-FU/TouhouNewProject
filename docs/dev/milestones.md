@@ -312,3 +312,18 @@ master 的核心技能 params 保持真值不动；web 端此前把 40 个核心
 SSR 灵梦 + 9 名 N 自机共 40 技能覆盖 24 种 effect，10 名核心各有旗舰机制。
 web verify 30/30（新增旗舰 effect 断言），simulate 2/4 与同步前持平，
 详见两端同步规格 §5.9。
+
+## v5.0 立绘身份专项第一步（2026-12-10）
+
+用户决策：采用网上现成美术资源、逐角色审核身份，不生成头像。
+
+- 授权调研：唯一明确 CC BY 4.0 且可逐角色核对身份的公开素材是 Taisei Project
+  `atlas/portraits/dialog/`（作者 afensorm，11 个角色）。Touhou Wiki 官方图版权归 ZUN，
+  Wikimedia 搜索结果多为 cosplay 照片，均不可用作卡面。
+- 身份核对：逐张查看 Taisei 立绘并对照 Taisei Project/Characters，
+  确认只有 5 个能对应到本项目单位；Scuttle/Elly/Kurumi 等原创角色明确排除。
+- 新增 `r_keyaki`（键山雏 Hina Kagiyama，绿发红裙 + 注连绳），两端 approved 由 4 提升到 5，
+  其余 70 个保持 pending。
+- 两端验证：master `--verify` 108/108（新增 17 条立绘身份断言）、
+  web verify 31/31（新增 1 条）；master 与 web 的 CREDITS 均补充署名与原创角色警示。
+- 仍待：剩余 70 个单位的授权素材来源，需人工逐张寻找审核，不以生成图冒充 approved。

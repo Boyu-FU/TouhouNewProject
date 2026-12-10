@@ -16,12 +16,16 @@
 
 | 路径 | 内容 | 来源 / 授权 |
 |---|---|---|
-| `assets/art/portraits/{reimu,marisa,youmu,cirno}.webp` | 4 张角色立绘 | Taisei Project，CC BY 4.0 |
+| `assets/art/portraits/{reimu,marisa,youmu,cirno,hina}.webp` | 5 张身份已核对的角色立绘（灵梦 / 魔理沙 / 妖梦 / 琪露诺 / 键山雏） | Taisei Project，CC BY 4.0，作者 afensorm |
 | `assets/art/portraits/generated/p01.webp` – `p80.webp` | 80 张逐角色生成半身图 | 项目生成，非官方素材，多数标记 `status: pending`，待人工身份审核 |
 | `assets/art/chibi/c01.webp` – `c32.webp` | 32 张 Q 版小人 | 项目生成，非官方素材；当前作为备用素材保留 |
 | `assets/art/_source/*.png` | 原始 4×4 拼版图集 | 项目生成；`.gdignore` 排除导入，不进入游戏包 |
 
 立绘与角色的对应关系保存在 `data/game_data.json` 的 `portraits` 字段中，一对一分配，不取模复用。
+
+身份核对说明：Taisei 对话立绘共 11 个角色，其中 Scuttle、Elly、Kurumi 等为 Taisei 原创，
+不得贴给其他东方角色。本项目只采用身份可逐张核对的 5 个（含键山雏 Hina Kagiyama，
+绿发红裙与注连绳特征，见 Taisei Project/Characters）；其余 70 个单位仍明确标记 `pending`。
 
 ## 背景
 

@@ -5385,13 +5385,13 @@
     "r_keyaki": {
       "id": "r_keyaki",
       "name": "键山雏",
-      "portrait": "assets/portraits/generated/p32.webp",
-      "field": "assets/portraits/generated/p32.webp",
+      "portrait": "assets/portraits/hina.webp",
+      "field": "assets/portraits/hina.webp",
       "crop": "top",
-      "footAnchorY": 0.9,
-      "source": "项目生成（逐角色提示词）",
-      "license": "待人工审核",
-      "status": "pending"
+      "footAnchorY": 0.88,
+      "source": "Taisei Project",
+      "license": "CC BY 4.0",
+      "status": "approved"
     },
     "sr_kanako": {
       "id": "sr_kanako",

@@ -632,6 +632,26 @@ func _run_verify() -> void:
 	engine.enemies.clear()
 	engine.vfx.clear()
 
+	# ===== 立绘身份审核 =====
+	print("=== 立绘身份审核 ===")
+	var approved_ids: Array[String] = []
+	for key in GameData.portraits.keys():
+		var a: Dictionary = GameData.portraits[key]
+		if String(a.get("status", "")) == "approved":
+			approved_ids.append(String(key))
+	approved_ids.sort()
+	check.call(approved_ids.size() == 5, "已审核立绘为 5 个身份可追溯角色")
+	for key in approved_ids:
+		var a: Dictionary = GameData.portraits[key]
+		check.call(String(a.get("license", "")) == "CC BY 4.0", "%s 有明确授权" % key)
+		check.call(String(a.get("source", "")) == "Taisei Project", "%s 有明确来源" % key)
+		check.call(not String(a.get("portrait", "")).contains("/generated/"), "%s 不使用生成图" % key)
+	var pending_count: int = 0
+	for key in GameData.portraits.keys():
+		if String(GameData.portraits[key].get("status", "")) == "pending":
+			pending_count += 1
+	check.call(pending_count == 70, "其余 70 个单位仍标记待审核")
+
 	print("=== 结果: %d 通过 / %d 失败 ===" % [tally["pass"], tally["fail"]])
 	get_tree().quit(1 if int(tally["fail"]) > 0 else 0)
 
