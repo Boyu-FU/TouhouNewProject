@@ -11,6 +11,7 @@ import { ENEMY_CONFIGS } from '../src/data/waves';
 import { ALL_CORE_UNITS } from '../src/data/coreUnits';
 import { ALL_FACTION_RSRS } from '../src/data/factionUnits';
 import { SKILL_PARAMS } from '../src/data/skillEffects';
+import { PORTRAIT_MANIFEST, pendingPortraitIds } from '../src/data/portraits';
 import { N_STACK_UNITS, N_UPGRADE_UNITS } from '../src/data/coreUnits';
 import { FACTION_RSRS } from '../src/data/factionUnits';
 import { buildSaveData, parseSaveData, restoreRun, packUnit, unpackUnit, writeRun, readRun, hasRun, deleteRun } from '../src/engine/RunSave';
@@ -584,6 +585,24 @@ function forceBuy(engine: GameEngine, id: string) {
   const distinct = new Set(coreIds.map(id => SKILL_PARAMS[id]?.effect));
   assert.ok(distinct.size >= 20, `核心 40 技能应覆盖 ≥20 种 effect，实际 ${distinct.size}`);
   console.log(`✓ 核心旗舰技能 effect 对齐 master（${distinct.size} 种机制）`);
+}
+
+// 29. 立绘身份：已核对身份的角色使用明确授权素材，不被生成图覆盖
+{
+  const approved = Object.values(PORTRAIT_MANIFEST)
+    .filter(a => a.status === 'approved')
+    .map(a => a.id)
+    .sort();
+  const expected = ['n_marisa', 'n_youmu', 'r_cirno', 'r_keyaki', 'ssr_reimu'];
+  assert.deepEqual(approved, expected, '已审核立绘应为 5 个身份可追溯的角色');
+  for (const id of expected) {
+    const a = PORTRAIT_MANIFEST[id];
+    assert.equal(a.license, 'CC BY 4.0', `${id} 应有明确授权`);
+    assert.equal(a.source, 'Taisei Project', `${id} 应有明确来源`);
+    assert.ok(!a.portrait.includes('/generated/'), `${id} 不应使用生成图`);
+  }
+  assert.equal(pendingPortraitIds().length, 70, '其余 70 个单位仍明确标记待审核');
+  console.log(`✓ 立绘身份审核：${approved.length} 个 CC BY 来源 / ${pendingPortraitIds().length} 个待审核`);
 }
 
 console.log('\n全部关键机制验证通过 ✅');

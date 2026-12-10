@@ -28,6 +28,7 @@
 | `portraits/marisa.webp` | 雾雨魔理沙 | `atlas/portraits/dialog/marisa.webp` |
 | `portraits/youmu.webp` | 魂魄妖梦 | `atlas/portraits/dialog/youmu.webp` |
 | `portraits/cirno.webp` | 琪露诺 | `atlas/portraits/dialog/cirno.webp` |
+| `portraits/hina.webp` | 键山雏（Hina Kagiyama） | `atlas/portraits/dialog/hina.webp` |
 
 作者主页：https://afens.surge.sh · https://pixiv.me/afens
 
@@ -37,6 +38,13 @@
 - `chibi/c01.webp` ~ `c32.webp`：场上单位使用的全身 Q 版小人，同样为本项目生成，带轻微 2.5D 明暗与透明背景。
 
 生成素材仅用于本同人练习项目，未声称与 ZUN 或任何官方作品存在关联。
+
+### 身份核对说明
+
+Taisei 的对话立绘共 11 个角色，其中部分为 Taisei 原创（如 Scuttle、Elly、Kurumi），
+**不得贴给其他角色**。本项目仅采用身份可逐张核对的 5 个：灵梦、魔理沙、妖梦、琪露诺、
+键山雏（Hina Kagiyama，绿发红裙与注连绳特征，见 Taisei Project/Characters）。
+其余 70 个单位仍为待审核生成图，不冒充 CC BY 素材。
 
 ## 背景纹理
 

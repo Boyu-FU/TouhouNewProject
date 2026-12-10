@@ -30,6 +30,8 @@ const CC_BY_PORTRAITS: Record<string, string> = {
   n_marisa: `${P}marisa.webp`,
   n_youmu: `${P}youmu.webp`,
   r_cirno: `${P}cirno.webp`,
+  // Taisei 的 Hina Kagiyama（键山雏）身份经角色表核对，绿发红裙+注连绳特征一致
+  r_keyaki: `${P}hina.webp`,
 };
 
 const ALL_UNITS = [...ALL_CORE_UNITS, ...ALL_FACTION_RSRS];
