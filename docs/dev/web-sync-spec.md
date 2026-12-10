@@ -264,6 +264,31 @@ strongest/lowestHp/densest/slowed）、`shape`（single/circle/fan/line/ring/cha
 | 刷新图标 | web 去掉 🔄 仅留文字；master 原本即纯文字，无需改 |
 | 解锁交互 | 价格只在点击后的确认框显示；按已解封次数递增（先解任意角都 1500），非固定左上角最小。web `nextSealCost/nextBagCost` + 确认弹窗；master `next_seal_cost()` + `unlock_confirm` 弹窗 |
 
+## 第 5.7 部分 · web 操作与矮屏打磨（2026-12-10）
+
+| 项 | 处理 | 证据 |
+|---|---|---|
+| 矮屏战场裁切 | 战场改 `ResizeObserver` 按容器可用宽高等比缩放；360×568 由 360×480（裁切）改为 220×294 完整显示 | `.screenshots/qa-360x568-final.png` |
+| 刘海屏双重安全区 | `#root` 与 `Layout` 重复 `env(safe-area-inset-*)`，移除后者 | 代码审查 |
+| 键盘快捷键 | web 补齐 master §1.11 的空格暂停/回车开波/Esc 关弹窗 | playwright 交互验证 |
+| 结算死局 | "返回战场"改"查看战场"；新增 web `resetRun()` 原地重开并保留难度 | web verify #25 |
+| 状态修复 | RAF 用 ref 读画质、toast 计时器可取消、失败购买不污染 seenIds | web verify #26 |
+
+## 第 5.8 部分 · Boss 龙威封印（2026-12-10，双端同步）
+
+master 规格中长期挂起的 `seal` 演出已补齐，两端行为契约一致：
+
+| 项 | 契约 | master | web |
+|---|---|---|---|
+| 触发 | 场上有 Boss 时每 12 秒一次；无 Boss 时冷却重置 | `_update_dragon_seal()` | `updateDragonSeal()` |
+| 目标 | 非核心、已解锁、已部署、未被封的阵眼 | `apply_dragon_seal()` | `applyDragonSeal()` |
+| 效果 | 5 秒内该塔停攻（冷却暂停），召唤物停火 | `is_cell_sealed()` | `isCellSealed()` |
+| 演出 | `seal` 地面锁链脉冲 + 阵眼灰度/交叉锁链/剩余秒数 | `_draw_vfx` L0 + `_draw_seals()` | `drawVfx` + `drawSeals()` |
+| 保护 | 核心阵眼不可封；Boss 离场后按时到期，不写入存档 | ✅ | ✅ |
+| 验证 | master `--verify` 91/91（+6）；web verify 29/29（+1） | ✅ | ✅ |
+
+web 浏览器实测：390×844 强制封印 1 号阵眼，`封印 3.3s`、灰度遮罩与交叉锁链清晰可见。
+
 ## 第 6 部分 · 已知差异（有意为之，非缺口）
 
 1. **音频格式**：web 保留 Opus（浏览器兼容），master 用 MP3（Godot 兼容）；功能等价。

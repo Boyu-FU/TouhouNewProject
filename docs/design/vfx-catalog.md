@@ -38,7 +38,7 @@
 |---|---|
 | 冰/毒/火/雷主要靠颜色区分 | 补形状语法（雪晶/毒泡/火苗/电弧），见 §3 新 kind |
 | 无粒子爆发 | CPUParticles2D 池化（P2） |
-| Boss 演出（降临 quake / 狂怒 enrage） | ✅ v4.5 已落地；龙威封印 seal 仍待 |
+| Boss 演出（降临 quake / 狂怒 enrage / 龙威封印 seal） | ✅ v4.8 全部落地 |
 
 ## 2. 分层与生命周期
 
@@ -61,6 +61,7 @@ const VFX_LIFE := {
     "chain": 0.18, "ice": 0.9, "ultimate": 1.1, "coin": 0.6,
     "execute": 0.35, "field": 3.0, "timestop": 3.0, "levelup": 1.0,
     "shield": 0.5, "heal": 0.6, "portal": 0.7, "quake": 0.5,
+    "enrage": 1.0, "seal": 5.0,
 }
 ```
 
@@ -84,7 +85,7 @@ const VFX_LIFE := {
 | `aura` | 光环/增益 | 友军底座细环 + 图标 | L1 | 持续 |
 | `split` | 分裂体死亡 | 两个小体弹出 | L2 | 0.4 |
 | `enrage` | Boss 狂怒 | 红色脉冲 + 体型 +8% | L1 | 1.0 |
-| `seal` | 龙威封印 | 阵眼上锁链 + 灰度 | L0 | 持续 |
+| `seal` | 龙威封印 | ✅ v4.8 实现：地面六向锁链脉冲 + 阵眼灰度/交叉锁链/倒计时 | L0 + 塔上层 | 5.0 |
 
 每个 kind 必须在 `vfx-grammar.md` 的语法表里有对应“形状”，不能只换颜色。
 
@@ -172,7 +173,7 @@ func _burst(pos: Vector2, color: Color, amount: int) -> void:
 **P2（表现力）**
 
 7. ~~粒子池与低画质开关~~ ✅ v4.5 已完成。
-8. 传送/龙威/狂怒的 Boss 演出。
+8. ~~传送/龙威/狂怒的 Boss 演出~~ ✅ v4.8 全部完成（portal/quake/enrage/seal）。
 9. 7 羁绊达成演出（≤1.2 秒，不白闪）。
 
 ## 8. 验收
