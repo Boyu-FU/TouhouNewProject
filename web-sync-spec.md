@@ -365,6 +365,17 @@ strongest/lowestHp/densest/slowed）、`shape`（single/circle/fan/line/ring/cha
 - 两端清单状态：**5 approved / 68 unverified / 2 pending**。
 - 验证：master `--verify` 381/381，web verify 32/32。
 
+## 第 5.14 部分 · 立绘全覆盖与详情窗口优化（2026-12-11，双端同步）
+
+- 按用户确认的"相近概念图"口径补齐最后 2 个泛用怪：毛球主体特写 → 毛玉·贪婪灵；
+  帕秋莉与魔法书 → 奥术轰炸。两端达成 **75/75 全外部图、0 生成图占位**，
+  状态为 5 approved / 70 unverified。
+- 详情窗口优化：放大头像 + 稀有度光晕；新增攻击/魔法/辅助技能构成统计；
+  每个技能带彩色分类图标。分类基于 `SKILL_PARAMS` 的 effect/kind 显式推导，不读中文描述。
+  Godot 端用彩色方块 + 攻/魔/助汉字实现同款展示，避免 emoji 字体兼容问题。
+- 验证：master `--verify` 389/389，web verify 32/32、build/lint 正常；
+  浏览器实测详情窗口各元素正常显示。
+
 ## 第 6 部分 · 已知差异（有意为之，非缺口）
 
 1. **音频格式**：web 保留 Opus（浏览器兼容），master 用 MP3（Godot 兼容）；功能等价。
