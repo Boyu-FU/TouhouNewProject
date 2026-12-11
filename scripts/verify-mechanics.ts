@@ -11,7 +11,7 @@ import { ENEMY_CONFIGS } from '../src/data/waves';
 import { ALL_CORE_UNITS } from '../src/data/coreUnits';
 import { ALL_FACTION_RSRS } from '../src/data/factionUnits';
 import { SKILL_PARAMS } from '../src/data/skillEffects';
-import { PORTRAIT_MANIFEST, pendingPortraitIds } from '../src/data/portraits';
+import { PORTRAIT_MANIFEST, pendingPortraitIds, unverifiedPortraitIds } from '../src/data/portraits';
 import { N_STACK_UNITS, N_UPGRADE_UNITS } from '../src/data/coreUnits';
 import { FACTION_RSRS } from '../src/data/factionUnits';
 import { buildSaveData, parseSaveData, restoreRun, packUnit, unpackUnit, writeRun, readRun, hasRun, deleteRun } from '../src/engine/RunSave';
@@ -601,8 +601,20 @@ function forceBuy(engine: GameEngine, id: string) {
     assert.equal(a.source, 'Taisei Project', `${id} 应有明确来源`);
     assert.ok(!a.portrait.includes('/generated/'), `${id} 不应使用生成图`);
   }
-  assert.equal(pendingPortraitIds().length, 70, '其余 70 个单位仍明确标记待审核');
-  console.log(`✓ 立绘身份审核：${approved.length} 个 CC BY 来源 / ${pendingPortraitIds().length} 个待审核`);
+  assert.equal(pendingPortraitIds().length, 66, '其余 66 个单位仍用生成图占位');
+
+  // 身份已核对、授权待确认的同人图：不得冒充 CC BY，但来源必须可追溯
+  const unverified = unverifiedPortraitIds().sort();
+  const expectedUnverified = ['n_alice', 'n_patchouli', 'n_sakuya', 'n_sanae'];
+  assert.deepEqual(unverified, expectedUnverified, '四个核心角色使用身份已核对的同人图');
+  for (const id of unverified) {
+    const a = PORTRAIT_MANIFEST[id];
+    assert.ok(a.identityVerified, `${id} 身份应已逐张核对`);
+    assert.ok(a.originId?.startsWith('pixiv:'), `${id} 应保留 Pixiv ID 供追溯`);
+    assert.ok(a.license.includes('授权未确认'), `${id} 不得冒充已授权`);
+    assert.ok(!a.portrait.includes('/generated/'), `${id} 不应使用生成图`);
+  }
+  console.log(`✓ 立绘身份：${approved.length} CC BY / ${unverified.length} 身份已核对·授权待确认 / ${pendingPortraitIds().length} 占位`);
 }
 
 console.log('\n全部关键机制验证通过 ✅');

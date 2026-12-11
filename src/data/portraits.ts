@@ -21,7 +21,11 @@ export interface PortraitAsset {
   footAnchorY: number;
   source: string;
   license: string;
-  status: 'approved' | 'pending';
+  status: 'approved' | 'unverified' | 'pending';
+  /** 身份是否经角色特征逐张核对（与授权状态相互独立） */
+  identityVerified: boolean;
+  /** 可追溯的原作编号，如 Pixiv 作品 ID */
+  originId?: string;
 }
 
 /** 来自 Taisei Project（CC BY 4.0）的角色立绘 */
@@ -34,6 +38,19 @@ const CC_BY_PORTRAITS: Record<string, string> = {
   r_keyaki: `${P}hina.webp`,
 };
 
+/**
+ * 身份已逐张核对、来源可追溯，但授权未确认的同人图。
+ * 页面标题保证角色身份，文件名保留 Pixiv 作品 ID 供原作者追溯；
+ * 站点无授权声明，因此状态为 unverified，不冒充 CC BY。
+ */
+interface FanArtSource { path: string; originId: string }
+const FAN_ART_PORTRAITS: Record<string, FanArtSource> = {
+  n_sakuya: { path: `${P}sakuya.webp`, originId: 'pixiv:69432547' },
+  n_sanae: { path: `${P}sanae.webp`, originId: 'pixiv:56884409' },
+  n_alice: { path: `${P}alice.webp`, originId: 'pixiv:58024611' },
+  n_patchouli: { path: `${P}patchouli.webp`, originId: 'pixiv:62608869' },
+};
+
 const ALL_UNITS = [...ALL_CORE_UNITS, ...ALL_FACTION_RSRS];
 export const PORTRAIT_MANIFEST: Record<string, PortraitAsset> = {};
 
@@ -43,7 +60,19 @@ for (const unit of ALL_UNITS) {
   if (cc) {
     PORTRAIT_MANIFEST[unit.id] = {
       id: unit.id, name: unit.name, portrait: cc, field: cc, crop: 'top',
-      footAnchorY: 0.88, source: 'Taisei Project', license: 'CC BY 4.0', status: 'approved',
+      footAnchorY: 0.88, source: 'Taisei Project', license: 'CC BY 4.0',
+      status: 'approved', identityVerified: true,
+    };
+    continue;
+  }
+  const fanArt = FAN_ART_PORTRAITS[unit.id];
+  if (fanArt) {
+    PORTRAIT_MANIFEST[unit.id] = {
+      id: unit.id, name: unit.name, portrait: fanArt.path, field: fanArt.path, crop: 'top',
+      footAnchorY: 0.88,
+      source: `ACG图包网 · ${fanArt.originId}`,
+      license: '授权未确认（同人作品，版权归原作者）',
+      status: 'unverified', identityVerified: true, originId: fanArt.originId,
     };
     continue;
   }
@@ -53,7 +82,7 @@ for (const unit of ALL_UNITS) {
   PORTRAIT_MANIFEST[unit.id] = {
     id: unit.id, name: unit.name, portrait: path, field: path, crop: 'top',
     footAnchorY: 0.9, source: '项目生成（逐角色提示词）', license: '待人工审核',
-    status: 'pending',
+    status: 'pending', identityVerified: false,
   };
 }
 
@@ -67,7 +96,12 @@ export function chibiFor(unitId: string): string | null {
   return PORTRAIT_MANIFEST[unitId]?.field ?? null;
 }
 
-/** 未审核角色清单，供验收时核对 */
+/** 尚无本人素材、仍用生成图占位的一览 */
 export function pendingPortraitIds(): string[] {
   return Object.values(PORTRAIT_MANIFEST).filter(a => a.status === 'pending').map(a => a.id);
+}
+
+/** 身份已核对、授权待确认的一览 */
+export function unverifiedPortraitIds(): string[] {
+  return Object.values(PORTRAIT_MANIFEST).filter(a => a.status === 'unverified').map(a => a.id);
 }
