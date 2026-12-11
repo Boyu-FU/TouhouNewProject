@@ -652,7 +652,7 @@ func _run_verify() -> void:
 		if String(GameData.portraits[key].get("status", "")) == "unverified":
 			unverified_ids.append(String(key))
 	unverified_ids.sort()
-	check.call(unverified_ids.size() == 63, "63 个单位使用身份已核对的同人图")
+	check.call(unverified_ids.size() == 68, "68 个单位使用身份已核对的同人图")
 	for key in unverified_ids:
 		var a: Dictionary = GameData.portraits[key]
 		var origin: String = String(a.get("origin_id", ""))
@@ -664,7 +664,7 @@ func _run_verify() -> void:
 	for key in GameData.portraits.keys():
 		if String(GameData.portraits[key].get("status", "")) == "pending":
 			pending_count += 1
-	check.call(pending_count == 7, "仅 7 个无可靠角色标签的单位仍用生成图占位")
+	check.call(pending_count == 2, "仅 2 个无对应素材的单位仍用生成图占位")
 
 	print("=== 结果: %d 通过 / %d 失败 ===" % [tally["pass"], tally["fail"]])
 	get_tree().quit(1 if int(tally["fail"]) > 0 else 0)

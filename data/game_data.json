@@ -5022,24 +5022,28 @@
     "n_fairy_arc": {
       "id": "n_fairy_arc",
       "name": "妖精·连锁电弧",
-      "portrait": "assets/portraits/generated/p02.webp",
-      "field": "assets/portraits/generated/p02.webp",
+      "portrait": "assets/portraits/danbooru/n_fairy_arc.webp",
+      "field": "assets/portraits/danbooru/n_fairy_arc.webp",
       "crop": "top",
-      "footAnchorY": 0.9,
-      "source": "项目生成（逐角色提示词）",
-      "license": "待人工审核",
-      "status": "pending"
+      "footAnchorY": 0.88,
+      "source": "Danbooru · danbooru:12714366",
+      "license": "同人作品，授权未确认（版权归原作者）",
+      "status": "unverified",
+      "identity_verified": true,
+      "origin_id": "danbooru:12714366"
     },
     "n_devil_volley": {
       "id": "n_devil_volley",
       "name": "小恶魔·齐射阵列",
-      "portrait": "assets/portraits/generated/p03.webp",
-      "field": "assets/portraits/generated/p03.webp",
+      "portrait": "assets/portraits/danbooru/n_devil_volley.webp",
+      "field": "assets/portraits/danbooru/n_devil_volley.webp",
       "crop": "top",
-      "footAnchorY": 0.9,
-      "source": "项目生成（逐角色提示词）",
-      "license": "待人工审核",
-      "status": "pending"
+      "footAnchorY": 0.88,
+      "source": "Danbooru · danbooru:12711585",
+      "license": "同人作品，授权未确认（版权归原作者）",
+      "status": "unverified",
+      "identity_verified": true,
+      "origin_id": "danbooru:12711585"
     },
     "n_book_bomb": {
       "id": "n_book_bomb",
@@ -5055,13 +5059,15 @@
     "n_fairy_poison": {
       "id": "n_fairy_poison",
       "name": "大妖精·剧毒微风",
-      "portrait": "assets/portraits/generated/p05.webp",
-      "field": "assets/portraits/generated/p05.webp",
+      "portrait": "assets/portraits/danbooru/n_fairy_poison.webp",
+      "field": "assets/portraits/danbooru/n_fairy_poison.webp",
       "crop": "top",
-      "footAnchorY": 0.9,
-      "source": "项目生成（逐角色提示词）",
-      "license": "待人工审核",
-      "status": "pending"
+      "footAnchorY": 0.88,
+      "source": "Danbooru · danbooru:12734532",
+      "license": "同人作品，授权未确认（版权归原作者）",
+      "status": "unverified",
+      "identity_verified": true,
+      "origin_id": "danbooru:12734532"
     },
     "n_sakuya": {
       "id": "n_sakuya",
@@ -5656,13 +5662,15 @@
     "r_aroma": {
       "id": "r_aroma",
       "name": "宫古芳香",
-      "portrait": "assets/portraits/generated/p49.webp",
-      "field": "assets/portraits/generated/p49.webp",
+      "portrait": "assets/portraits/danbooru/r_aroma.webp",
+      "field": "assets/portraits/danbooru/r_aroma.webp",
       "crop": "top",
-      "footAnchorY": 0.9,
-      "source": "项目生成（逐角色提示词）",
-      "license": "待人工审核",
-      "status": "pending"
+      "footAnchorY": 0.88,
+      "source": "Danbooru · danbooru:12722741",
+      "license": "同人作品，授权未确认（版权归原作者）",
+      "status": "unverified",
+      "identity_verified": true,
+      "origin_id": "danbooru:12722741"
     },
     "r_tohaku": {
       "id": "r_tohaku",
@@ -5771,13 +5779,15 @@
     "sr_seija_kishinjou": {
       "id": "sr_seija_kishinjou",
       "name": "鬼人正邪",
-      "portrait": "assets/portraits/generated/p58.webp",
-      "field": "assets/portraits/generated/p58.webp",
+      "portrait": "assets/portraits/danbooru/sr_seija_kishinjou.webp",
+      "field": "assets/portraits/danbooru/sr_seija_kishinjou.webp",
       "crop": "top",
-      "footAnchorY": 0.9,
-      "source": "项目生成（逐角色提示词）",
-      "license": "待人工审核",
-      "status": "pending"
+      "footAnchorY": 0.88,
+      "source": "Danbooru · danbooru:12705328",
+      "license": "同人作品，授权未确认（版权归原作者）",
+      "status": "unverified",
+      "identity_verified": true,
+      "origin_id": "danbooru:12705328"
     },
     "sr_raiko": {
       "id": "sr_raiko",
