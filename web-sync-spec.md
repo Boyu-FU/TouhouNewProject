@@ -352,6 +352,19 @@ strongest/lowestHp/densest/slowed）、`shape`（single/circle/fan/line/ring/cha
 - 验证：master `--verify` 361/361，web verify 32/32，build/lint 正常；
   浏览器确认多张立绘可解码、600×800、商店卡渲染正常。
 
+## 第 5.13 部分 · 剩余立绘定向补齐（2026-12-11，双端同步）
+
+针对上一轮 7 个 pending 单位做全网与 Danbooru 定向搜索（含 `touhou` tag 组合）。
+
+- 角色标签修正：`kijin_seija`（鬼人正邪）、`jiangshi+touhou`（宫古芳香，逐张看图确认）、
+  `koakuma`（小恶魔）均取到图；妖精类用 `fairy+touhou` 按发色筛出蓝色/绿色妖精，
+  对应连锁电弧与剧毒微风。逐张看图排除脚占画面、日文大字、黑白线稿、多人拼图等候选。
+- 补入 5 张，帖子 ID 写入两端映射。
+- 毛玉·贪婪灵与魔法书·奥术轰炸是项目原创泛用怪，无角色标签也无可信本体素材，
+  保留生成图占位并标 `pending`，不用具体角色图冒充本体。
+- 两端清单状态：**5 approved / 68 unverified / 2 pending**。
+- 验证：master `--verify` 381/381，web verify 32/32。
+
 ## 第 6 部分 · 已知差异（有意为之，非缺口）
 
 1. **音频格式**：web 保留 Opus（浏览器兼容），master 用 MP3（Godot 兼容）；功能等价。
