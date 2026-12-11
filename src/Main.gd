@@ -652,19 +652,19 @@ func _run_verify() -> void:
 		if String(GameData.portraits[key].get("status", "")) == "unverified":
 			unverified_ids.append(String(key))
 	unverified_ids.sort()
-	var expected_unverified: Array[String] = ["n_alice", "n_patchouli", "n_sakuya", "n_sanae"]
-	check.call(unverified_ids == expected_unverified, "四个核心角色使用身份已核对的同人图")
+	check.call(unverified_ids.size() == 63, "63 个单位使用身份已核对的同人图")
 	for key in unverified_ids:
 		var a: Dictionary = GameData.portraits[key]
+		var origin: String = String(a.get("origin_id", ""))
 		check.call(bool(a.get("identity_verified", false)), "%s 身份已逐张核对" % key)
-		check.call(String(a.get("origin_id", "")).begins_with("pixiv:"), "%s 保留 Pixiv ID" % key)
+		check.call(origin.begins_with("pixiv:") or origin.begins_with("danbooru:"), "%s 来源 ID 可追溯" % key)
 		check.call(String(a.get("license", "")).contains("授权未确认"), "%s 不冒充已授权" % key)
 		check.call(not String(a.get("portrait", "")).contains("/generated/"), "%s 不使用生成图" % key)
 	var pending_count: int = 0
 	for key in GameData.portraits.keys():
 		if String(GameData.portraits[key].get("status", "")) == "pending":
 			pending_count += 1
-	check.call(pending_count == 66, "其余 66 个单位仍用生成图占位")
+	check.call(pending_count == 7, "仅 7 个无可靠角色标签的单位仍用生成图占位")
 
 	print("=== 结果: %d 通过 / %d 失败 ===" % [tally["pass"], tally["fail"]])
 	get_tree().quit(1 if int(tally["fail"]) > 0 else 0)

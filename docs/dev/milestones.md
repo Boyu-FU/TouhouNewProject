@@ -343,3 +343,19 @@ web verify 30/30（新增旗舰 effect 断言），simulate 2/4 与同步前持�
 - 验证：master `--verify` 125/125（+17 条断言），web verify 32/32，build/lint 正常；
   浏览器确认 4 张 WebP 均可解码、尺寸 600×800，商店卡渲染正常。
 - 仍待：联系 4 位原作者取得授权后才能升为 approved；其余 66 个单位仍需授权素材。
+
+## v5.2 Danbooru 角色立绘批量补齐（2026-12-11，双端同步）
+
+用户明确：东方角色均可用于二创，全部使用外部图，无需纠结图源授权。
+
+- 来源调研：ACG图包网仅 16 篇、覆盖约 12 个角色；改用 Danbooru 公开 API
+  按角色标签检索（未登录限 2 标签），本地筛选 safe 级、单人优先、竖图，
+  排除漫画/黑白/成人化倾向标签，取 sample CDN 图。
+- 逐角色建立中文名→Danbooru 标签映射，修正 20+ 处罗马字拼写差异；
+  最终 59/61 个有标签角色取到图，统一裁 600×800 WebP（quality 82）。
+- 剩余 7 个单位（5 个泛用怪 + 宫古芳香 + 鬼人正邪）无可靠角色标签，
+  保留生成图占位并明确标 `pending`，不用不确定身份的图贴名。
+- 两端清单变为 5 approved / 63 unverified / 7 pending；Danbooru 帖子 ID
+  逐条写入 web 的 `danbooruPortraits.ts` 与 master 的 `origin_id` 字段。
+- 验证：master `--verify` 361/361，web verify 32/32，build/lint 正常；
+  浏览器确认多张立绘可解码、600×800、商店卡渲染正常。

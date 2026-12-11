@@ -41,7 +41,18 @@
 | `portraits/alice.webp` | 爱丽丝·玛格特罗依德 | 58024611 |
 | `portraits/patchouli.webp` | 帕秋莉·诺蕾姬 | 62608869 |
 
-如原作者主张权利，将立即移除并换回占位图。其余 66 个单位仍用生成图占位（`pending`）。
+如原作者主张权利，将立即移除并换回占位图。
+
+### Danbooru 角色图（59 张）
+
+`assets/art/portraits/danbooru/*.webp` 共 59 张，来自 [Danbooru](https://danbooru.donmai.us/) 的角色标签检索，
+按角色标签取 safe 级、单人优先的投稿，统一裁成 600×800 竖版；取图时排除漫画、黑白、
+明显成人化倾向的标签。`data/game_data.json` 的 `origin_id` 逐条保留 Danbooru 帖子 ID 供追溯。
+这些是同人作品、版权归各自画师，清单标记 `unverified`，**不视为 CC BY、不用于正式分发**；
+如原作者主张权利将立即移除。
+
+剩余 7 个单位（毛玉、妖精、小恶魔、魔法书、大妖精、宫古芳香、鬼人正邪）
+在 Danbooru 无可靠角色标签，仍用生成图占位、明确标记 `pending`。
 
 ## 背景
 
