@@ -4,6 +4,7 @@
 // ============================================================
 import { ALL_CORE_UNITS } from './coreUnits';
 import { ALL_FACTION_RSRS } from './factionUnits';
+import { DANBOORU_PORTRAITS } from './danbooruPortraits';
 
 const P = 'assets/portraits/';
 const G = `${P}generated/`;
@@ -73,6 +74,17 @@ for (const unit of ALL_UNITS) {
       source: `ACG图包网 · ${fanArt.originId}`,
       license: '授权未确认（同人作品，版权归原作者）',
       status: 'unverified', identityVerified: true, originId: fanArt.originId,
+    };
+    continue;
+  }
+  const danbooru = DANBOORU_PORTRAITS[unit.id];
+  if (danbooru) {
+    PORTRAIT_MANIFEST[unit.id] = {
+      id: unit.id, name: unit.name, portrait: danbooru.path, field: danbooru.path, crop: 'top',
+      footAnchorY: 0.88,
+      source: `Danbooru · ${danbooru.originId}`,
+      license: '同人作品，授权未确认（版权归原作者）',
+      status: 'unverified', identityVerified: true, originId: danbooru.originId,
     };
     continue;
   }

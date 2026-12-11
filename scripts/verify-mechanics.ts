@@ -601,16 +601,21 @@ function forceBuy(engine: GameEngine, id: string) {
     assert.equal(a.source, 'Taisei Project', `${id} 应有明确来源`);
     assert.ok(!a.portrait.includes('/generated/'), `${id} 不应使用生成图`);
   }
-  assert.equal(pendingPortraitIds().length, 66, '其余 66 个单位仍用生成图占位');
+  assert.equal(pendingPortraitIds().length, 7, '仅 7 个无对应角色的单位仍用生成图占位');
 
   // 身份已核对、授权待确认的同人图：不得冒充 CC BY，但来源必须可追溯
   const unverified = unverifiedPortraitIds().sort();
   const expectedUnverified = ['n_alice', 'n_patchouli', 'n_sakuya', 'n_sanae'];
-  assert.deepEqual(unverified, expectedUnverified, '四个核心角色使用身份已核对的同人图');
+  assert.equal(unverified.length, 63, '共 63 个单位使用身份已核对的同人图');
+  for (const id of expectedUnverified) {
+    const a = PORTRAIT_MANIFEST[id];
+    assert.ok(a.originId?.startsWith('pixiv:'), `${id} 应保留 Pixiv ID 供追溯`);
+  }
   for (const id of unverified) {
     const a = PORTRAIT_MANIFEST[id];
     assert.ok(a.identityVerified, `${id} 身份应已逐张核对`);
-    assert.ok(a.originId?.startsWith('pixiv:'), `${id} 应保留 Pixiv ID 供追溯`);
+    assert.ok(a.originId?.startsWith('pixiv:') || a.originId?.startsWith('danbooru:'),
+      `${id} 应有可追溯来源 ID`);
     assert.ok(a.license.includes('授权未确认'), `${id} 不得冒充已授权`);
     assert.ok(!a.portrait.includes('/generated/'), `${id} 不应使用生成图`);
   }
