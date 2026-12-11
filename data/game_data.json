@@ -5066,13 +5066,15 @@
     "n_sakuya": {
       "id": "n_sakuya",
       "name": "十六夜咲夜",
-      "portrait": "assets/portraits/generated/p06.webp",
-      "field": "assets/portraits/generated/p06.webp",
+      "portrait": "assets/portraits/sakuya.webp",
+      "field": "assets/portraits/sakuya.webp",
       "crop": "top",
-      "footAnchorY": 0.9,
-      "source": "项目生成（逐角色提示词）",
-      "license": "待人工审核",
-      "status": "pending"
+      "footAnchorY": 0.88,
+      "source": "ACG图包网 · pixiv:69432547",
+      "license": "授权未确认（同人作品，版权归原作者）",
+      "status": "unverified",
+      "identity_verified": true,
+      "origin_id": "pixiv:69432547"
     },
     "n_youmu": {
       "id": "n_youmu",
@@ -5099,13 +5101,15 @@
     "n_sanae": {
       "id": "n_sanae",
       "name": "东风谷早苗",
-      "portrait": "assets/portraits/generated/p08.webp",
-      "field": "assets/portraits/generated/p08.webp",
+      "portrait": "assets/portraits/sanae.webp",
+      "field": "assets/portraits/sanae.webp",
       "crop": "top",
-      "footAnchorY": 0.9,
-      "source": "项目生成（逐角色提示词）",
-      "license": "待人工审核",
-      "status": "pending"
+      "footAnchorY": 0.88,
+      "source": "ACG图包网 · pixiv:56884409",
+      "license": "授权未确认（同人作品，版权归原作者）",
+      "status": "unverified",
+      "identity_verified": true,
+      "origin_id": "pixiv:56884409"
     },
     "n_aya": {
       "id": "n_aya",
@@ -5132,13 +5136,15 @@
     "n_alice": {
       "id": "n_alice",
       "name": "爱丽丝·玛格特罗依德",
-      "portrait": "assets/portraits/generated/p10.webp",
-      "field": "assets/portraits/generated/p10.webp",
+      "portrait": "assets/portraits/alice.webp",
+      "field": "assets/portraits/alice.webp",
       "crop": "top",
-      "footAnchorY": 0.9,
-      "source": "项目生成（逐角色提示词）",
-      "license": "待人工审核",
-      "status": "pending"
+      "footAnchorY": 0.88,
+      "source": "ACG图包网 · pixiv:58024611",
+      "license": "授权未确认（同人作品，版权归原作者）",
+      "status": "unverified",
+      "identity_verified": true,
+      "origin_id": "pixiv:58024611"
     },
     "n_hatori": {
       "id": "n_hatori",
@@ -5154,13 +5160,15 @@
     "n_patchouli": {
       "id": "n_patchouli",
       "name": "帕秋莉·诺蕾姬",
-      "portrait": "assets/portraits/generated/p12.webp",
-      "field": "assets/portraits/generated/p12.webp",
+      "portrait": "assets/portraits/patchouli.webp",
+      "field": "assets/portraits/patchouli.webp",
       "crop": "top",
-      "footAnchorY": 0.9,
-      "source": "项目生成（逐角色提示词）",
-      "license": "待人工审核",
-      "status": "pending"
+      "footAnchorY": 0.88,
+      "source": "ACG图包网 · pixiv:62608869",
+      "license": "授权未确认（同人作品，版权归原作者）",
+      "status": "unverified",
+      "identity_verified": true,
+      "origin_id": "pixiv:62608869"
     },
     "r_hong_mei_ling": {
       "id": "r_hong_mei_ling",

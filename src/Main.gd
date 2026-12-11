@@ -646,11 +646,25 @@ func _run_verify() -> void:
 		check.call(String(a.get("license", "")) == "CC BY 4.0", "%s 有明确授权" % key)
 		check.call(String(a.get("source", "")) == "Taisei Project", "%s 有明确来源" % key)
 		check.call(not String(a.get("portrait", "")).contains("/generated/"), "%s 不使用生成图" % key)
+	# 身份已核对、授权待确认的同人图：不冒充 CC BY，但来源必须可追溯
+	var unverified_ids: Array[String] = []
+	for key in GameData.portraits.keys():
+		if String(GameData.portraits[key].get("status", "")) == "unverified":
+			unverified_ids.append(String(key))
+	unverified_ids.sort()
+	var expected_unverified: Array[String] = ["n_alice", "n_patchouli", "n_sakuya", "n_sanae"]
+	check.call(unverified_ids == expected_unverified, "四个核心角色使用身份已核对的同人图")
+	for key in unverified_ids:
+		var a: Dictionary = GameData.portraits[key]
+		check.call(bool(a.get("identity_verified", false)), "%s 身份已逐张核对" % key)
+		check.call(String(a.get("origin_id", "")).begins_with("pixiv:"), "%s 保留 Pixiv ID" % key)
+		check.call(String(a.get("license", "")).contains("授权未确认"), "%s 不冒充已授权" % key)
+		check.call(not String(a.get("portrait", "")).contains("/generated/"), "%s 不使用生成图" % key)
 	var pending_count: int = 0
 	for key in GameData.portraits.keys():
 		if String(GameData.portraits[key].get("status", "")) == "pending":
 			pending_count += 1
-	check.call(pending_count == 70, "其余 70 个单位仍标记待审核")
+	check.call(pending_count == 66, "其余 66 个单位仍用生成图占位")
 
 	print("=== 结果: %d 通过 / %d 失败 ===" % [tally["pass"], tally["fail"]])
 	get_tree().quit(1 if int(tally["fail"]) > 0 else 0)
