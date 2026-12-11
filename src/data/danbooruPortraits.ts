@@ -61,4 +61,9 @@ export const DANBOORU_PORTRAITS: Record<string, DanbooruSource> = {
   'sr_yukari': { path: 'assets/portraits/danbooru/sr_yukari.webp', originId: 'danbooru:12713469' },
   'sr_tenshi': { path: 'assets/portraits/danbooru/sr_tenshi.webp', originId: 'danbooru:12737736' },
   'sr_izayoi': { path: 'assets/portraits/danbooru/sr_izayoi.webp', originId: 'danbooru:12699090' },
+  'n_devil_volley': { path: 'assets/portraits/danbooru/n_devil_volley.webp', originId: 'danbooru:12711585' },
+  'n_fairy_arc': { path: 'assets/portraits/danbooru/n_fairy_arc.webp', originId: 'danbooru:12714366' },
+  'n_fairy_poison': { path: 'assets/portraits/danbooru/n_fairy_poison.webp', originId: 'danbooru:12734532' },
+  'r_aroma': { path: 'assets/portraits/danbooru/r_aroma.webp', originId: 'danbooru:12722741' },
+  'sr_seija_kishinjou': { path: 'assets/portraits/danbooru/sr_seija_kishinjou.webp', originId: 'danbooru:12705328' },
 };
