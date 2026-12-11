@@ -601,12 +601,12 @@ function forceBuy(engine: GameEngine, id: string) {
     assert.equal(a.source, 'Taisei Project', `${id} 应有明确来源`);
     assert.ok(!a.portrait.includes('/generated/'), `${id} 不应使用生成图`);
   }
-  assert.equal(pendingPortraitIds().length, 2, '仅 2 个无对应素材的单位仍用生成图占位');
+  assert.equal(pendingPortraitIds().length, 0, '全部 75 个单位均有外部图，无生成图占位');
 
   // 身份已核对、授权待确认的同人图：不得冒充 CC BY，但来源必须可追溯
   const unverified = unverifiedPortraitIds().sort();
   const expectedUnverified = ['n_alice', 'n_patchouli', 'n_sakuya', 'n_sanae'];
-  assert.equal(unverified.length, 68, '共 68 个单位使用身份已核对的同人图');
+  assert.equal(unverified.length, 70, '共 70 个单位使用身份已核对的同人图');
   for (const id of expectedUnverified) {
     const a = PORTRAIT_MANIFEST[id];
     assert.ok(a.originId?.startsWith('pixiv:'), `${id} 应保留 Pixiv ID 供追溯`);

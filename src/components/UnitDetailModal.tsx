@@ -7,6 +7,7 @@ import { FACTION_NAMES } from '@/types';
 import { currentAttack, attackInterval } from '@/engine/TowerEntity';
 import type { GameEngine } from '@/engine/GameEngine';
 import { portraitFor } from '@/data/portraits';
+import { skillVisual, categoryColor, countSkillCategories } from '@/data/skillIcons';
 
 interface Props {
   unit: DeployedUnit | null;
@@ -50,12 +51,14 @@ export const UnitDetailModal: React.FC<Props> = ({
   const hasUltimate = u.config.skills.some(s => s.trigger === 'ultimate'
     && (s.unlockLevel === undefined || s.unlockLevel <= u.level));
   const refund = sellValueOf(u);
+  const skillCounts = countSkillCategories(u.config.skills);
 
   return (
     <div className="absolute inset-0 z-40 flex items-end bg-[#4a3525]/40" onClick={onClose}>
       <div className="w-full max-h-[84%] overflow-auto bg-[#fffdf6] border-t-4 border-[#4a3525] rounded-t-3xl p-3 animate-pop" onClick={e => e.stopPropagation()} style={{ boxShadow: '0 -5px 0 rgba(74,53,37,0.18)' }}>
         <div className="flex items-center gap-3 mb-3">
-          <div className="w-16 h-20 rounded-2xl overflow-hidden relative flex items-center justify-center text-2xl font-extrabold shrink-0 border-[3px] border-[#4a3525]" style={{ background: color }}>
+          <div className="w-20 h-24 rounded-2xl overflow-hidden relative flex items-center justify-center text-2xl font-extrabold shrink-0 border-[3px] border-[#4a3525]"
+            style={{ background: color, boxShadow: `0 0 0 2px #fffdf6, 0 0 12px ${color}80` }}>
             <img src={portrait ?? undefined} alt={u.config.name} className="w-full h-full object-cover object-top" />
           </div>
           <div className="flex-1 min-w-0">
@@ -88,6 +91,22 @@ export const UnitDetailModal: React.FC<Props> = ({
           </div>
         </div>
 
+        {/* 攻 / 魔 / 辅 技能构成 */}
+        <div className="flex gap-1.5 mb-2">
+          {(['attack', 'magic', 'support'] as const).map(cat => {
+            const icons = cat === 'attack' ? '⚔️' : cat === 'magic' ? '🔮' : '✨';
+            const labels = cat === 'attack' ? '攻击技' : cat === 'magic' ? '魔法技' : '辅助技';
+            return (
+              <div key={cat} className="flex-1 flex items-center justify-center gap-1 rounded-lg border-2 bg-white px-1 py-1"
+                style={{ borderColor: categoryColor(cat) }}>
+                <span className="text-[13px]">{icons}</span>
+                <span className="text-[9px] font-extrabold text-[#7a6651]">{labels}</span>
+                <span className="text-[11px] font-extrabold" style={{ color: categoryColor(cat) }}>{skillCounts[cat]}</span>
+              </div>
+            );
+          })}
+        </div>
+
         {isGrowable && (
           <div className="bg-white border-2 border-[#e6d8b8] rounded-xl px-3 py-2 mb-2">
             <div className="flex justify-between text-[10px] font-bold text-[#7a6651]">
@@ -106,16 +125,23 @@ export const UnitDetailModal: React.FC<Props> = ({
           <div className="text-[10px] font-extrabold text-[#e29b12] mb-1">技能列表（已解锁 / 待解锁）</div>
           {u.config.skills.map(s => {
             const unlocked = s.unlockLevel === undefined || s.unlockLevel <= u.level;
+            const visual = skillVisual(s);
+            const catColor = categoryColor(visual.category);
             return (
-              <div key={s.id} className={`rounded-xl px-2 py-1 mb-1 border-2 ${unlocked ? 'bg-white border-[#d8e8c8]' : 'bg-[#f3ede0] border-[#e0d6c0] opacity-60'}`}>
-                <div className="flex items-center gap-2">
-                  <span className="text-[12px] font-extrabold text-[#4a3525]">{s.name}</span>
-                  {s.unlockLevel !== undefined && (
-                    <span className="text-[9px] text-[#7a6651]">{isRegular ? `★${s.unlockLevel} 解锁` : `Lv.${s.unlockLevel} 解锁`}</span>
-                  )}
-                  {unlocked && <span className="ml-auto text-[9px] font-extrabold text-[#4caf50]">已激活</span>}
+              <div key={s.id} className={`rounded-xl px-2 py-1.5 mb-1 border-2 flex items-start gap-2 ${unlocked ? 'bg-white border-[#d8e8c8]' : 'bg-[#f3ede0] border-[#e0d6c0] opacity-60'}`}>
+                <span className="shrink-0 w-7 h-7 rounded-lg border-2 flex items-center justify-center text-[15px]"
+                  style={{ background: `${catColor}22`, borderColor: catColor }}>{visual.icon}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-[12px] font-extrabold text-[#4a3525]">{s.name}</span>
+                    <span className="text-[8px] font-extrabold px-1 rounded" style={{ background: catColor, color: '#fff' }}>{visual.label}</span>
+                    {s.unlockLevel !== undefined && (
+                      <span className="text-[9px] text-[#7a6651]">{isRegular ? `★${s.unlockLevel}` : `Lv.${s.unlockLevel}`} 解锁</span>
+                    )}
+                    {unlocked && <span className="ml-auto text-[9px] font-extrabold text-[#4caf50]">已激活</span>}
+                  </div>
+                  <div className="text-[10px] text-[#7a6651] mt-0.5">{s.description}</div>
                 </div>
-                <div className="text-[10px] text-[#7a6651] mt-0.5">{s.description}</div>
               </div>
             );
           })}

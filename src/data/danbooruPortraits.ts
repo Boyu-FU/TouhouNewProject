@@ -66,4 +66,6 @@ export const DANBOORU_PORTRAITS: Record<string, DanbooruSource> = {
   'n_fairy_poison': { path: 'assets/portraits/danbooru/n_fairy_poison.webp', originId: 'danbooru:12734532' },
   'r_aroma': { path: 'assets/portraits/danbooru/r_aroma.webp', originId: 'danbooru:12722741' },
   'sr_seija_kishinjou': { path: 'assets/portraits/danbooru/sr_seija_kishinjou.webp', originId: 'danbooru:12705328' },
+  'n_mao_yu_tan_ling': { path: 'assets/portraits/danbooru/n_mao_yu_tan_ling.webp', originId: 'danbooru:11515230' },
+  'n_book_bomb': { path: 'assets/portraits/danbooru/n_book_bomb.webp', originId: 'danbooru:12737861' },
 };
