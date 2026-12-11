@@ -114,6 +114,43 @@ func _button(id: String, r: Rect2, text: String, enabled: bool = true, accent: C
 	# 按钮文字用轻量描边，深色按钮底上清晰
 	ArtText.draw(self, font, Vector2(r.position.x + 10, r.position.y + r.size.y * 0.5 + 6), text, 16, col, ArtText.Style.LIGHT)
 
+## 技能效果 → 展示分类 / 图标字（与 web skillIcons.ts 口径一致，仅用于详情展示）
+const ATTACK_EFFECTS := ["multi_shot", "chain", "pierce", "splash", "splash_hit", "extra_shot", "execute", "knockback", "attack_enhance"]
+const MAGIC_EFFECTS := ["dot", "stun", "percent_hp", "area", "ultimate_area", "spell_aura", "global_slow", "gold_damage", "mr_shred", "armor_shred"]
+
+func _skill_category(skill: Dictionary) -> String:
+	var params: Dictionary = skill.get("params", {})
+	var effect: String = String(params.get("effect", ""))
+	var kind: String = String(params.get("kind", ""))
+	if ATTACK_EFFECTS.has(effect):
+		return "attack"
+	if MAGIC_EFFECTS.has(effect):
+		return "magic"
+	if kind == "magic":
+		return "magic"
+	if kind == "physical":
+		return "attack"
+	return "support"
+
+func _category_color(cat: String) -> Color:
+	match cat:
+		"attack": return Color("#ff8a65")
+		"magic": return Color("#7e8cff")
+		_: return Color("#66c4a0")
+
+func _category_glyph(cat: String) -> String:
+	match cat:
+		"attack": return "攻"
+		"magic": return "魔"
+		_: return "助"
+
+func _skill_icon(r: Rect2, skill: Dictionary) -> void:
+	var cat: String = _skill_category(skill)
+	var col: Color = _category_color(cat)
+	draw_style_box(_style(col * Color(1, 1, 1, 1).lightened(0.75), col, 6), r)
+	ArtText.draw(self, font, Vector2(r.position.x + 7, r.position.y + r.size.y * 0.5 + 6),
+		_category_glyph(cat), 15, col, ArtText.Style.STRONG)
+
 ## 普通文字：轻量描边保证任何底色可读
 func _text(pos: Vector2, text: String, size: int = 16, col: Color = Color.WHITE) -> void:
 	ArtText.draw(self, font, pos, text, size, col, ArtText.Style.LIGHT)
@@ -457,16 +494,34 @@ func _draw_detail() -> void:
 	else:
 		extra = "等级 %d   击杀 %d / %d" % [int(u["level"]), int(u["kills"]), int(u["next_at"])]
 	_text(Vector2(548, 232), extra, 15, Color("#2f7d5b"))
-	_text(Vector2(548, 262), "技能", 18, GOLD)
-	var sy: float = 288.0
+	# 攻 / 魔 / 辅 技能构成统计
+	var counts: Dictionary = {"attack": 0, "magic": 0, "support": 0}
 	for skill in cfg.get("skills", []):
-		if sy > 360.0:
+		counts[_skill_category(skill)] = int(counts[_skill_category(skill)]) + 1
+	var cats: Array[String] = ["attack", "magic", "support"]
+	var cat_names: Dictionary = {"attack": "攻击", "magic": "魔法", "support": "辅助"}
+	for i in range(3):
+		var cat: String = cats[i]
+		var bx: float = 548 + i * 92
+		var col: Color = _category_color(cat)
+		draw_style_box(_style(Color("#ffffff"), col, 6), Rect2(bx, 256, 86, 28))
+		_text(Vector2(bx + 6, 262), "%s %d" % [cat_names[cat], counts[cat]], 13, col)
+	_text(Vector2(548, 294), "技能", 16, GOLD)
+	var sy: float = 316.0
+	var shown: int = 0
+	for skill in cfg.get("skills", []):
+		if sy > 366.0:
 			break
-		_text(Vector2(548, sy), String(skill.get("name", "")), 14, Color("#8be9fd"))
-		_wrapped(Vector2(620, sy), String(skill.get("description", "")), 270, 12, Color("#5b4a3c"), 2)
+		_skill_icon(Rect2(548, sy - 2, 24, 24), skill)
+		_text(Vector2(580, sy), String(skill.get("name", "")), 13, Color("#8be9fd"))
+		_wrapped(Vector2(580, sy + 16), String(skill.get("description", "")), 290, 11, Color("#5b4a3c"), 1)
 		sy += 34.0
+		shown += 1
+	var hidden: int = int(cfg.get("skills", []).size()) - shown
+	if hidden > 0:
+		_text(Vector2(548, 374), "…还有 %d 个技能（见详情说明）" % hidden, 11, Color("#9c8873"))
 	# 下一星预览（docs/ui/godot-ui.md §4 缺口3）
-	if rarity == "R" or rarity == "SR":
+	if (rarity == "R" or rarity == "SR") and hidden == 0:
 		var lv: int = int(u.get("level", 1))
 		if lv < 3:
 			var mult_now: float = 1.0 if lv == 1 else 2.1

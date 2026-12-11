@@ -5011,13 +5011,15 @@
     "n_mao_yu_tan_ling": {
       "id": "n_mao_yu_tan_ling",
       "name": "毛玉·贪婪灵",
-      "portrait": "assets/portraits/generated/p01.webp",
-      "field": "assets/portraits/generated/p01.webp",
+      "portrait": "assets/portraits/danbooru/n_mao_yu_tan_ling.webp",
+      "field": "assets/portraits/danbooru/n_mao_yu_tan_ling.webp",
       "crop": "top",
-      "footAnchorY": 0.9,
-      "source": "项目生成（逐角色提示词）",
-      "license": "待人工审核",
-      "status": "pending"
+      "footAnchorY": 0.88,
+      "source": "Danbooru · danbooru:11515230",
+      "license": "同人作品，授权未确认（版权归原作者）",
+      "status": "unverified",
+      "identity_verified": true,
+      "origin_id": "danbooru:11515230"
     },
     "n_fairy_arc": {
       "id": "n_fairy_arc",
@@ -5048,13 +5050,15 @@
     "n_book_bomb": {
       "id": "n_book_bomb",
       "name": "魔法书·奥术轰炸",
-      "portrait": "assets/portraits/generated/p04.webp",
-      "field": "assets/portraits/generated/p04.webp",
+      "portrait": "assets/portraits/danbooru/n_book_bomb.webp",
+      "field": "assets/portraits/danbooru/n_book_bomb.webp",
       "crop": "top",
-      "footAnchorY": 0.9,
-      "source": "项目生成（逐角色提示词）",
-      "license": "待人工审核",
-      "status": "pending"
+      "footAnchorY": 0.88,
+      "source": "Danbooru · danbooru:12737861",
+      "license": "同人作品，授权未确认（版权归原作者）",
+      "status": "unverified",
+      "identity_verified": true,
+      "origin_id": "danbooru:12737861"
     },
     "n_fairy_poison": {
       "id": "n_fairy_poison",
