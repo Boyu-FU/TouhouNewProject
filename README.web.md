@@ -60,9 +60,10 @@ DIFFICULTY=expert TRIALS=8 npm run simulate   # 指定难度跑 8 组种子
 
 ## 资源与授权
 
-角色立绘、音乐来自开源同人游戏 Taisei Project（CC BY 4.0 / MIT）；另有 4 名角色的立绘
-来自同人图站公开预览图，身份已核对但授权待确认，标记为 `unverified`、不用于正式分发。
-完整署名与授权状态见 `public/assets/CREDITS.md`。
+角色立绘、音乐来自开源同人游戏 Taisei Project（CC BY 4.0 / MIT）；其余角色立绘来自
+ACG图包网与 Danbooru 的同人图，身份已核对、帖子 ID 可追溯，标记为 `unverified`。
+当前 75 个单位：5 张 CC BY、63 张身份已核对同人图、7 张生成图占位。
+完整来源见 `public/assets/CREDITS.md`。
 东方 Project 原作版权归 ZUN；本项目为非商业同人练习作品。
 
 ## 文档

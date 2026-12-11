@@ -337,6 +337,21 @@ strongest/lowestHp/densest/slowed）、`shape`（single/circle/fan/line/ring/cha
   浏览器确认 4 张 WebP 均可解码且商店卡渲染正常。
 - 仍待：联系 4 位原作者取得授权后才能升为 approved；其余 66 个单位仍需授权素材。
 
+## 第 5.12 部分 · Danbooru 角色立绘批量补齐（2026-12-11，双端同步）
+
+用户明确口径：东方角色均可用于二创，全部使用外部图，不再纠结图源授权。
+
+- **来源**：ACG图包网仅 16 篇、覆盖约 12 个角色；改用 Danbooru 公开 API 按角色标签检索。
+  未登录限 2 个标签，本地筛选 safe 级、单人优先、竖图，排除漫画/黑白/成人化倾向标签。
+- **覆盖**：修正 20+ 处罗马字标签拼写差异后，59/61 个有标签角色取到图；
+  统一裁成 600×800 WebP（quality 82）。帖子 ID 逐条写入 web 的 `danbooruPortraits.ts`
+  与 master 的 `origin_id` 字段，来源可追溯。
+- **剩余**：7 个单位（毛玉、妖精、小恶魔、魔法书、大妖精、宫古芳香、鬼人正邪）
+  无可靠角色标签，保留生成图占位并标 `pending`，不用不确定身份的图贴名。
+- 两端清单状态：**5 approved / 63 unverified / 7 pending**。
+- 验证：master `--verify` 361/361，web verify 32/32，build/lint 正常；
+  浏览器确认多张立绘可解码、600×800、商店卡渲染正常。
+
 ## 第 6 部分 · 已知差异（有意为之，非缺口）
 
 1. **音频格式**：web 保留 Opus（浏览器兼容），master 用 MP3（Godot 兼容）；功能等价。
